@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PUBLIC RECORD: A First Amendment Auditor Simulator</title>
+<style>
+html,body{margin:0;height:100%;background:#08090b;overflow:hidden}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:min(100vw,177.78vh);height:min(100vh,56.25vw);touch-action:none;user-select:none;outline:none}
+#gl,#hud{position:absolute;inset:0;width:100%;height:100%;display:block}
+</style></head><body><div id="wrap"><div id="stage" tabindex="0"><canvas id="gl"></canvas><canvas id="hud"></canvas></div></div>
+<script>
+/* =====================================================================
+   PUBLIC RECORD: A First Amendment Auditor Simulator
+   One self-contained file. Raw WebGL + canvas 2D, no libraries, no assets.
+   A game, not legal advice.
+   ===================================================================== */
+'use strict';
+const TAU=Math.PI*2;
+const stage=document.getElementById('stage'),cv=document.getElementById('gl'),hud=document.getElementById('hud'),H=hud.getContext('2d');
+const gl=cv.getContext('webgl',{antialias:true,preserveDrawingBuffer:true});
+if(!gl){stage.innerHTML='<p style="color:#ddd;font:14px monospace;padding:40px">PUBLIC RECORD needs WebGL, and this browser has it turned off.</p>';throw new Error('no webgl');}
+
+/* ---------- math ---------- */
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>{const l=Math.hypot(a[0],a[1],a[2]);return l>1e-9?[a[0]/l,a[1]/l,a[2]/l]:[0,0,0];};
+const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mixv=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const turn=(a,b,k)=>a+wrap(b-a)*Math.min(1,k);
+const approach=(v,t,s)=>v<t?Math.min(t,v+s):Math.max(t,v-s);
+const ease=x=>x*x*(3-2*x);
+const rngF=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+const M4={
+ id(){const m=new Float32Array(16);m[0]=m[5]=m[10]=m[15]=1;return m;},
+ mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;},
+ T(x,y,z){const m=M4.id();m[12]=x;m[13]=y;m[14]=z;return m;},
+ RX(a){const m=M4.id(),c=Math.cos(a),s=Math.sin(a);m[5]=c;m[6]=s;m[9]=-s;m[10]=c;return m;},
+ RY(a){const m=M4.id(),c=Math.cos(a),s=Math.sin(a);m[0]=c;m[2]=-s;m[8]=s;m[10]=c;return m;},
+ RZ(a){const m=M4.id(),c=Math.cos(a),s=Math.sin(a);m[0]=c;m[1]=s;m[4]=-s;m[5]=c;return m;},
+ ortho(w,h,n,fa){const m=M4.id();m[0]=2/w;m[5]=2/h;m[10]=-2/(fa-n);m[14]=-(fa+n)/(fa-n);return m;},
+ persp(f,asp,n,fa){const t=1/Math.tan(f/2),m=new Float32Array(16);m[0]=t/asp;m[5]=t;m[10]=(fa+n)/(n-fa);m[11]=-1;m[14]=2*fa*n/(n-fa);return m;},
+ look(e,c,u){const z=norm(sub(e,c)),x=norm(cross(u,z)),y=cross(z,x),m=M4.id();
+  m[0]=x[0];m[4]=x[1];m[8]=x[2];m[1]=y[0];m[5]=y[1];m[9]=y[2];m[2]=z[0];m[6]=z[1];m[10]=z[2];
+  m[12]=-dot(x,e);m[13]=-dot(y,e);m[14]=-dot(z,e);return m;}
+};
+const T=M4.T,I4=M4.id();
+const mm=(...ms)=>ms.reduce((a,b)=>M4.mul(a,b));
+const xf=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
+const hexc=h=>{const n=parseInt(h.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];};
+const C=c=>typeof c==='string'?hexc(c):c;
+const shade=(c,k)=>C(c).map(v=>v*k);
+
+/* ---------- WebGL: toon lighting, light pools, blob shadows ---------- */
+const VS=`attribute vec3 p,n;attribute vec4 c;uniform mat4 VP,M;varying vec3 vn,vc,wp;varying float va;
+void main(){vec4 w=M*vec4(p,1.);wp=w.xyz;vn=(M*vec4(n,0.)).xyz;vc=c.rgb;va=c.a;gl_Position=VP*w;}`;
+const FS=`precision mediump float;varying vec3 vn,vc,wp;varying float va;uniform vec4 sh[10];uniform vec3 lp[6];uniform float pool,toon,sat;uniform vec3 tint;
+void main(){vec3 col=vc;
+ if(va>.5){vec3 n=normalize(vn);
+  float d=max(dot(n,normalize(vec3(.4,.85,.35))),0.);
+  float band=toon>.5?smoothstep(.12,.2,d)*.36+smoothstep(.55,.62,d)*.2:d*.5;
+  vec3 light=vec3(.56,.55,.6)+vec3(.55,.5,.42)*(n.y*.5+.5)*.35+vec3(1.,.94,.84)*band;
+  float pl=0.;for(int i=0;i<6;i++){vec3 L=lp[i]-wp;float dd=dot(L,L);pl+=max(dot(n,L*inversesqrt(dd)),0.)/(1.+dd*.2);}
+  light+=vec3(1.,.86,.66)*pl*pool;col*=light;
+  if(n.y>.9&&wp.y<.08){float s=1.;for(int i=0;i<10;i++){vec2 q=(wp.xz-sh[i].xy)/sh[i].z;s*=1.-sh[i].w*.5*(1.-smoothstep(.25,1.,dot(q,q)));}col*=s;}
+ }
+ float g=dot(col,vec3(.299,.587,.114));col=mix(vec3(g),col,sat)*tint;
+ gl_FragColor=vec4(col,1.);}`;
+function shd(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+const prog=gl.createProgram();gl.attachShader(prog,shd(gl.VERTEX_SHADER,VS));gl.attachShader(prog,shd(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+const A={p:gl.getAttribLocation(prog,'p'),n:gl.getAttribLocation(prog,'n'),c:gl.getAttribLocation(prog,'c')};
+for(const k in A)gl.enableVertexAttribArray(A[k]);
+const U={VP:gl.getUniformLocation(prog,'VP'),M:gl.getUniformLocation(prog,'M'),sh:gl.getUniformLocation(prog,'sh[0]'),lp:gl.getUniformLocation(prog,'lp[0]'),pool:gl.getUniformLocation(prog,'pool'),toon:gl.getUniformLocation(prog,'toon'),sat:gl.getUniformLocation(prog,'sat'),tint:gl.getUniformLocation(prog,'tint')};
+function mk(a){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return{b,n:a.length/10};}
+function bindDraw(m){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(A.n,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(A.c,4,gl.FLOAT,false,40,24);gl.drawArrays(gl.TRIANGLES,0,m.n);}
+let OUTLINES=true;
+function draw(ms,M){gl.uniformMatrix4fv(U.M,false,M);gl.cullFace(gl.BACK);bindDraw(ms.f);if(ms.o&&OUTLINES){gl.cullFace(gl.FRONT);bindDraw(ms.o);}}
+
+/* ---------- shape builder: flat shading + inverted-hull toon outlines ---------- */
+const OUTC=[.075,.065,.06];
+class Geo{
+ constructor(){this.f=[];this.o=[];}
+ tri(arr,a,b,c,col,al,cen){
+  let n=cross(sub(b,a),sub(c,a));if(Math.hypot(n[0],n[1],n[2])<1e-10)return;
+  const q=[(a[0]+b[0]+c[0])/3-cen[0],(a[1]+b[1]+c[1])/3-cen[1],(a[2]+b[2]+c[2])/3-cen[2]];
+  if(dot(n,q)<0){const t=b;b=c;c=t;n=[-n[0],-n[1],-n[2]];}
+  n=norm(n);for(const v of[a,b,c])arr.push(v[0],v[1],v[2],n[0],n[1],n[2],col[0],col[1],col[2],al);
+ }
+ quad(arr,p,col,al,cen){this.tri(arr,p[0],p[1],p[2],col,al,cen);this.tri(arr,p[0],p[2],p[3],col,al,cen);}
+ flat(p,col,n,al=1){const c=[(p[0][0]+p[2][0])/2-n[0],(p[0][1]+p[2][1])/2-n[1],(p[0][2]+p[2][2])/2-n[2]];this.quad(this.f,p,C(col),al,c);return this;}
+ _box(arr,m,w,h,d,col,al){const x=w/2,y=h/2,z=d/2,cen=xf(m,[0,0,0]);
+  const P=[[-x,-y,-z],[x,-y,-z],[x,y,-z],[-x,y,-z],[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]].map(p=>xf(m,p));
+  for(const f of[[0,1,2,3],[4,5,6,7],[0,1,5,4],[3,2,6,7],[0,3,7,4],[1,2,6,5]])this.quad(arr,f.map(i=>P[i]),col,al,cen);}
+ box(m,w,h,d,col,ol=.028,al=1){this._box(this.f,m,w,h,d,C(col),al);if(ol)this._box(this.o,m,w+ol*2,h+ol*2,d+ol*2,OUTC,0);return this;}
+ _sph(arr,m,rx,ry,rz,col,al,seg,la0,la1,lo0,lo1){
+  const cen=xf(m,[0,0,0]),nr=Math.max(2,Math.round(seg*.5*(la1-la0)+.49)),nc=Math.max(3,Math.round(seg*(lo1-lo0))),G=[];
+  for(let i=0;i<=nr;i++){const th=Math.PI*(la0+(la1-la0)*i/nr),row=[];
+   for(let j=0;j<=nc;j++){const ph=TAU*(lo0+(lo1-lo0)*j/nc);row.push(xf(m,[rx*Math.sin(th)*Math.sin(ph),ry*Math.cos(th),rz*Math.sin(th)*Math.cos(ph)]));}G.push(row);}
+  for(let i=0;i<nr;i++)for(let j=0;j<nc;j++)this.quad(arr,[G[i][j],G[i][j+1],G[i+1][j+1],G[i+1][j]],col,al,cen);}
+ sph(m,rx,ry,rz,col,seg=10,ol=.026,la0=0,la1=1,lo0=0,lo1=1,al=1){this._sph(this.f,m,rx,ry,rz,C(col),al,seg,la0,la1,lo0,lo1);if(ol)this._sph(this.o,m,rx+ol,ry+ol,rz+ol,OUTC,0,seg,la0,la1,lo0,lo1);return this;}
+ _cyl(arr,m,r1,r2,h,col,al,seg){const cen=xf(m,[0,0,0]),B=[],Tp=[],cb=xf(m,[0,-h/2,0]),ct=xf(m,[0,h/2,0]);
+  for(let j=0;j<seg;j++){const a=TAU*j/seg,s=Math.sin(a),c=Math.cos(a);B.push(xf(m,[r1*s,-h/2,r1*c]));Tp.push(xf(m,[r2*s,h/2,r2*c]));}
+  for(let j=0;j<seg;j++){const k=(j+1)%seg;this.quad(arr,[B[j],B[k],Tp[k],Tp[j]],col,al,cen);this.tri(arr,cb,B[j],B[k],col,al,cen);if(r2>0)this.tri(arr,ct,Tp[j],Tp[k],col,al,cen);}}
+ cyl(m,r1,r2,h,col,seg=10,ol=.024,al=1){this._cyl(this.f,m,r1,r2,h,C(col),al,seg);if(ol)this._cyl(this.o,m,r1+ol,r2>0?r2+ol:0,h+ol*2,OUTC,0,seg);return this;}
+ seg(a,b,r,col,ol=.012,n=6){const d=sub(b,a),L=Math.hypot(d[0],d[1],d[2]),y=norm(d),x=norm(cross(y,Math.abs(y[1])<.9?[0,1,0]:[1,0,0])),z=cross(x,y),m=M4.id();
+  m[0]=x[0];m[1]=x[1];m[2]=x[2];m[4]=y[0];m[5]=y[1];m[6]=y[2];m[8]=z[0];m[9]=z[1];m[10]=z[2];m[12]=(a[0]+b[0])/2;m[13]=(a[1]+b[1])/2;m[14]=(a[2]+b[2])/2;
+  return this.cyl(m,r,r,L,col,n,ol);}
+ build(){const m={f:mk(this.f),o:this.o.length?mk(this.o):null};if(Geo.track)Geo.track.push(m);return m;}
+}
+Geo.track=null;
+function freeMesh(ms){if(!ms)return;gl.deleteBuffer(ms.f.b);if(ms.o)gl.deleteBuffer(ms.o.b);}
+
+
+/* =====================================================================
+   DATA 1: legal codex, NPC archetypes, locations, chat + comment pools
+   ===================================================================== */
+const DISCLAIMER='This is a game, not legal advice. Laws vary by state and change over time, and real situations turn on details. Talk to a lawyer about anything real.';
+const STATE_NOTE='The game takes place in Bellmont, in a fictional state with no stop-and-identify law.';
+
+// Codex: plain-language summaries. Unlocked by dialogue choices (choice.codex).
+const CODEX={
+ record:{t:'Right to record police in public',b:['Most federal appeals courts that have ruled on it say the First Amendment protects filming police officers doing their jobs in public places.','The right has limits. You cannot physically interfere, and officers can give reasonable orders like "step back" during an active scene.','Filming openly is safer than secret audio recording, because some states require everyone\'s consent to record private conversations.'],tip:'Film, don\'t interfere. Distance is your friend.'},
+ forum:{t:'Forum doctrine',b:['How much the government can restrict speech depends on the type of place.','Traditional public forums (sidewalks, streets, parks) get the strongest protection. Designated public forums are places the government opens up for expression, like a library or public comment at a council meeting.','Nonpublic forums, like most government office lobbies, can have reasonable, viewpoint-neutral rules such as "no recording at service windows."'],tip:'Check the forum tag on your HUD before you claim a right.'},
+ tpm:{t:'Time, place and manner rules',b:['Even in public forums, the government can set content-neutral rules about when, where and how you speak or film.','The rules must be narrowly tailored and leave other ways to get your message out. "Don\'t block the entrance" and "stay behind the rail" are classic examples.','Following a reasonable rule isn\'t surrender. It keeps the rest of your footage legal.'],tip:'Complying with a reasonable rule earns credibility.'},
+ stopid:{t:'Stop-and-identify laws',b:['About half of U.S. states require you to give your name when police lawfully detain you on reasonable suspicion of a crime. The Supreme Court upheld these laws in Hiibel v. Nevada (2004).','Without reasonable suspicion, an officer can ask for ID, but you generally don\'t have to give it. Private guards can never make you.','Drivers still have to show a license during a traffic stop. '+STATE_NOTE],tip:'Ask: "Am I being detained, and for what crime?"'},
+ private:{t:'Private vs. public property',b:['The First Amendment limits the government, not private owners.','A shopping plaza can ban filming and tell you to leave, even though it\'s "open to the public." If you refuse, you\'re trespassing. A few states protect some speech at large malls, but that rarely covers filming staff.','The public sidewalk next to the property is usually fine.'],tip:'"Open to the public" is not "public property."'},
+ fedregs:{t:'Federal property rules',b:['Federal rules (41 CFR 102-74.420) allow photographing building entrances, lobbies, foyers, corridors and auditoriums for news purposes, unless security rules or a court order say otherwise.','Filming a federal building from the public sidewalk is legal.','Security officers can still keep doorways clear and keep you out of restricted areas.'],tip:'Sidewalk: strong rights. Steps and doors: follow reasonable orders.'},
+ postal:{t:'Post office photography rule',b:['Postal regulations (39 CFR 232.1) allow news photography in lobbies and entrances, except where official signs, security staff or other authorized staff prohibit it.','That means the postmaster can lawfully tell you to stop.','The right move is to stop, or step outside and keep filming from the sidewalk.'],tip:'At the post office, "stop filming" from staff is a lawful order.'},
+ seize:{t:'Seizing phones and deleting footage',b:['Police generally cannot order you to delete footage.','Seizing a camera needs a warrant or a real emergency, and searching a phone\'s contents needs a warrant (Riley v. California, 2014).','If it happens anyway, don\'t physically resist. Say you don\'t consent and let a lawyer handle it later.'],tip:'"I don\'t consent to searches" is all you need to say.'},
+ lawful:{t:'Lawful orders: comply now, challenge later',b:['If an order is lawful (step back, leave private property, stay out of a staff area), refusing it can turn a clean audit into an arrest.','If an order seems unlawful, the safe move is to say calmly that you don\'t consent, ask for a supervisor and keep recording.','You win the argument in a courtroom, not in the lobby.'],tip:'Calm and correct beats loud and right.'},
+ obstruct:{t:'Obstruction and interference',b:['Recording isn\'t a crime, but getting in the way of officers or employees doing their jobs can be.','Blocking doorways, following workers into staff areas and refusing to back away from an active scene are common ways auditors end up charged.'],tip:'Never block a door.'},
+ meetings:{t:'Open meetings',b:['Most states have open meetings laws that let the public attend city council and board meetings, and many expressly allow recording them.','The body can still set reasonable rules, like filming from the gallery and not blocking the aisle.'],tip:'Public meeting? Bring a tripod and sit in the gallery.'},
+ privacy:{t:'Filming other people',b:['In public, people generally have no reasonable expectation of privacy in what anyone can see.','But legal isn\'t the same as decent. Many agencies have rules that protect customers\' documents and screens, and libraries often bar filming patrons.','Respecting privacy costs you nothing and builds credibility.'],tip:'Point the camera at the building, not the bystander.'},
+ records:{t:'Public records requests',b:['Every state has a public records law, and federal agencies are covered by FOIA.','You can request policies, incident reports and bodycam footage, subject to some exemptions.','Asking for a written policy is often the fastest way to find out whether a "no filming" rule is real.'],tip:'"Can I get that policy in writing?" is a superpower.'},
+};
+const CODEX_ORDER=['record','forum','tpm','stopid','private','fedregs','postal','seize','lawful','obstruct','meetings','privacy','records'];
+
+// 12 NPC archetypes. Temperament is hidden until you talk to them.
+const ARCH={
+ clerk:{label:'Front-Desk Clerk',temper:'calm',know:'low'},
+ supervisor:{label:'Supervisor',temper:'by-the-book',know:'medium'},
+ guard:{label:'Security Guard',temper:'nervous',know:'low'},
+ police:{label:'Police Officer',temper:'hostile',know:'low'},
+ sergeant:{label:'Police Sergeant',temper:'calm',know:'high'},
+ fps:{label:'Federal Protective Officer',temper:'by-the-book',know:'high'},
+ librarian:{label:'Librarian',temper:'calm',know:'high'},
+ bystander:{label:'Bystander',temper:'nervous',know:'low'},
+ heckler:{label:'Heckler',temper:'hostile',know:'low'},
+ auditor:{label:'Rival Auditor',temper:'hostile',know:'medium'},
+ privsec:{label:'Private Security',temper:'by-the-book',know:'medium'},
+ worker:{label:'Tired Worker',temper:'calm',know:'low'},
+};
+const PROVOKE={calm:0,'by-the-book':2,nervous:3,hostile:6};
+
+const FORUM={traditional:'TRADITIONAL PUBLIC FORUM',designated:'DESIGNATED PUBLIC FORUM',nonpublic:'NONPUBLIC FORUM',private:'PRIVATE PROPERTY'};
+const LOCS=[
+ {id:'post',name:'Post Office',forum:'nonpublic',map:[300,300],diff:1,charge:'Violating postal regulations (39 CFR 232.1)',desc:'A federal post office lobby. Posted rules apply, and staff have a say.'},
+ {id:'cityhall',name:'City Hall',forum:'nonpublic',map:[480,210],diff:1,charge:'Disorderly conduct',desc:'A municipal lobby with a council chamber, a reception desk and a staff-only hallway.'},
+ {id:'library',name:'Public Library',forum:'designated',map:[640,300],diff:1,charge:'Trespass after warning',desc:'A public library is open for reading, learning and expression, with conduct rules.'},
+ {id:'dmv',name:'DMV',forum:'nonpublic',map:[205,420],diff:2,charge:'Trespass after warning',desc:'A state service office with posted signs, numbered windows and very tired people.'},
+ {id:'police',name:'Police Station Lobby',forum:'nonpublic',map:[420,410],diff:3,charge:'Obstruction of a peace officer',desc:'The public lobby of the Bellmont Police Department. The records window is open.'},
+ {id:'federal',name:'Federal Building Sidewalk',forum:'traditional',map:[650,140],diff:2,charge:'Obstruction (federal property)',desc:'The public sidewalk outside the Harlan Federal Building. The steps belong to the government.'},
+ {id:'plaza',name:'Maple Crossing Plaza',forum:'private',hideForum:true,map:[780,410],diff:2,charge:'Criminal trespass',desc:'A busy strip mall with a big parking lot. "Open to the public!" says the sign.'},
+];
+const LOCMAP={};for(const l of LOCS)LOCMAP[l.id]=l;
+
+const TONES={
+ polite:{label:'POLITE',col:'#2fb59a',calm:1},neutral:{label:'NEUTRAL',col:'#8a94a6',calm:1},cite:{label:'CITE LAW',col:'#3d7bd9',calm:1},
+ sarcastic:{label:'SARCASTIC',col:'#b07ad9'},escalate:{label:'ESCALATE',col:'#e04646'},comply:{label:'COMPLY',col:'#53b848',calm:1},leave:{label:'LEAVE',col:'#c9a04a'}
+};
+
+// live chat (chest cam). Each entry: [user, color, text]
+const U_=[['civics_nerd','#7fb3ff'],['clout_goblin','#ff9e9e'],['grandma_lurks','#d6a8ff'],['PostalWorker4Life','#ffd27f'],['lawstudent_jen','#9be39b'],['notarealattorney','#8fe3e3'],['sidewalk_sam','#ffd27f'],['BobaEnjoyer','#7fb3ff'],['tired_paralegal','#c8c8c8'],['FrameRateFan','#ffb36b']];
+const CHAT_IDLE=[[1,'when does it get spicy'],[2,'hi sweetie, wear a jacket'],[7,'first'],[4,'what forum type is this?'],[9,'camera so smooth today'],[0,'love the calm audits'],[5,'am i being detained lol'],[6,'B-roll king'],[8,'please just read the posted sign'],[3,'staff are people too fyi'],[1,'escalate escalate escalate'],[0,'ask for the written policy']];
+const CHAT_REACT={
+ correct:[[4,'legally correct, nice'],[0,'textbook'],[8,'the codex grind paid off'],[6,'calm and correct']],
+ wrong:[[4,'that is... not the law'],[8,'oh no, they cited vibes'],[5,'objection! wrong'],[0,'read the forum tag, friend']],
+ over:[[4,'overreaching a bit there'],[8,'technically adjacent to correct'],[0,'too much, chief']],
+ escalate:[[1,'LETS GOOOO'],[1,'CLIP IT'],[3,'unsubbed'],[2,'language!']],
+ sarcastic:[[1,'LMAO'],[7,'savage'],[2,'be nice dear']],
+ polite:[[2,'such nice manners'],[6,'respect'],[3,'thank you for being decent']],
+ comply:[[6,'smart. live to film another day'],[1,'boooring'],[0,'lawful order, good call']],
+ leave:[[6,'sidewalk is the move'],[1,'where is the drama??']],
+};
+const chatPick=(k,i)=>{const e=k==='idle'?CHAT_IDLE[i%CHAT_IDLE.length]:CHAT_REACT[k][i%CHAT_REACT[k].length];return[U_[e[0]][0],U_[e[0]][1],e[1]];};
+
+// results comments: each has a condition on the published video summary V
+const COMMENTS=[
+ [V=>V.lawsuit,'@CivilRightsWatch','Clean audit, wrongful detention, and it\'s all on camera. Get a lawyer.'],
+ [V=>V.lawsuit,'@tired_paralegal','This is what a strong 1983 claim looks like. Textbook.'],
+ [V=>V.loc==='plaza'&&V.wrong>=1,'@civics_nerd','Private property, friend. The First Amendment doesn\'t apply to the strip mall.'],
+ [V=>V.loc==='plaza'&&V.wrong===0,'@sidewalk_sam','Knew it was private and walked. Smartest auditor on the platform.'],
+ [V=>V.loc==='post'&&V.comply>=1,'@PostalWorker4Life','Postmaster was within his rights and you handled it. Rare W.'],
+ [V=>V.sgt,'@BellmontCivics','Sergeant Alvarez is the real MVP.'],
+ [V=>V.correct>=2&&V.hostile===0,'@BellmontCivics','This is how you do it. Calm, correct, and you still got the shot.'],
+ [V=>V.correct>=1,'@lawstudent_jen','Bookmarking this for my con law study group.'],
+ [V=>V.wrong>=1,'@tired_paralegal','Respectfully, that is not what the law says. Check the forum type.'],
+ [V=>V.over>=1,'@notarealattorney','You were half right, which in court is called "wrong."'],
+ [V=>V.hostile>=2,'@clout_goblin','WENT OFF 🔥🔥 more of this'],
+ [V=>V.hostile>=2,'@PostalWorker4Life','That clerk makes $19 an hour and you yelled at her. Unsubscribed.'],
+ [V=>V.comply>=1,'@sidewalk_sam','Respect for following the lawful order. Most auditors would have melted down.'],
+ [V=>V.privacy>=1,'@grandma_lurks','Thank you for not filming that little girl. Raised right.'],
+ [V=>V.drama<2,'@FrameRateFan','Peaceful video. I fell asleep in a good way.'],
+ [V=>V.drama>=5,'@BobaEnjoyer','The tension at 2:14 😳'],
+ [V=>V.clickbait&&V.drama<3,'@civics_nerd','Title says "LOSES IT," and nobody lost anything. Clickbait.'],
+ [V=>V.clickbait&&V.drama>=3,'@clout_goblin','TITLE DELIVERED 💯'],
+ [V=>V.honest,'@lawstudent_jen','Love that the title tells you what actually happens.'],
+ [V=>true,'@grandma_lurks','Proud of you. Call your mother.'],
+ [V=>true,'@FrameRateFan','What rig is that? The audio is crisp.'],
+ [V=>true,'@BobaEnjoyer','first'],
+];
+
+/* =====================================================================
+   DATA 2: ENCOUNTERS. Adding one is just adding an entry here plus a
+   placement in that location's SCENES npcs list.
+
+   ENC[id] = {
+     loc, arch, name, look:{appearance},   // arch = key into ARCH
+     temper, know,                          // optional overrides of the archetype
+     approach: 30,                          // NPC walks up to you after 30s on their own
+     approachOn: 'flag',                    // ...or right away when this flag gets set
+     requires: 'flag',                      // NPC is not in the level until this flag is set
+     clip: 'Title of the clip in the editor',
+     start: 'a',
+     nodes: { a: { say, mood, provoke, flag, end, opts:[ choice... ] } }
+   }
+   choice = { tone: polite|neutral|cite|sarcastic|escalate|comply|leave,
+              text, acc: correct|wrong|over (legal accuracy, optional), why,
+              fx:{comp,risk,cred,drama}, next, codex, stopRec }
+   node.end = ok (encounter over) | leave (level ends, go edit)
+            | arrest (lose) | detained (lawsuit if you were clean, else lose)
+   ===================================================================== */
+const ENC={
+/* ---------------- POST OFFICE ---------------- */
+post_clerk:{loc:'post',arch:'clerk',name:'Clerk Dana',clip:'Clerk asks what I\'m filming',
+ look:{skin:'#a8714f',shirt:'#8fb0d6',pants:'#2e3440',hair:'bun',hairC:'#2a1e18',lanyard:'#2f4f8f'},start:'a',nodes:{
+ a:{say:'Hi... are you filming? Is this for TikTok or something?',opts:[
+  {tone:'polite',text:'Just documenting the lobby. I\'ll keep your screen and people\'s mail out of frame.',acc:'correct',why:'Lobby photography is allowed here, and keeping private documents out of frame is good practice.',fx:{cred:4},next:'b',codex:'privacy'},
+  {tone:'cite',text:'Federal regs let me film in a post office lobby for news purposes.',acc:'correct',why:'39 CFR 232.1 allows lobby photography for news purposes, unless staff prohibit it.',fx:{cred:3},next:'b',codex:'postal'},
+  {tone:'sarcastic',text:'Nah, it\'s for the Smithsonian.',fx:{cred:-2,drama:1},next:'c'},
+  {tone:'escalate',text:'I don\'t answer questions. You work for ME.',acc:'over',why:'You don\'t have to answer her, but she isn\'t your employee, and turning a question into a fight costs credibility.',fx:{cred:-5,drama:2},next:'c'}]},
+ b:{say:'Oh. Okay. Just don\'t get my face, please. I\'m on break in ten.',mood:'neutral',end:'ok'},
+ c:{say:'...Okay. I\'m getting the postmaster.',mood:'angry',flag:'pm_called',end:'ok'}}},
+post_master:{loc:'post',arch:'supervisor',name:'Postmaster Hollis',approach:40,approachOn:'pm_called',clip:'Postmaster tells me to stop filming',
+ look:{skin:'#e0b08c',shirt:'#3b4f78',pants:'#2b2d33',tie:'#c9a04a',badge:1,glasses:1,hair:'side',hairC:'#b9b9b9',brow:'#8a8a8a',crossed:1},start:'a',nodes:{
+ a:{say:'You. Camera off. You can\'t film in my post office.',mood:'angry',provoke:2,opts:[
+  {tone:'cite',text:'The posted reg allows news photos unless an official prohibits it. Are you prohibiting it?',acc:'correct',why:'Exactly right. 39 CFR 232.1 lets authorized staff prohibit lobby photography, so asking him to confirm is the accurate move.',fx:{cred:5},next:'b',codex:'postal'},
+  {tone:'polite',text:'Can you show me the rule? I want to get it right.',acc:'correct',why:'Asking for the rule is fair, and this rule really exists.',fx:{cred:3,comp:3},next:'b',codex:'records'},
+  {tone:'escalate',text:'I don\'t take orders from you, tyrant.',acc:'wrong',why:'Refusing a lawful prohibition from authorized postal staff is a violation on federal property.',fx:{risk:30,cred:-8,drama:4},next:'c'},
+  {tone:'comply',text:'Understood. I\'ll finish filming from the city sidewalk.',acc:'correct',why:'This is a lawful order. Taking it outside keeps your footage and your record clean.',fx:{cred:7,risk:-5},next:'d',codex:'lawful'}]},
+ b:{say:'Yes. I\'m prohibiting it. Take it outside, please.',opts:[
+  {tone:'comply',text:'Fair enough. Heading out to the sidewalk.',acc:'correct',why:'Lawful order, complied with calmly.',fx:{cred:6,risk:-5},next:'d',codex:'lawful'},
+  {tone:'neutral',text:'Noted. Stopping the recording now.',acc:'correct',why:'Stopping is a valid way to comply.',fx:{cred:5},stopRec:1,next:'e'},
+  {tone:'escalate',text:'Then I\'m staying. This is a public building.',acc:'wrong',why:'A post office lobby is a nonpublic forum, and authorized staff can bar photography.',fx:{risk:35,cred:-8,drama:4},next:'c',codex:'forum'}]},
+ c:{say:'That\'s it. I\'m calling the Postal Inspectors.',mood:'angry',provoke:6,opts:[
+  {tone:'leave',text:'Okay, okay. I\'m leaving.',acc:'correct',why:'Leaving before it becomes a citation is the smart move.',fx:{risk:-10},next:'d'},
+  {tone:'escalate',text:'Call them. I\'ll be right here.',acc:'wrong',why:'Staying after a lawful order to stop is exactly what gets you cited.',fx:{risk:45,drama:5},next:'f'}]},
+ d:{say:'Thank you. Have a good one.',mood:'happy',end:'leave'},
+ e:{say:'...Thanks. Appreciate it.',mood:'neutral',end:'ok'},
+ f:{say:'(Two postal inspectors walk in and head straight for you.)',mood:'angry',end:'arrest'}}},
+post_customer:{loc:'post',arch:'bystander',name:'Customer',clip:'A customer asks to stay off camera',
+ look:{skin:'#9c6b4e',shirt:'#5d7a5a',pants:'#3b3b46',beanie:'#c08a2e',beard:'#2a1e18'},start:'a',nodes:{
+ a:{say:'Hey, is this for the internet? Keep my face out of it, okay?',opts:[
+  {tone:'polite',text:'Sure, I\'ll keep you out of frame.',fx:{cred:3},next:'b',codex:'privacy'},
+  {tone:'cite',text:'You\'re in public. There\'s no expectation of privacy here.',acc:'correct',why:'Legally that\'s broadly true in a lobby, but saying it to a stranger costs goodwill.',fx:{cred:-1,drama:1},next:'c',codex:'privacy'},
+  {tone:'sarcastic',text:'Too late, you\'re famous now.',fx:{cred:-3,drama:1},next:'c'},
+  {tone:'neutral',text:'I\'m filming the building, not people. You\'ll be blurred.',fx:{cred:2},next:'b'}]},
+ b:{say:'Thanks. Good luck with... whatever this is.',mood:'happy',end:'ok'},
+ c:{say:'Wow. Okay. Thanks a lot.',mood:'angry',end:'ok'}}},
+post_auditor:{loc:'post',arch:'auditor',name:'Liberty Lou',clip:'A rival auditor wants to team up',
+ look:{skin:'#d4a885',shirt:'#1f1f22',pants:'#3a3a40',cap:'#b3261e',shades:1,beard:'#6b4a2a'},start:'a',nodes:{
+ a:{say:'Yo, you auditing too? Let\'s double-team the postmaster. Get in his face and the comments go crazy.',opts:[
+  {tone:'polite',text:'I\'ll pass. I\'m here to document, not provoke.',fx:{cred:4,comp:2},next:'b'},
+  {tone:'cite',text:'He can lawfully tell us to stop under the postal reg. Getting in his face just gets us cited.',acc:'correct',why:'Accurate: postal staff can bar lobby photography.',fx:{cred:5},next:'b',codex:'postal'},
+  {tone:'escalate',text:'Let\'s go. Tyrant hunting.',fx:{cred:-8,drama:5,risk:10},next:'c'},
+  {tone:'sarcastic',text:'Can\'t. My ring light\'s charging.',fx:{drama:1},next:'b'}]},
+ b:{say:'Weak. Enjoy your forty views.',mood:'angry',end:'ok'},
+ c:{say:'THAT\'S what I\'m talking about. Hey, POSTMASTER! Out here!',mood:'happy',flag:'pm_called',end:'ok'}}},
+
+/* ---------------- CITY HALL ---------------- */
+ch_recept:{loc:'cityhall',arch:'clerk',temper:'nervous',name:'Receptionist Paula',clip:'"You need a permit to film here"',
+ look:{skin:'#e8c2a0',shirt:'#b65c6b',pants:'#2e3440',hair:'bun',hairC:'#6b3a1f',glasses:1},start:'a',nodes:{
+ a:{say:'Um, hi. You can\'t record here without a permit from the Communications Office.',opts:[
+  {tone:'polite',text:'Is that a written policy? Could I get a copy?',acc:'correct',why:'Asking for the written policy is the fastest way to tell a real rule from a guess.',fx:{cred:4},next:'b',codex:'records'},
+  {tone:'cite',text:'The lobby\'s a nonpublic forum, so any rule has to be real and reasonable. Is one written down?',acc:'correct',why:'Nonpublic forums can restrict filming, but only through an actual, reasonable rule.',fx:{cred:4},next:'b',codex:'forum'},
+  {tone:'escalate',text:'A permit for the First Amendment? Get your supervisor. NOW.',acc:'over',why:'There\'s no right to an instant supervisor, and yelling at the front desk doesn\'t make you right.',fx:{cred:-5,drama:2},next:'c'},
+  {tone:'comply',text:'Oh, okay. I\'ll go get the permit.',why:'Polite, but you just accepted a rule that may not exist.',fx:{},next:'d'}]},
+ b:{say:'I... actually don\'t know. I\'ll ask the clerk. Just don\'t film the staff offices, please?',mood:'neutral',end:'ok'},
+ c:{say:'I\'m calling facilities.',mood:'angry',flag:'fac',end:'ok'},
+ d:{say:'Room 210. ...Actually, I\'m not sure that exists.',mood:'neutral',end:'ok'}}},
+ch_fac:{loc:'cityhall',arch:'supervisor',name:'Facilities Supervisor Ortega',approach:45,approachOn:'fac',clip:'Facilities sets the ground rules',
+ look:{skin:'#8a5a3c',shirt:'#4a5a4a',pants:'#2b2d33',hair:'short',hairC:'#151010',beard:'#151010',lanyard:'#c9a04a'},start:'a',nodes:{
+ a:{say:'The lobby\'s fine. But that hallway\'s staff-only, and don\'t film the keypad on that door.',provoke:1,opts:[
+  {tone:'comply',text:'Understood. I\'ll stay in the public areas.',acc:'correct',why:'Keeping you out of staff areas and off a security keypad is a reasonable rule.',fx:{cred:6,risk:-5},next:'b',codex:'tpm'},
+  {tone:'cite',text:'It\'s a public building. I can go anywhere the public goes.',acc:'wrong',why:'The door is marked STAFF ONLY. Public buildings still have nonpublic areas.',fx:{risk:15,cred:-4},next:'c',codex:'forum'},
+  {tone:'sarcastic',text:'Is the code 1234? Asking for a friend.',fx:{cred:-3,drama:2,risk:5},next:'c'},
+  {tone:'polite',text:'Thanks for telling me. Is tonight\'s council meeting open to film?',fx:{cred:4},next:'d',codex:'meetings'}]},
+ b:{say:'Appreciate it. Have a good one.',mood:'happy',end:'ok'},
+ c:{say:'Lobby only, or you\'re out. Your choice.',mood:'angry',provoke:4,end:'ok'},
+ d:{say:'Seven o\'clock, chambers on the left. Recording\'s allowed from the gallery.',mood:'happy',end:'ok'}}},
+ch_clerk:{loc:'cityhall',arch:'clerk',know:'high',name:'City Clerk Nguyen',clip:'The city clerk explains the meeting rules',
+ look:{skin:'#e3b98f',shirt:'#2f3e5c',pants:'#2b2d33',hair:'short',hairC:'#121212',glasses:1,tie:'#7a1f2b'},start:'a',nodes:{
+ a:{say:'If you\'re here for the council meeting, you can record from the gallery. Just don\'t block the aisle.',opts:[
+  {tone:'neutral',text:'Got it. Gallery only.',acc:'correct',why:'Accepting a reasonable time, place and manner rule.',fx:{cred:4},next:'b',codex:'tpm'},
+  {tone:'cite',text:'Open meetings law. I could film from the dais if I wanted.',acc:'over',why:'Open meetings laws let you record, but the council can set reasonable rules like "from the gallery."',fx:{cred:-3,drama:1},next:'c',codex:'meetings'},
+  {tone:'polite',text:'Thanks. Anything else I should know?',fx:{cred:3},next:'b',codex:'meetings'},
+  {tone:'sarcastic',text:'Will there be snacks?',fx:{drama:1},next:'d'}]},
+ b:{say:'Public comment is at the start. Three minutes each.',mood:'happy',end:'ok'},
+ c:{say:'Not quite. The chair can have you removed for disrupting.',mood:'neutral',end:'ok'},
+ d:{say:'...No.',mood:'neutral',end:'ok'}}},
+ch_heckler:{loc:'cityhall',arch:'heckler',name:'Resident Gary',clip:'A resident heckles me',
+ look:{skin:'#e6b89a',shirt:'#8b3a3a',pants:'#4a4a52',cap:'#2f4f8f',hair:'short',hairC:'#bdbdbd'},start:'a',nodes:{
+ a:{say:'Oh great, another YouTube clown. Get a real job!',mood:'angry',provoke:8,opts:[
+  {tone:'polite',text:'Have a good day, sir.',fx:{cred:3,comp:2},next:'b'},
+  {tone:'neutral',text:'(Ignore him and keep filming.)',fx:{comp:3},next:'b'},
+  {tone:'sarcastic',text:'This IS my job. Pays better than yelling at strangers.',fx:{cred:-2,drama:2,comp:-3},next:'c'},
+  {tone:'escalate',text:'Say that to my face, old man.',fx:{cred:-8,drama:4,risk:15},next:'c'}]},
+ b:{say:'Hmph. Whatever.',mood:'neutral',end:'ok'},
+ c:{say:'I\'m calling the cops on YOU.',mood:'angry',provoke:4,end:'ok'}}},
+
+/* ---------------- PUBLIC LIBRARY ---------------- */
+lib_libr:{loc:'library',arch:'librarian',name:'Librarian Okafor',clip:'The librarian explains the conduct rules',
+ look:{skin:'#5e3b26',shirt:'#6a7f5a',cardigan:1,pants:'#3a3a40',hair:'bun',hairC:'#1a1a1a',glasses:1},start:'a',nodes:{
+ a:{say:'Welcome! Quick heads-up: our conduct rules say no filming patrons without their consent. The building itself is fine.',opts:[
+  {tone:'comply',text:'Makes sense. I\'ll keep patrons out of frame.',acc:'correct',why:'A library is a limited public forum and can set reasonable, viewpoint-neutral rules like this.',fx:{cred:6},next:'b',codex:'forum'},
+  {tone:'polite',text:'Could I see the written rules?',acc:'correct',why:'Always fair to ask, and here they exist.',fx:{cred:4},next:'c',codex:'records'},
+  {tone:'escalate',text:'It\'s a public building. I can film anyone in it.',acc:'wrong',why:'Libraries are limited public forums with enforceable conduct rules.',fx:{cred:-6,risk:10,drama:2},next:'d',codex:'forum'},
+  {tone:'sarcastic',text:'What if they consent really quietly?',fx:{drama:1},next:'b'}]},
+ b:{say:'Thank you! Enjoy the library.',mood:'happy',end:'ok'},
+ c:{say:'Of course. Rule six, right there on the stand.',mood:'happy',end:'ok'},
+ d:{say:'Then I\'ll have to ask security to help.',mood:'neutral',flag:'libsec',end:'ok'}}},
+lib_parent:{loc:'library',arch:'bystander',name:'Parent',clip:'A parent asks me not to film her kid',
+ look:{skin:'#c99a76',shirt:'#c9a04a',pants:'#2f3e5c',hair:'bun',hairC:'#3a2418'},start:'a',nodes:{
+ a:{say:'Excuse me, please don\'t film my daughter.',opts:[
+  {tone:'polite',text:'Of course. I\'ll point the camera away.',fx:{cred:5},next:'b',codex:'privacy'},
+  {tone:'cite',text:'There\'s no expectation of privacy in a public place.',acc:'wrong',why:'Here the library\'s own rules bar filming patrons without consent.',fx:{cred:-6,drama:2},next:'c',codex:'privacy'},
+  {tone:'neutral',text:'I\'m only filming the shelves.',fx:{cred:2},next:'b'},
+  {tone:'sarcastic',text:'Relax, she\'s not that interesting.',fx:{cred:-7,drama:3},next:'c'}]},
+ b:{say:'Thank you. Really.',mood:'happy',end:'ok'},
+ c:{say:'Unbelievable. I\'m telling the front desk.',mood:'angry',flag:'libsec',end:'ok'}}},
+lib_guard:{loc:'library',arch:'guard',temper:'hostile',name:'Guard Pike',approach:60,approachOn:'libsec',clip:'Security says filming is illegal',
+ look:{skin:'#d9a982',shirt:'#e9e9e9',pants:'#1c1c1f',badge:1,belt:1,hair:'short',hairC:'#5a3a22'},start:'a',nodes:{
+ a:{say:'Filming\'s illegal in here. Leave now or I call the cops.',provoke:3,opts:[
+  {tone:'cite',text:'The posted rules allow filming common areas without patrons. Which rule am I breaking?',acc:'correct',why:'Filming isn\'t illegal here. The only rule is about patrons.',fx:{cred:5},next:'b',codex:'records'},
+  {tone:'polite',text:'Could we ask the branch manager?',acc:'correct',why:'Going up the chain calmly is the right move when someone states a rule that doesn\'t exist.',fx:{cred:4,comp:2},next:'b'},
+  {tone:'escalate',text:'Go ahead and call them. You\'re a glorified hall monitor.',fx:{cred:-6,drama:4,risk:10},next:'c'},
+  {tone:'leave',text:'Okay. I\'m leaving.',fx:{cred:1},next:'d'}]},
+ b:{say:'...Fine. But I\'m watching you.',mood:'neutral',end:'ok'},
+ c:{say:'That\'s it. You\'re banned for the day. Out.',mood:'angry',provoke:5,opts:[
+  {tone:'leave',text:'Fine. I\'m going.',acc:'correct',why:'Libraries can remove patrons for disruptive conduct, and insulting staff counts.',fx:{risk:-10},next:'d'},
+  {tone:'escalate',text:'I\'m not going anywhere.',acc:'wrong',why:'Refusing to leave after a lawful removal is trespass.',fx:{risk:40,drama:5},next:'e'}]},
+ d:{say:'Have a nice day.',mood:'neutral',end:'leave'},
+ e:{say:'(Two officers arrive and walk you out in handcuffs.)',mood:'angry',end:'arrest'}}},
+lib_teen:{loc:'library',arch:'bystander',temper:'calm',name:'Teen Jayden',clip:'A teen wants to be in the video',
+ look:{skin:'#7a5238',shirt:'#e2a03b',pants:'#2b2b33',hoodie:1,hair:'short',hairC:'#121212'},start:'a',nodes:{
+ a:{say:'Yo, are you a YouTuber? Can I be in it? Say hi to my mom!',opts:[
+  {tone:'polite',text:'Sure, if you\'re cool with it. Wave!',fx:{cred:2,drama:1},next:'b',codex:'privacy'},
+  {tone:'neutral',text:'Sorry, I keep patrons out of my videos.',fx:{cred:3},next:'c'},
+  {tone:'sarcastic',text:'Only if you do a backflip.',fx:{drama:2},next:'d'}]},
+ b:{say:'HI MOM! Subscribe, everybody!',mood:'happy',end:'ok'},
+ c:{say:'Aw, man. Respect, though.',mood:'neutral',end:'ok'},
+ d:{say:'...In a library? You\'re wild.',mood:'happy',end:'ok'}}},
+
+/* ---------------- DMV ---------------- */
+dmv_clerk:{loc:'dmv',arch:'worker',name:'Clerk Ray',clip:'Clerk asks me not to film his screen',
+ look:{skin:'#b9876a',shirt:'#c9d3dc',pants:'#2e3440',hair:'short',hairC:'#3a2a1a',lanyard:'#2f4f8f'},start:'a',nodes:{
+ a:{say:'Hey, can you not film my screen? It\'s got people\'s license info on it.',opts:[
+  {tone:'comply',text:'No problem. Pointing it away.',acc:'correct',why:'Customers\' personal data is a real privacy concern, and it\'s a reasonable request.',fx:{cred:6},next:'b',codex:'privacy'},
+  {tone:'cite',text:'Anything visible from the public area is fair game.',acc:'over',why:'On a street, maybe. Here it breaks the posted service-area rule and invades other people\'s privacy.',fx:{cred:-5,drama:1},next:'c',codex:'privacy'},
+  {tone:'polite',text:'Sure. Long day?',fx:{cred:4,comp:2},next:'d'},
+  {tone:'sarcastic',text:'What\'s your screen hiding, Ray?',fx:{cred:-3,drama:2},next:'c'}]},
+ b:{say:'Thanks. Seriously.',mood:'happy',end:'ok'},
+ c:{say:'...I\'m getting my supervisor.',mood:'angry',flag:'dmvsup',end:'ok'},
+ d:{say:'Eleven hours. The printer is possessed.',mood:'happy',end:'ok'}}},
+dmv_sup:{loc:'dmv',arch:'supervisor',temper:'hostile',name:'Supervisor Kessler',approach:45,approachOn:'dmvsup',clip:'Supervisor orders me to stop recording',
+ look:{skin:'#e0b08c',shirt:'#5a3d5c',pants:'#2b2d33',hair:'bun',hairC:'#8a6a3a',glasses:1,crossed:1},start:'a',nodes:{
+ a:{say:'Stop recording. The sign says no recording in service areas. It\'s not optional.',mood:'angry',provoke:4,opts:[
+  {tone:'comply',text:'Understood. Stopping now.',acc:'correct',why:'A posted, viewpoint-neutral rule in a nonpublic forum is enforceable.',fx:{cred:6,risk:-5},stopRec:1,next:'b',codex:'forum'},
+  {tone:'leave',text:'Okay. I\'ll film from outside.',acc:'correct',why:'Taking it outside respects the rule and keeps your shot.',fx:{cred:5,risk:-5},next:'c',codex:'tpm'},
+  {tone:'cite',text:'It\'s a public building. I can film anything in public view.',acc:'wrong',why:'A DMV office is a nonpublic forum, and the posted rule is enforceable.',fx:{risk:25,cred:-6,drama:3},next:'d',codex:'forum'},
+  {tone:'escalate',text:'Make me.',fx:{risk:30,cred:-8,drama:5},next:'d'}]},
+ b:{say:'Thank you.',mood:'neutral',end:'ok'},
+ c:{say:'Appreciated.',mood:'neutral',end:'leave'},
+ d:{say:'Security! Get this person out of here.',mood:'angry',provoke:6,flag:'dmvguard',end:'ok'}}},
+dmv_waiter:{loc:'dmv',arch:'bystander',name:'Customer',clip:'A customer asks to stay off camera',
+ look:{skin:'#5e3b26',shirt:'#3f6f8f',pants:'#3b3b46',hair:'short',hairC:'#0f0f0f',beard:'#0f0f0f'},start:'a',nodes:{
+ a:{say:'Can you not film me? I look terrible, and I\'ve been here four hours.',opts:[
+  {tone:'polite',text:'Ha, fair. You\'re out of frame.',fx:{cred:4},next:'b',codex:'privacy'},
+  {tone:'cite',text:'You\'re in a public building. You can\'t stop me.',acc:'over',why:'That ignores the posted rule and treats a fair request like a fight.',fx:{cred:-4,drama:1},next:'c'},
+  {tone:'sarcastic',text:'Four hours? Rookie numbers.',fx:{drama:1},next:'b'}]},
+ b:{say:'Thanks. If they call B-112, wake me up.',mood:'happy',end:'ok'},
+ c:{say:'Whatever.',mood:'angry',end:'ok'}}},
+dmv_guard:{loc:'dmv',arch:'guard',name:'Guard Tate',approach:80,approachOn:'dmvguard',clip:'Security guard demands my ID',
+ look:{skin:'#c8987a',shirt:'#e9e9e9',pants:'#1c1c1f',badge:1,belt:1,cap:'#1c1c1f'},start:'a',nodes:{
+ a:{say:'Okay, buddy. Let me see some ID.',provoke:2,opts:[
+  {tone:'cite',text:'I\'m not suspected of a crime, and you can\'t demand ID. I respectfully decline.',acc:'correct',why:'A guard can\'t compel ID, and there\'s no reasonable suspicion anyway.',fx:{cred:5},next:'b',codex:'stopid'},
+  {tone:'comply',text:'Sure, here\'s my license.',why:'Not required, but showing it voluntarily is legal.',fx:{cred:1},next:'c'},
+  {tone:'sarcastic',text:'Did mall-cop academy teach you that?',fx:{cred:-4,drama:3},next:'d'},
+  {tone:'leave',text:'I\'m heading out anyway.',fx:{},next:'e'}]},
+ b:{say:'...Okay, okay. Just keep it out of the service area.',mood:'neutral',end:'ok'},
+ c:{say:'Thanks. Just keep it down, alright?',mood:'neutral',end:'ok'},
+ d:{say:'You think this is funny? Out. Now.',mood:'angry',provoke:5,opts:[
+  {tone:'leave',text:'Fine. I\'m out.',acc:'correct',why:'An agency can remove someone being disruptive. Leaving keeps it from becoming trespass.',fx:{risk:-5},next:'e'},
+  {tone:'escalate',text:'Make me, rent-a-cop.',acc:'wrong',why:'Refusing to leave after a lawful removal is trespass.',fx:{risk:40,drama:5},next:'f'}]},
+ e:{say:'Have a good one.',mood:'neutral',end:'leave'},
+ f:{say:'(He radios for police. They arrive fast.)',mood:'angry',end:'arrest'}}},
+};
+
+Object.assign(ENC,{
+/* ---------------- POLICE STATION LOBBY ---------------- */
+pd_records:{loc:'police',arch:'clerk',name:'Records Clerk Ann',clip:'At the records window',
+ look:{skin:'#e0b08c',shirt:'#9fb3c8',pants:'#2e3440',hair:'bun',hairC:'#b07a3a',glasses:1},start:'a',nodes:{
+ a:{say:'Records window. How can I help you?',opts:[
+  {tone:'polite',text:'I\'d like to request the department\'s policy on filming in the lobby.',acc:'correct',why:'A public records request is the cleanest way to learn the real rules.',fx:{cred:5},next:'b',codex:'records'},
+  {tone:'neutral',text:'Just filming the lobby. Have a good day.',fx:{cred:2},next:'c'},
+  {tone:'sarcastic',text:'I\'d like to report a crime: this lobby\'s decor.',fx:{drama:1},next:'c'},
+  {tone:'escalate',text:'Why\'s this glass bulletproof? Scared of the public?',fx:{cred:-4,drama:2},next:'d'}]},
+ b:{say:'Here\'s the form. Ten business days.',mood:'happy',end:'ok'},
+ c:{say:'You too.',mood:'neutral',end:'ok'},
+ d:{say:'...Next.',mood:'angry',end:'ok'}}},
+pd_officer:{loc:'police',arch:'police',name:'Officer Briggs',approach:25,clip:'Officer demands my ID',
+ look:{skin:'#d9a982',shirt:'#24324f',pants:'#1c2233',copcap:1,badge:1,belt:1,hair:'short',hairC:'#3a2a1a'},start:'a',nodes:{
+ a:{say:'What are you filming? Let me see your ID.',mood:'angry',provoke:4,opts:[
+  {tone:'cite',text:'Am I being detained? I\'m not suspected of any crime, so I\'ll decline to show ID.',acc:'correct',why:'Without reasonable suspicion, you don\'t have to identify yourself in this state.',fx:{cred:6},next:'b',codex:'stopid'},
+  {tone:'comply',text:'Okay. Here\'s my license.',why:'You weren\'t required to, but handing it over is legal and calms things down.',fx:{risk:-5},next:'e'},
+  {tone:'escalate',text:'I don\'t answer to tyrants. Get out of my face.',fx:{cred:-8,risk:20,drama:5},next:'c'},
+  {tone:'sarcastic',text:'I\'m filming the lobby. Riveting stuff, right?',fx:{drama:2,cred:-1},next:'b'}]},
+ b:{say:'You\'re acting suspicious. ID. Now. Or you\'re going to jail.',provoke:6,opts:[
+  {tone:'polite',text:'I\'d like to speak with your supervisor, please.',acc:'correct',why:'Calmly asking for a supervisor is the smart move when an order seems unlawful.',fx:{cred:6},next:'f',codex:'lawful'},
+  {tone:'cite',text:'Filming a public lobby isn\'t a crime. I don\'t consent, and I won\'t resist.',acc:'correct',why:'Correct on the law, and you didn\'t escalate.',fx:{cred:6},next:'h',codex:'record'},
+  {tone:'comply',text:'Fine. Here\'s my ID.',why:'Not required, but legal. The situation cools off.',fx:{risk:-5},next:'e'},
+  {tone:'escalate',text:'Then arrest me, coward!',fx:{risk:30,cred:-8,drama:6},next:'c'}]},
+ c:{say:'That\'s it. Turn around. Hands behind your back.',mood:'angry',end:'detained'},
+ e:{say:'...Alright. You\'re clear. Stay out of the way of that door.',mood:'neutral',end:'ok'},
+ f:{say:'(He keys his radio.) Sarge, front lobby.',mood:'angry',flag:'sgt',end:'ok'},
+ g:{say:'Turn around. You\'re being detained.',mood:'angry',end:'detained'},
+ h:{say:'Give me that phone. It\'s evidence now, and you\'re deleting that video.',mood:'angry',provoke:4,opts:[
+  {tone:'cite',text:'I don\'t consent to any search or seizure. I won\'t delete anything, and I won\'t resist.',acc:'correct',why:'Police can\'t order you to delete footage, and searching a phone needs a warrant (Riley v. California). Saying so calmly, without resisting, is exactly right.',fx:{cred:7},next:'g',codex:'seize'},
+  {tone:'comply',text:'(Hand it over and delete the clip.)',why:'Legal, but you didn\'t have to delete anything. The footage is gone, and so is your best evidence.',fx:{cred:-3,risk:-10},next:'e',stopRec:true,codex:'seize'},
+  {tone:'escalate',text:'(Yank the phone back.) Don\'t touch my property!',acc:'wrong',why:'Physically resisting, even an unlawful seizure, is a crime in most places. Object out loud. Don\'t pull away.',fx:{risk:40,drama:6,cred:-6},next:'c',codex:'seize'}]}}},
+pd_sgt:{loc:'police',arch:'sergeant',name:'Sergeant Alvarez',requires:'sgt',approach:1,clip:'The sergeant steps in',
+ look:{skin:'#a8714f',shirt:'#24324f',pants:'#1c2233',copcap:1,badge:1,belt:1,hair:'short',hairC:'#9a9a9a',beard:'#9a9a9a'},start:'a',nodes:{
+ a:{say:'Briggs, they\'re fine. You\'re free to film the lobby. Just don\'t record the keypad on the secure door.',mood:'neutral',opts:[
+  {tone:'comply',text:'Understood. Thanks, Sergeant.',acc:'correct',why:'Keeping a security keypad off camera is a reasonable time, place and manner rule.',fx:{cred:7,risk:-10},next:'b',codex:'tpm'},
+  {tone:'polite',text:'Thank you. Could I get your name and badge number for the video?',acc:'correct',why:'Asking for a name and badge number is fair, and most departments require officers to give them.',fx:{cred:5},next:'c'},
+  {tone:'escalate',text:'Your officer should be fired. I\'m suing.',acc:'over',why:'No detention happened, so there\'s no real claim. Save the threats.',fx:{cred:-3,drama:3},next:'d'},
+  {tone:'cite',text:'I\'ll film the keypad if I want. It\'s in public view.',acc:'wrong',why:'In a nonpublic forum, a narrow security rule like this is enforceable.',fx:{risk:20,cred:-5,drama:2},next:'d',codex:'forum'}]},
+ b:{say:'Have a good day. And Briggs, a word.',mood:'happy',end:'ok'},
+ c:{say:'Sergeant Alvarez, badge 2241. Take care.',mood:'happy',end:'ok'},
+ d:{say:'That\'s your right. The complaint form is at the window.',mood:'neutral',end:'ok'}}},
+pd_visitor:{loc:'police',arch:'bystander',temper:'hostile',name:'Impound Customer',clip:'Someone at the window is not in the mood',
+ look:{skin:'#c99a76',shirt:'#7a6a5a',pants:'#3a3a40',hair:'short',hairC:'#6b4a2a',beanie:'#3a3a40'},start:'a',nodes:{
+ a:{say:'Do you mind? I\'m trying to get my car out of impound, not be on the internet.',mood:'angry',provoke:2,opts:[
+  {tone:'polite',text:'Sorry. I\'ll keep you out of it.',fx:{cred:4},next:'b',codex:'privacy'},
+  {tone:'cite',text:'This is a public lobby. I can film here.',acc:'correct',why:'True, but you didn\'t need to win that one.',fx:{cred:-1},next:'c'},
+  {tone:'sarcastic',text:'Should\'ve parked better.',fx:{cred:-4,drama:2},next:'c'}]},
+ b:{say:'Thanks. Two hundred and eighty dollars. For a tow.',mood:'neutral',end:'ok'},
+ c:{say:'Unreal.',mood:'angry',end:'ok'}}},
+
+/* ---------------- FEDERAL BUILDING SIDEWALK ---------------- */
+fed_fps:{loc:'federal',arch:'fps',name:'Officer Reyes (FPS)',approach:18,clip:'Federal officer asks for my name',
+ look:{skin:'#8a5a3c',shirt:'#1f2a44',pants:'#1c2233',cap:'#1c2233',badge:1,belt:1,shades:1},start:'a',nodes:{
+ a:{say:'Afternoon. Filming federal buildings is a security concern. What\'s your name?',provoke:2,opts:[
+  {tone:'cite',text:'I\'m on the public sidewalk. Filming federal buildings from here is legal, and I\'d rather not give my name.',acc:'correct',why:'Filming from a traditional public forum is protected, and there\'s no reasonable suspicion.',fx:{cred:6},next:'b',codex:'fedregs'},
+  {tone:'polite',text:'I\'m documenting public buildings. Am I free to go?',acc:'correct',why:'Asking whether you\'re free to go clarifies that this is a consensual encounter.',fx:{cred:5},next:'b',codex:'stopid'},
+  {tone:'comply',text:'Sure, it\'s on my channel. Just filming the architecture.',why:'Giving a name voluntarily is legal.',fx:{cred:1},next:'b'},
+  {tone:'escalate',text:'Security concern? It\'s on every map app, genius.',fx:{cred:-4,drama:3,risk:10},next:'c'}]},
+ b:{say:'Fair enough. Just stay off the steps and don\'t block the doors.',opts:[
+  {tone:'comply',text:'Will do.',acc:'correct',why:'Keeping entrances clear is a classic reasonable restriction.',fx:{cred:6,risk:-5},next:'d',codex:'tpm'},
+  {tone:'cite',text:'The steps are public too. I\'ll stand where I want.',acc:'wrong',why:'The steps are federal property, and keeping the entrance clear is a lawful order.',fx:{risk:25,cred:-5,drama:3},next:'e',codex:'fedregs'},
+  {tone:'sarcastic',text:'Steps are lava. Got it.',fx:{drama:1},next:'d'}]},
+ c:{say:'Watch the attitude. Stay on the sidewalk.',mood:'angry',provoke:3,end:'ok'},
+ d:{say:'Have a good one.',mood:'happy',end:'ok'},
+ e:{say:'Last warning. Off the steps, or you\'re detained for obstruction.',mood:'angry',provoke:5,opts:[
+  {tone:'comply',text:'Okay. Back on the sidewalk.',acc:'correct',why:'Lawful order. Complying ends it.',fx:{risk:-15},next:'d',codex:'obstruct'},
+  {tone:'escalate',text:'No.',acc:'wrong',why:'Refusing a lawful order to clear an entrance is obstruction.',fx:{risk:40,drama:5},next:'f',codex:'obstruct'}]},
+ f:{say:'(He cuffs you on the steps.)',mood:'angry',end:'arrest'}}},
+fed_worker:{loc:'federal',arch:'worker',name:'Federal Employee Pat',clip:'A federal worker on break',
+ look:{skin:'#e8c2a0',shirt:'#6a5acd',pants:'#2b2d33',hair:'short',hairC:'#c9a04a',lanyard:'#2f4f8f'},start:'a',nodes:{
+ a:{say:'Hey, please don\'t put me on YouTube. I just do payroll.',opts:[
+  {tone:'polite',text:'You got it. I\'ll blur you.',fx:{cred:4},next:'b',codex:'privacy'},
+  {tone:'neutral',text:'I\'m filming the building, not you.',fx:{cred:2},next:'b'},
+  {tone:'escalate',text:'My taxes pay your salary, so smile!',fx:{cred:-6,drama:2},next:'c'}]},
+ b:{say:'Thanks. Good luck out here.',mood:'happy',end:'ok'},
+ c:{say:'That\'s... not how any of this works.',mood:'angry',end:'ok'}}},
+fed_cop:{loc:'federal',arch:'police',temper:'nervous',name:'Officer Dunn',approach:55,clip:'"We got a call about you"',
+ look:{skin:'#e3b98f',shirt:'#24324f',pants:'#1c2233',copcap:1,badge:1,belt:1,hair:'short',hairC:'#c9a04a'},start:'a',nodes:{
+ a:{say:'Hey, uh, we got a call about someone suspicious filming the federal building. What\'s your name?',opts:[
+  {tone:'cite',text:'Filming a building from the sidewalk isn\'t a crime. I\'m not required to identify.',acc:'correct',why:'A call about lawful filming isn\'t reasonable suspicion of a crime.',fx:{cred:5},next:'b',codex:'stopid'},
+  {tone:'polite',text:'I\'m a journalist documenting public buildings. Am I being detained?',acc:'correct',why:'Calm, and it establishes whether this is a detention.',fx:{cred:5},next:'b',codex:'record'},
+  {tone:'comply',text:'Sure. Here\'s my name.',why:'Voluntary and legal.',fx:{cred:1},next:'c'},
+  {tone:'escalate',text:'Am I being detained?! AM I BEING DETAINED?!',fx:{cred:-5,drama:4,comp:-3},next:'d'}]},
+ b:{say:'...No. No, you\'re not detained. I just need something for the report.',opts:[
+  {tone:'polite',text:'Then write "person filming building, no crime." Have a good day, officer.',acc:'correct',why:'Polite and accurate.',fx:{cred:5},next:'c'},
+  {tone:'comply',text:'Okay, it\'s on my channel page.',fx:{cred:1},next:'c'},
+  {tone:'sarcastic',text:'Put down "Batman."',fx:{drama:2,cred:-1},next:'c'}]},
+ c:{say:'Alright. Have a good day.',mood:'neutral',end:'ok'},
+ d:{say:'Whoa, relax! You\'re not detained! ...Have a nice day.',mood:'neutral',end:'ok'}}},
+
+/* ---------------- MAPLE CROSSING PLAZA (private) ---------------- */
+plz_sec:{loc:'plaza',arch:'privsec',name:'Security Officer Hale',approach:14,clip:'Plaza security says no filming',
+ look:{skin:'#5e3b26',shirt:'#2b2b2b',pants:'#1c1c1f',badge:1,belt:1,cap:'#2b2b2b'},start:'a',nodes:{
+ a:{say:'Hey, no filming on the property. Owner\'s policy. You\'ll have to stop or head out.',provoke:2,opts:[
+  {tone:'comply',text:'Understood. I\'ll film from the public sidewalk.',acc:'correct',why:'The First Amendment doesn\'t apply to private owners. Their property, their rules.',fx:{cred:7,risk:-5},next:'b',codex:'private'},
+  {tone:'leave',text:'No problem. Leaving.',acc:'correct',why:'Right call on private property.',fx:{cred:5,risk:-5},next:'b',codex:'private'},
+  {tone:'cite',text:'This is a public place. First Amendment!',acc:'wrong',why:'"Open to the public" isn\'t public property. The First Amendment limits government, not owners.',fx:{risk:20,cred:-6,drama:3},next:'c',codex:'private'},
+  {tone:'sarcastic',text:'Is the owner\'s policy in the room with us?',fx:{cred:-3,drama:2},next:'c'}]},
+ b:{say:'Thanks for being cool about it.',mood:'happy',end:'leave'},
+ c:{say:'It\'s private property. Leave now, or you\'re trespassing. Last warning.',mood:'angry',provoke:4,opts:[
+  {tone:'leave',text:'Okay, okay. Leaving.',acc:'correct',why:'A trespass warning from the owner\'s agent is lawful.',fx:{risk:-10},next:'b',codex:'private'},
+  {tone:'escalate',text:'I know my rights. I\'m not going anywhere.',acc:'wrong',why:'On private property, your "right" is to leave.',fx:{risk:30,cred:-6,drama:5},next:'d'},
+  {tone:'cite',text:'I\'m a journalist. Press can film anywhere.',acc:'wrong',why:'Journalists have no special right to stay on private property after being told to leave.',fx:{risk:30,cred:-5,drama:3},next:'d'}]},
+ d:{say:'Fine. Police are on the way.',mood:'angry',flag:'trespass',end:'ok'}}},
+plz_cop:{loc:'plaza',arch:'police',temper:'by-the-book',name:'Officer Wells',requires:'trespass',approach:2,clip:'Police enforce the trespass warning',
+ look:{skin:'#c8987a',shirt:'#24324f',pants:'#1c2233',copcap:1,badge:1,belt:1,hair:'short',hairC:'#2a1e18'},start:'a',nodes:{
+ a:{say:'The owner wants you gone, and you\'ve been told to leave. Leave now, or you\'re under arrest for trespassing.',provoke:4,opts:[
+  {tone:'leave',text:'Understood, officer. Leaving now.',acc:'correct',why:'A lawful trespass order. Leaving is the only legal option.',fx:{risk:-25,cred:2},next:'b',codex:'lawful'},
+  {tone:'cite',text:'The First Amendment protects me here!',acc:'wrong',why:'Not on private property.',fx:{risk:40,drama:4},next:'c',codex:'private'},
+  {tone:'escalate',text:'Arrest me, then. I\'ll own this city.',acc:'wrong',why:'You\'re trespassing. There\'s no lawsuit at the end of this one.',fx:{risk:45,drama:6},next:'c'}]},
+ b:{say:'Good choice. The public sidewalk\'s right there.',mood:'neutral',end:'leave'},
+ c:{say:'Turn around. You\'re under arrest for trespassing.',mood:'angry',end:'arrest'}}},
+plz_barista:{loc:'plaza',arch:'worker',name:'Barista Kim',clip:'Barista: no filming in the store',
+ look:{skin:'#e3b98f',shirt:'#2f6f4f',pants:'#2b2b33',hair:'bun',hairC:'#1a1a1a'},start:'a',nodes:{
+ a:{say:'Are you, like, a YouTuber? We\'re not allowed to have filming in the store. Sorry.',opts:[
+  {tone:'comply',text:'No worries. I won\'t film inside.',acc:'correct',why:'Private business, private rules.',fx:{cred:4},next:'b',codex:'private'},
+  {tone:'cite',text:'It\'s a public accommodation, so I can film.',acc:'wrong',why:'Public accommodation laws ban discrimination. They don\'t create a right to film.',fx:{cred:-5,drama:1},next:'c',codex:'private'},
+  {tone:'polite',text:'Totally fair. Can I just get a cold brew?',fx:{cred:3,comp:3},next:'d'}]},
+ b:{say:'Thank you! Have a good one.',mood:'happy',end:'ok'},
+ c:{say:'...I\'m gonna get my manager.',mood:'angry',end:'ok'},
+ d:{say:'Coming right up. On the house if you don\'t film me.',mood:'happy',end:'ok'}}},
+plz_shopper:{loc:'plaza',arch:'bystander',temper:'calm',name:'Shopper',clip:'A shopper asks if they can kick me out',
+ look:{skin:'#9c6b4e',shirt:'#d06a8a',pants:'#2f3e5c',hair:'bun',hairC:'#121212'},start:'a',nodes:{
+ a:{say:'Wait, isn\'t this a public place? Can they really kick you out for filming?',opts:[
+  {tone:'cite',text:'Yep. It\'s private property. "Open to the public" doesn\'t mean public property.',acc:'correct',why:'Exactly right.',fx:{cred:5},next:'b',codex:'private'},
+  {tone:'escalate',text:'No way. It\'s a public place. They can\'t touch me.',acc:'wrong',why:'They can. It\'s private property.',fx:{cred:-5,drama:1},next:'c'},
+  {tone:'neutral',text:'Honestly? I\'d check before filming anywhere.',fx:{cred:2},next:'b'}]},
+ b:{say:'Huh. Today I learned.',mood:'happy',end:'ok'},
+ c:{say:'Pretty sure that\'s wrong, but okay.',mood:'neutral',end:'ok'}}},
+});
+
+/* =====================================================================
+   WORLD 1: 3D text, people, prop kit
+   ===================================================================== */
+const FONT={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101110011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111','0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110','4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001110','-':'000000111000000','.':'000000000000010'};
+function text3D(g,str,m,s,col){const w=str.length*4*s-s;let x0=-w/2;
+ for(const ch of str){const f=FONT[ch];if(f)for(let i=0;i<15;i++)if(f[i]==='1')g.box(mm(m,T(x0+(i%3)*s+s/2,(2-(i/3|0))*s,0)),s*.92,s*.92,.015,col,0,0);x0+=4*s;}}
+
+/* ---------- people ---------- */
+const INK='#1b1714';
+function buildHead(o,md){
+ const g=new Geo(),sk=o.skin,hc=o.hairC||'#2a1e18';
+ g.sph(T(0,.18,0),.175,.205,.185,sk,12);
+ for(const s of[-1,1])g.sph(T(s*.172,.17,0),.03,.05,.035,sk,6,.015);
+ if(!o.gaiter)g.sph(T(0,.15,.178),.03,.036,.032,shade(sk,.93),6,.012);
+ if(o.shades){for(const s of[-1,1])g.box(T(s*.068,.205,.176),.1,.055,.03,'#1d2a38',.012);g.box(T(0,.215,.186),.04,.014,.012,'#1d2a38',0);}
+ else{
+  for(const s of[-1,1]){g.sph(T(s*.066,.205,.172),.023,.03,.02,INK,6,0);
+   if(!o.beanie){const a=md==='angry'?s*.42:md==='happy'?-s*.12:0;g.box(mm(T(s*.072,.265,.168),M4.RZ(a)),.085,.022,.024,o.brow||hc,0);}}
+  if(o.glasses){for(const s of[-1,1]){const x=s*.07;g.box(T(x,.24,.193),.1,.012,.012,INK,0).box(T(x,.17,.193),.1,.012,.012,INK,0).box(T(x-.05,.205,.193),.012,.082,.012,INK,0).box(T(x+.05,.205,.193),.012,.082,.012,INK,0);}g.box(T(0,.215,.193),.04,.012,.012,INK,0);}
+ }
+ if(!o.gaiter){const mz=o.beard?.192:.172,mc='#5a2a22';
+  if(md==='angry'){g.box(mm(T(-.024,.082,mz),M4.RZ(.32)),.052,.017,.02,mc,0);g.box(mm(T(.024,.082,mz),M4.RZ(-.32)),.052,.017,.02,mc,0);}
+  else if(md==='happy'){g.box(mm(T(-.026,.088,mz),M4.RZ(-.3)),.056,.017,.02,mc,0);g.box(mm(T(.026,.088,mz),M4.RZ(.3)),.056,.017,.02,mc,0);}
+  else g.box(T(0,.085,mz),.075,.017,.02,mc,0);}
+ if(o.hair==='short'||o.hair==='bun'){g.sph(T(0,.19,-.004),.185,.217,.197,hc,12,.022,0,.36);g.sph(T(0,.18,-.012),.184,.212,.194,hc,12,.022,.2,.64,.3,.7);if(o.hair==='bun')g.sph(T(0,.33,-.16),.075,.075,.075,hc,8,.02);}
+ if(o.hair==='side')g.sph(T(0,.18,-.01),.186,.21,.196,hc,12,.022,.22,.62,.22,.78);
+ if(o.beanie){g.sph(T(0,.21,0),.193,.235,.201,o.beanie,12,.024,0,.45);g.cyl(T(0,.285,0),.2,.194,.075,shade(o.beanie,.86),14,.02);}
+ if(o.cap){g.sph(T(0,.21,0),.19,.22,.198,o.cap,12,.022,0,.45);g.box(mm(T(0,.262,.2),M4.RX(.1)),.25,.02,.17,o.cap,.015);}
+ if(o.copcap){g.cyl(T(0,.33,0),.2,.215,.1,'#1c2233',14,.02);g.cyl(T(0,.39,.01),.228,.228,.03,'#1c2233',14,.02);g.box(mm(T(0,.29,.19),M4.RX(.15)),.22,.02,.13,'#0d0d0d',.012);g.box(T(0,.345,.212),.05,.05,.01,'#d4b04a',0);}
+ if(o.hood)g.sph(T(0,.19,-.03),.234,.264,.254,o.hood,12,.026,0,.8,.12,.88);
+ if(o.gaiter)g.cyl(T(0,.1,.004),.19,.195,.17,o.gaiter,14,.02);
+ if(o.beard)g.sph(T(0,.1,.022),.168,.13,.17,o.beard,10,.02,.48,1);
+ return g.build();
+}
+function buildRig(){const g=new Geo();
+ g.cyl(T(0,-.05,0),.016,.016,.9,'#141414',8,.012);g.cyl(T(0,.1,0),.021,.021,.05,'#d8322a',8,.01);
+ g.box(T(0,.42,0),.05,.06,.05,'#2b2d31',.012);
+ g.box(T(0,.5,0),.21,.115,.022,'#1a1c20',.014);g.box(T(0,.5,-.0125),.185,.095,.004,[.32,.5,.62],0,0);
+ g.sph(T(.065,.525,.014),.012,.012,.006,'#050505',6,0);g.box(T(0,.567,0),.02,.02,.02,'#2b2d31',0);
+ g.cyl(mm(T(0,.6,.03),M4.RX(Math.PI/2)),.022,.022,.19,'#151515',8,.012);g.cyl(mm(T(0,.6,-.02),M4.RX(Math.PI/2)),.042,.042,.014,'#d8322a',12,.01);
+ g.box(T(-.08,.6,0),.04,.08,.035,'#141414',.012);g.sph(T(-.08,.62,.02),.014,.014,.01,[.15,.25,.35],6,0);
+ return g.build();}
+function buildPerson(o){
+ const P={},sk=o.skin,sl=o.sleeve||o.shirt;
+ P.leg=new Geo().box(T(0,-.4,0),.19,.8,.21,o.pants).box(T(0,-.84,.05),.21,.11,.33,o.shoes||'#232323').build();
+ if(o.sit)P.legSit=new Geo().box(T(0,0,.2),.19,.19,.44,o.pants).box(T(0,-.24,.4),.19,.5,.2,o.pants).box(T(0,-.47,.45),.21,.11,.33,o.shoes||'#232323').build();
+ const g=new Geo();
+ g.box(T(0,.07,0),.46,.16,.27,o.pants);g.box(T(0,.37,0),.52,.48,.3,o.shirt);g.cyl(T(0,.67,0),.075,.075,.12,sk,10,.02);
+ if(o.tie){g.box(T(0,.4,.157),.06,.3,.012,o.tie,.01);g.box(T(0,.575,.16),.07,.05,.016,o.tie,.01);}
+ if(o.badge)g.box(T(.15,.5,.158),.07,.09,.012,'#d9c27a',.01);
+ if(o.belt){g.box(T(0,.15,0),.49,.07,.31,'#111',.012);for(const s of[-1,1])g.box(T(s*.2,.15,.12),.07,.09,.06,'#1a1a1a',.01);g.box(T(-.17,.52,.165),.06,.1,.04,'#111',.01);}
+ if(o.lanyard){g.seg([-.08,.61,.14],[0,.37,.16],.01,o.lanyard,0);g.seg([.08,.61,.14],[0,.37,.16],.01,o.lanyard,0);g.box(T(0,.31,.162),.08,.11,.01,'#f2f2f2',.01);}
+ if(o.hoodie)g.box(T(0,.22,.153),.3,.13,.012,shade(o.shirt,.82),0);
+ if(o.cardigan)for(let i=0;i<3;i++)g.sph(T(0,.25+i*.11,.155),.014,.014,.01,'#e8e2d0',6,0);
+ if(o.crossed){for(const s of[-1,1])g.box(mm(T(s*.32,.44,.04),M4.RX(-.28)),.13,.34,.15,sl);
+  g.box(T(0,.3,.2),.62,.12,.14,sl);g.box(T(.03,.36,.245),.52,.11,.12,shade(sl,.9));
+  g.sph(T(-.29,.37,.27),.062,.07,.062,sk,8,.02);g.sph(T(.31,.3,.24),.062,.07,.062,sk,8,.02);}
+ P.torso=g.build();
+ if(!o.crossed)P.arm=new Geo().box(T(0,-.28,0),.13,.56,.15,sl).sph(T(0,-.62,0),.066,.075,.066,o.glove||sk,8,.02).build();
+ P.heads={};for(const md of['neutral','angry','happy'])P.heads[md]=buildHead(o,md);
+ if(o.rig)P.rig=buildRig();
+ return P;
+}
+// p: {x,z,yaw,look,nod,mood,seed,ph,amp,sit,scale,m}
+function drawPerson(p,t,fpHide){
+ const sw=Math.sin(p.ph||0)*(p.amp||0),bob=Math.abs(Math.cos(p.ph||0))*.05*(p.amp||0),sc=p.scale||1,hip=p.sit?.5:.9;
+ const root=mm(T(p.x,0,p.z),M4.RY(p.yaw),sc!==1?M4.mul(I4,(()=>{const m=M4.id();m[0]=m[5]=m[10]=sc;return m;})()):I4);
+ const torso=mm(root,T(0,hip+bob+Math.sin(t*1.7+p.seed)*.004,0),M4.RZ(Math.sin(t*.8+p.seed)*.01));
+ if(!fpHide){
+  if(p.sit&&p.m.legSit){draw(p.m.legSit,mm(root,T(-.11,hip,0)));draw(p.m.legSit,mm(root,T(.11,hip,0)));}
+  else{draw(p.m.leg,mm(root,T(-.11,.9,0),M4.RX(sw)));draw(p.m.leg,mm(root,T(.11,.9,0),M4.RX(-sw)));}
+  draw(p.m.torso,torso);
+  draw(p.m.heads[p.mood]||p.m.heads.neutral,mm(torso,T(0,.72,0),M4.RY((p.look||0)+Math.sin(t*.5+p.seed)*.05),M4.RX(p.nod||0)));}
+ if(!p.m.arm)return;
+ const rest=p.sit?-.5:0;
+ if(!fpHide)draw(p.m.arm,mm(torso,T(.33,.58,0),M4.RX(-sw*.8+rest),M4.RZ(.07)));
+ if(p.m.rig){const a=mm(torso,T(-.33,.58,0),M4.RX(-.8+Math.sin(t*1.3)*.02),M4.RZ(-.05));draw(p.m.arm,a);draw(p.m.rig,mm(a,T(0,-.62,0),M4.RZ(.05),M4.RX(.8)));}
+ else if(!fpHide)draw(p.m.arm,mm(torso,T(-.33,.58,0),M4.RX(sw*.8+rest),M4.RZ(-.07)));
+}
+const PLAYER_LOOK={skin:'#b9876a',shirt:'#7f9270',hoodie:1,hood:'#7f9270',pants:'#2a2a2c',shoes:'#1c1c1c',gaiter:'#151515',shades:1,glove:'#18181a',rig:1};
+
+/* ---------- prop kit. X = scene build context ---------- */
+function solidR(X,x,z,w,d,r){const c=Math.abs(Math.cos(r)),s=Math.abs(Math.sin(r)),hw=(w*c+d*s)/2,hd=(w*s+d*c)/2;X.solids.push([x-hw,x+hw,z-hd,z+hd]);}
+function tiles(g,x0,x1,z0,z1,tw,td,colFn,offset,gap=.012){
+ for(let z=z0,j=0;z<z1-.001;z+=td,j++)for(let x=x0-(offset&&j%2?tw/2:0),i=0;x<x1-.001;x+=tw,i++){
+  const xa=Math.max(x+gap,x0),xb=Math.min(x+tw-gap,x1),za=z+gap,zb=Math.min(z+td-gap,z1);if(xb-xa<.02||zb-za<.02)continue;
+  g.flat([[xa,0,za],[xb,0,za],[xb,0,zb],[xa,0,zb]],colFn(i,j),[0,1,0]);}}
+function ground(g,x0,x1,z0,z1,col,y=-.004){g.flat([[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]],col,[0,1,0]);}
+const R1=rngF(5);
+const vary=(c,k=.08)=>{const d=(R1()-.5)*k;return C(c).map(v=>clamp(v+d,0,1));};
+function counter(X,cx,z,w,o={}){const g=X.g;
+ g.box(T(cx,.5,z),w,1,.6,o.body||'#6e4428',.03);g.box(T(cx,1.035,z),w+.2,.07,.74,o.top||'#e9dfcc',.025);
+ for(let x=cx-w/2+.65;x<cx+w/2-.3;x+=1.3)g.box(T(x,.52,z+.31),1.1,.72,.02,shade(o.body||'#6e4428',.82),0);
+ g.box(T(cx,.05,z+.315),w,.1,.03,'#2a1c12',0);
+ if(o.guard!==false){for(let x=cx-w/2;x<=cx+w/2+.01;x+=w/Math.max(1,Math.round(w/2.1)))g.box(T(x,1.35,z+.1),.04,.56,.04,'#c9ccd1',.012);g.box(T(cx,1.64,z+.1),w+.05,.035,.04,'#c9ccd1',.012);}
+ X.solids.push([cx-w/2-.1,cx+w/2+.1,z-.38,z+.38]);}
+function register(g,x,z){g.box(T(x,1.16,z),.42,.18,.32,'#3a3d42',.015);g.box(mm(T(x,1.38,z+.07),M4.RX(-.2)),.32,.22,.03,'#22262b',.015);g.box(mm(T(x,1.38,z+.085),M4.RX(-.2)),.28,.18,.005,[.45,.62,.75],0,0);}
+function stanchions(X,pts){const g=X.g;
+ for(const[x,z]of pts){g.cyl(T(x,.02,z),.17,.17,.04,'#2b2b2f',12,.015);g.cyl(T(x,.47,z),.025,.025,.9,'#c9ccd1',8,.012);g.sph(T(x,.94,z),.045,.045,.045,'#c9ccd1',8,.012);X.circles.push([x,z,.25]);}
+ for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];let pv=[a[0],.88,a[1]];
+  for(let s=1;s<=6;s++){const u=s/6,p=[lerp(a[0],b[0],u),.88-Math.sin(u*Math.PI)*.13,lerp(a[1],b[1],u)];g.seg(pv,p,.022,'#2a3570',.008);pv=p;}}}
+function signStand(X,x,z,r,col,lines){const g=X.g;g.cyl(T(x,.025,z),.26,.26,.05,'#5a5d62',14,.015);g.cyl(T(x,.68,z),.022,.022,1.26,'#b9bcc1',8,.012);
+ const S=mm(T(x,1.55,z),M4.RY(r));g.box(S,.66,.86,.035,col||'#2f5597',.022);
+ if(lines)lines.forEach((l,i)=>text3D(g,l,mm(S,T(0,.24-i*.17,.022)),Math.min(.035,.56/(l.length*4)),[1,1,1]));
+ else{g.box(mm(S,T(0,.28,.022)),.5,.08,.006,'#eef2f7',0,0);for(let i=0;i<4;i++)g.box(mm(S,T(0,.1-i*.1,.022)),.42-(i%2)*.1,.035,.006,'#dfe6ef',0,0);}
+ X.circles.push([x,z,.34]);}
+function table(X,x,z,w,d,col,r=0){const g=X.g,B=mm(T(x,0,z),M4.RY(r));g.box(mm(B,T(0,.95,0)),w,.06,d,col||'#d7cdb9',.025);
+ for(const sx of[-1,1])for(const sz of[-1,1])g.box(mm(B,T(sx*(w/2-.1),.46,sz*(d/2-.1))),.06,.92,.06,'#55575b',.015);solidR(X,x,z,w,d,r);}
+function bin(X,x,z,col){X.g.box(T(x,.45,z),.45,.9,.45,col||'#2c4f86',.025);X.g.box(T(x,.92,z),.48,.06,.48,shade(col||'#2c4f86',.75),.02);X.solids.push([x-.25,x+.25,z-.25,z+.25]);}
+function plant(X,x,z,s=1){const g=X.g;g.cyl(T(x,.25*s,z),.25*s,.2*s,.5*s,'#7a5236',12,.02);for(let i=0;i<7;i++)g.cyl(mm(T(x,.85*s,z),M4.RY(i*.9),M4.RZ(.35+(i%3)*.12)),.09*s,0,1.0*s,'#3f7a45',6,.015);X.circles.push([x,z,.35*s]);}
+function kiosk(X,x,z,r,scr){const g=X.g,B=mm(T(x,0,z),M4.RY(r));g.box(mm(B,T(0,.8,0)),.6,1.6,.5,'#4b5058',.025);g.box(mm(B,T(0,1.2,.26),M4.RX(-.2)),.45,.36,.03,scr||[.45,.7,.85],.012,0);g.box(mm(B,T(0,.75,.26)),.2,.04,.03,'#111',0);solidR(X,x,z,.6,.5,r);}
+function chairs(X,x,z,n,r,col){const g=X.g,B=mm(T(x,0,z),M4.RY(r)),w=n*.55;g.box(mm(B,T(0,.2,0)),w,.05,.08,'#7d8187',.012);
+ for(let i=0;i<n;i++){const cx=-w/2+.275+i*.55;g.box(mm(B,T(cx,.45,0)),.48,.06,.46,col,.018);g.box(mm(B,T(cx,.75,-.22)),.48,.5,.05,col,.018);g.box(mm(B,T(cx,.22,.15)),.04,.44,.04,'#55575b',0);g.box(mm(B,T(cx,.22,-.15)),.04,.44,.04,'#55575b',0);}
+ solidR(X,x,z,w,.55,r);}
+function bench(X,x,z,len,r,col){const g=X.g,B=mm(T(x,0,z),M4.RY(r));g.box(mm(B,T(0,.45,0)),len,.08,.45,col||'#6e4428',.02);g.box(mm(B,T(0,.75,-.2)),len,.45,.06,col||'#6e4428',.02);for(const s of[-1,1])g.box(mm(B,T(s*(len/2-.1),.22,0)),.06,.44,.4,'#3a3d42',.012);solidR(X,x,z,len,.55,r);}
+const BOOKC=['#b3261e','#2f5597','#e2a03b','#3f7a45','#6a5acd','#d9d2c4','#8a3a3a','#2a6f6f','#c96f4a'];
+function bookshelf(X,x,z,len,r,h=2){const g=X.g,B=mm(T(x,0,z),M4.RY(r));g.box(mm(B,T(0,h/2,0)),len,h,.5,'#7a5236',.025);
+ for(const side of[-1,1])for(let sy=.12;sy<h-.2;sy+=.45){let bx=-len/2+.08;while(bx<len/2-.12){const bw=.05+R1()*.06,bh=.26+R1()*.12;g.box(mm(B,T(bx+bw/2,sy+bh/2+.02,side*.2)),bw,bh,.12,BOOKC[R1()*BOOKC.length|0],0);bx+=bw+.008;}}
+ solidR(X,x,z,len,.55,r);}
+function desk(X,x,z,r,pc){const g=X.g,B=mm(T(x,0,z),M4.RY(r));g.box(mm(B,T(0,.74,0)),1.2,.05,.6,'#cfc6b3',.02);g.box(mm(B,T(0,.37,-.25)),1.2,.7,.04,'#9a9184',.015);for(const s of[-1,1])g.box(mm(B,T(s*.58,.37,0)),.04,.74,.58,'#9a9184',.012);
+ if(pc!==false){g.box(mm(B,T(0,1.02,-.12)),.5,.32,.04,'#1f2226',.015);g.box(mm(B,T(0,1.02,-.098)),.45,.27,.004,[.4,.6,.75],0,0);g.box(mm(B,T(0,.82,-.12)),.06,.14,.06,'#1f2226',0);g.box(mm(B,T(0,.775,.1)),.4,.02,.14,'#2b2d31',.008);}
+ solidR(X,x,z,1.2,.6,r);}
+function flag(X,x,z,h=2.3){const g=X.g;g.cyl(T(x,.03,z),.18,.18,.06,'#b9a170',10,.012);g.cyl(T(x,h/2,z),.02,.02,h,'#c9a04a',8,.01);g.sph(T(x,h+.03,z),.04,.04,.04,'#d4b04a',6,.01);
+ for(let i=0;i<7;i++)g.box(T(x+.4,h-.12-i*.08,z),.75,.08,.01,i%2?'#f2f0ea':'#b3261e',0);g.box(T(x+.2,h-.24,z+.006),.34,.32,.012,'#2a3570',0);X.circles.push([x,z,.25]);}
+function doubleDoor(g,m,col){g.box(mm(m,T(0,1.2,0)),2.0,2.4,.06,'#3a2a1e',.02);for(const s of[-1,1]){g.box(mm(m,T(s*.48,1.15,.04)),.9,2.2,.04,col||'#7a5236',.015);g.box(mm(m,T(s*.12,1.1,.08)),.04,.3,.04,'#c9a04a',.01);}}
+function steelDoor(g,m,keypad){g.box(mm(m,T(0,1.15,0)),1.1,2.3,.06,'#3a3d42',.02);g.box(mm(m,T(0,1.1,.04)),.95,2.15,.03,'#7d8187',.015);g.box(mm(m,T(.36,1.05,.07)),.18,.04,.04,'#c9ccd1',.01);
+ if(keypad){g.box(mm(m,T(.75,1.3,.03)),.14,.2,.04,'#1c1c1f',.01);g.box(mm(m,T(.75,1.33,.052)),.1,.07,.004,[.3,.9,.5],0,0);}}
+function vending(X,x,z,r){const g=X.g,B=mm(T(x,0,z),M4.RY(r));g.box(mm(B,T(0,.95,0)),.9,1.9,.75,'#b3261e',.025);g.box(mm(B,T(-.12,1.15,.38)),.55,1.2,.02,[.75,.85,.9],0,0);for(let i=0;i<5;i++)for(let j=0;j<4;j++)g.box(mm(B,T(-.32+j*.13,.7+i*.22,.37)),.08,.12,.03,BOOKC[(i*4+j)%9],0);solidR(X,x,z,.9,.75,r);}
+function car(X,x,z,r,col){const g=X.g,B=mm(T(x,0,z),M4.RY(r));g.box(mm(B,T(0,.55,0)),1.8,.6,4.2,col,.03);g.box(mm(B,T(0,1.05,-.2)),1.6,.5,2.2,shade(col,.95),.03);
+ g.box(mm(B,T(0,1.05,-.2)),1.62,.36,2.0,[.35,.45,.55],0,0);for(const sx of[-1,1])for(const sz of[-1,1])g.cyl(mm(B,T(sx*.85,.35,sz*1.35),M4.RZ(Math.PI/2)),.35,.35,.28,'#141414',12,.02);
+ g.box(mm(B,T(0,.6,2.11)),1.5,.15,.02,'#e8e8e8',0,0);solidR(X,x,z,1.9,4.3,r);}
+function tree(X,x,z,s=1){const g=X.g;g.cyl(T(x,1*s,z),.14*s,.12*s,2*s,'#5a3d28',8,.02);g.sph(T(x,2.6*s,z),1.1*s,1.0*s,1.1*s,'#3f7a45',8,.03);g.sph(T(x+.5*s,2.2*s,z+.3*s),.7*s,.6*s,.7*s,'#4a8a4f',8,.03);X.circles.push([x,z,.3]);}
+function lamp(X,x,z,h=4.5){const g=X.g;g.cyl(T(x,h/2,z),.07,.05,h,'#3a3d42',8,.015);g.box(T(x,h,z+.4),.2,.1,.9,'#3a3d42',.015);g.box(T(x,h-.06,z+.7),.18,.03,.3,[1,.97,.85],0,0);X.circles.push([x,z,.2]);}
+function bollard(X,x,z){X.g.cyl(T(x,.45,z),.13,.13,.9,'#5a5d62',10,.015);X.g.box(T(x,.75,z),.27,.06,.27,'#e2a03b',0);X.circles.push([x,z,.22]);}
+function planter(X,x,z,w,d){const g=X.g;g.box(T(x,.4,z),w,.8,d,'#b9b2a3',.025);for(let i=0;i<Math.max(2,w/.7|0);i++)g.sph(T(x-w/2+.4+i*.7,.95,z),.38,.3,.38,'#4a8a4f',8,.02);X.solids.push([x-w/2,x+w/2,z-d/2,z+d/2]);}
+function postSign(X,x,z,r,col,lines,tcol){const g=X.g,S=mm(T(x,1.6,z),M4.RY(r));g.cyl(T(x,.8,z),.03,.03,1.6,'#7d8187',8,.012);g.box(S,.9,.5,.03,col,.015);lines.forEach((l,i)=>text3D(g,l,mm(S,T(0,.1-i*.16,.018)),Math.min(.03,.8/(l.length*4)),tcol||[1,1,1]));X.circles.push([x,z,.2]);}
+
+/* =====================================================================
+   WORLD 2: the 7 locations. Each scene: build(X) + npcs placements.
+   npc placement: {enc, x,z,yaw, behind (across a counter), off (offstage until
+   they walk in), via:[[x,z]] waypoints, sit, scale}  or a bark-only extra:
+   {name, look, barks:[...], x,z,yaw,...}
+   ===================================================================== */
+function newX(){return{g:new Geo(),floor:new Geo(),ceil:new Geo(),W:{},walls:[],solids:[],circles:[],lights:[],outdoor:false};}
+const FLOORS={
+ brick:(g,a,b,c,d)=>tiles(g,a,b,c,d,.5,.25,()=>vary([.44,.31,.22]),true),
+ marble:(g,a,b,c,d)=>tiles(g,a,b,c,d,.75,.75,(i,j)=>vary((i+j)%2?'#ded9cc':'#aaa69d',.04)),
+ carpet:(g,a,b,c,d)=>tiles(g,a,b,c,d,1,1,(i,j)=>vary((i*3+j*5)%7===0?'#4a5a6e':'#5a6b80',.03),false,.004),
+ vinyl:(g,a,b,c,d)=>tiles(g,a,b,c,d,.5,.5,(i,j)=>vary((i*7+j*3)%11===0?'#6a8fb0':(i+j)%2?'#c9c2b0':'#b5ae9c',.03)),
+ terrazzo:(g,a,b,c,d)=>tiles(g,a,b,c,d,.8,.8,()=>vary('#8f8c86',.06),false,.008),
+};
+function room(X,W,D,o){
+ const x0=-W/2,x1=W/2,z0=-D/2,z1=D/2,h=3.6,dw=1.3;X.bounds=[x0+.4,x1-.4,z0+.4,z1-.4];
+ o.floorFn(X.floor,x0,x1,z0,z1);ground(X.floor,x0,x1,z0,z1,o.grout||[.15,.13,.12]);
+ ground(X.floor,x0-30,x1+30,z0-30,z1+30,'#33363b',-.03);tiles(X.floor,x0-12,x1+12,z1+.25,z1+4,1.2,1.2,()=>vary('#a9a59c',.04));ground(X.floor,x0-30,x1+30,z1+4.15,z1+30,'#3a3d42',-.02);X.floor.box(T(0,.07,z1+4.1),W+24,.14,.2,'#b9b5ad',0);
+ for(let x=x0-11;x<x1+12;x+=3)X.floor.box(T(x,.0,z1+7),1.6,.01,.12,'#d4b04a',0);
+ const mkW=(k,nx,nz,cx,cz)=>{const g=new Geo();X.W[k]=g;X.walls.push({nx,nz,cx,cz,g});return g;};
+ const wc=o.wall,bc=o.back||o.wall;
+ mkW('back',0,1,0,z0).box(T(0,h/2,z0-.12),W+.5,h,.24,bc,.03);
+ mkW('left',1,0,x0,0).box(T(x0-.12,h/2,0),.24,h,D+.5,wc,.03);
+ mkW('right',-1,0,x1,0).box(T(x1+.12,h/2,0),.24,h,D+.5,wc,.03);
+ const F=mkW('front',0,-1,0,z1);
+ F.box(T((x0-dw)/2,h/2,z1+.12),-x0-dw,h,.24,wc,.03);F.box(T((x1+dw)/2,h/2,z1+.12),x1-dw,h,.24,wc,.03);F.box(T(0,(h+2.5)/2,z1+.12),dw*2,h-2.5,.24,wc,.03);
+ for(const s of[-1,1]){F.box(T(s*.65,1.25,z1+.08),1.3,2.5,.06,'#2d3136',.02);F.box(T(s*.65,1.3,z1+.04),1.1,2.2,.02,[.66,.76,.82],0,0);F.box(T(s*.22,1.2,z1),.04,.3,.06,'#c9ccd1',.01);}
+ F.box(T(0,2.86,z1-.02),.7,.26,.06,'#b3261e',.02);text3D(F,'EXIT',mm(T(0,2.86,z1-.06),M4.RY(Math.PI)),.04,[1,1,1]);
+ if(o.wains){X.W.back.box(T(0,.55,z0+.006),W,1.1,.02,o.wains,0);X.W.left.box(T(x0+.006,.55,0),.02,1.1,D,o.wains,0);X.W.right.box(T(x1-.006,.55,0),.02,1.1,D,o.wains,0);
+  F.box(T((x0-dw)/2,.55,z1-.006),-x0-dw,1.1,.02,o.wains,0);F.box(T((x1+dw)/2,.55,z1-.006),x1-dw,1.1,.02,o.wains,0);}
+ X.ceil.flat([[x0,h,z0],[x1,h,z0],[x1,h,z1],[x0,h,z1]],o.ceil||[.23,.21,.19],[0,-1,0]);
+ for(const[x,z]of o.lights){X.ceil.box(T(x,h-.03,z),1.3,.05,.62,[1,.97,.9],0,0);X.lights.push([x,z]);}
+ X.spawn={x:0,z:z1-1.5,yaw:Math.PI};X.exit={x:0,z:z1-.6,r:1.35};
+}
+const RYp=M4.RY(Math.PI/2),RYm=M4.RY(-Math.PI/2);
+const SCENES={
+/* ---------------- POST OFFICE ---------------- */
+post:{build(X){
+ room(X,16,12,{floorFn:FLOORS.brick,wall:'#d8d2c4',back:'#3f2a1c',lights:[[-4,-3],[0,-3],[4,-3],[-4,1.5],[0,1.5],[4,1.5]]});
+ const B=X.W.back,L=X.W.left,Rw=X.W.right,g=X.g;
+ for(let x=-7.78,i=0;x<8;x+=.445,i++)B.box(T(x,1.55,-5.99),.42,3.1,.02,i%2?'#5a3c28':'#62422c',0);
+ B.box(T(-.9,2.78,-5.95),3.3,.55,.06,'#2f4f8f',.02);text3D(B,'POST OFFICE',T(-.9,2.78,-5.91),.07,[1,1,1]);
+ B.cyl(mm(T(3.6,2.78,-5.95),M4.RX(Math.PI/2)),.3,.3,.06,'#f2efe6',16,.025);B.box(mm(T(3.6,2.78,-5.91),M4.RZ(.6),T(0,.09,0)),.03,.18,.01,'#151515',0);B.box(mm(T(3.6,2.78,-5.91),M4.RZ(-1.9),T(0,.12,0)),.022,.24,.01,'#151515',0);
+ for(const sx of[-4.2,-2.3,-.4,1.5]){B.box(T(sx,1.1,-5.95),1.7,2.2,.03,'#55585d',0);
+  for(const sy of[.1,.7,1.3,1.9]){B.box(T(sx,sy,-5.72),1.7,.04,.46,'#9a9ea5',.018);
+   if(sy<1.9){let x=sx-.75;while(x<sx+.6){const w=.2+R1()*.28,hh=.14+R1()*.3;B.box(T(x+w/2,sy+.02+hh/2,-5.72),w,hh,.3,['#b98a57','#c99a64','#e9e4da','#a77a48'][R1()*4|0],.014);x+=w+.05;}}}
+  for(const s of[-1,1])B.box(T(sx+s*.84,1.1,-5.72),.04,2.2,.46,'#7d8187',.015);}
+ steelDoor(B,T(5.5,0,-5.97),false);
+ L.box(T(-7.98,2.1,-1.8),.04,1.3,2.7,'#3a3f46',.02);L.box(T(-7.955,2.1,-1.8),.02,1.15,2.55,[.7,.82,.9],0,0);
+ L.box(T(-7.96,1.8,1.8),.05,.95,1.6,'#b08a5a',.025);for(let i=0;i<6;i++)L.box(T(-7.93,1.6+(i%2)*.4,1.25+(i>>1)*.5),.01,.28,.3,i===2?'#f2d27a':'#f4f1e8',.008);
+ L.box(T(-7.96,1.6,4.4),.03,.9,.7,'#f2f0ea',.02);text3D(L,'POSTED RULES',mm(T(-7.94,1.95,4.4),RYp),.014,[.18,.31,.56]);text3D(L,'39 CFR 232.1',mm(T(-7.94,1.75,4.4),RYp),.014,[.2,.2,.2]);
+ for(let i=0;i<4;i++)L.box(T(-7.94,1.55-i*.09,4.4),.01,.03,.5-(i%2)*.15,'#9a9a9a',0);
+ Rw.box(T(7.8,1.4,-1),.4,2.6,8.2,'#141414',.03);
+ for(let r=0;r<8;r++)for(let c=0;c<26;c++)Rw.box(T(7.585,.4+r*.3,-4.75+c*.3),.03,.26,.26,(r*3+c)%7===0?'#8f9296':'#b9a170',0);
+ text3D(Rw,'PO BOXES',mm(T(7.58,2.98,-1),RYm),.06,[.92,.92,.92]);
+ counter(X,-1,-3.6,8.4);register(g,-1.6,-3.75);register(g,2.1,-3.75);g.box(T(.3,1.09,-3.6),.45,.04,.4,'#9da3aa',.015);
+ stanchions(X,[[-3.6,-1.7],[-2.2,-1.7],[-.8,-1.7]]);
+ signStand(X,4.4,-1.2,.4,'#2f5597',['POSTED','RULES','39 CFR','232.1']);
+ table(X,-5.2,2.7,1.7,.75);for(let i=0;i<4;i++)g.box(mm(T(-5.75+i*.36,.987,2.65),M4.RY((R1()-.5)*.6)),.2,.006,.28,'#f6f4ee',.006);
+ bin(X,-7.55,-2.6);plant(X,-7.3,5.3);kiosk(X,7.2,4.6,-Math.PI/2);
+},npcs:[
+ {enc:'post_clerk',x:-1.6,z:-4.35,yaw:0,behind:1},
+ {enc:'post_master',x:5.5,z:-5.4,yaw:0,off:1,via:[[4.3,-2.5]]},
+ {enc:'post_customer',x:-2.9,z:-.95,yaw:Math.PI},
+ {enc:'post_auditor',x:-4.3,z:1.5,yaw:.6},
+ {name:'Clerk',x:2.1,z:-4.35,yaw:0,behind:1,look:{skin:'#7a5238',shirt:'#8fb0d6',pants:'#2e3440',hair:'short',hairC:'#151010',beard:'#151010',lanyard:'#2f4f8f'},barks:['Next in line, please.','Printer\'s jammed. Again.']},
+ {name:'Customer',x:2.1,z:-2.85,yaw:Math.PI,look:{skin:'#e8c2a0',shirt:'#8a6aa8',cardigan:1,pants:'#4a4a52',hair:'bun',hairC:'#cfcfcf'},barks:['Just mailing a birthday card, dear.','Is this going to be on the news?']},
+]},
+/* ---------------- CITY HALL ---------------- */
+cityhall:{build(X){
+ room(X,18,12,{floorFn:FLOORS.marble,wall:'#e3dccb',wains:'#5a3a26',lights:[[-5,-2.5],[0,-2.5],[5,-2.5],[-5,2],[0,2],[5,2]]});
+ const B=X.W.back,L=X.W.left,Rw=X.W.right,g=X.g;
+ B.cyl(mm(T(0,2.4,-5.96),M4.RX(Math.PI/2)),.72,.72,.05,'#2f4f8f',24,.02);B.cyl(mm(T(0,2.4,-5.93),M4.RX(Math.PI/2)),.55,.55,.02,'#c9a04a',24,0);B.cyl(mm(T(0,2.4,-5.915),M4.RX(Math.PI/2)),.4,.4,.02,'#2f4f8f',24,0);
+ text3D(B,'CITY OF BELLMONT',T(0,3.32,-5.95),.045,[.25,.22,.2]);
+ flag(X,-2.8,-5.3);flag(X,2.0,-5.3);
+ counter(X,0,-3.2,4.6,{body:'#5a3a26',top:'#d9d4c7',guard:false});register(g,.8,-3.35);
+ doubleDoor(L,mm(T(-8.97,0,-1),RYp),'#6e4428');L.box(T(-8.97,2.8,-1),.03,.3,2.6,'#2a2420',.01);text3D(L,'COUNCIL CHAMBERS',mm(T(-8.95,2.8,-1),RYp),.035,[.95,.85,.55]);
+ L.box(T(-8.96,1.7,3),.05,1.0,1.8,'#b08a5a',.025);text3D(L,'PUBLIC NOTICE',mm(T(-8.95,2.38,3),RYp),.028,[.25,.22,.2]);for(let i=0;i<6;i++)L.box(T(-8.93,1.5+(i%2)*.4,2.4+(i>>1)*.55),.01,.3,.34,i===1?'#f2d27a':'#f4f1e8',.008);
+ steelDoor(Rw,mm(T(8.97,0,-2),RYm),true);Rw.box(T(8.98,2.62,-2),.03,.25,1.3,'#b3261e',.01);text3D(Rw,'STAFF ONLY',mm(T(8.96,2.62,-2),RYm),.035,[1,1,1]);
+ Rw.box(T(8.97,1.25,2.5),.06,2.5,1.8,'#5a5d62',.02);for(const s of[-1,1])Rw.box(T(8.93,1.2,2.5+s*.42),.03,2.3,.8,'#b9bcc1',.01);Rw.box(T(8.93,1.2,1.4),.03,.2,.1,'#d4b04a',.008);
+ bench(X,-5,4.9,2.4,Math.PI,'#6e4428');bench(X,5,4.9,2.4,Math.PI,'#6e4428');plant(X,-8.3,-5.3);plant(X,8.3,-5.3);
+ signStand(X,-3.6,2.2,.3,'#2f3e5c',['DIRECTORY','CLERK 1F','COUNCIL 1F','PERMITS 2F']);
+},npcs:[
+ {enc:'ch_recept',x:0,z:-4.0,yaw:0,behind:1},
+ {enc:'ch_fac',x:8.4,z:-2,yaw:-Math.PI/2,off:1},
+ {enc:'ch_clerk',x:-7.5,z:-2.4,yaw:Math.PI/2},
+ {enc:'ch_heckler',x:4.4,z:3.4,yaw:-2.5},
+ {name:'Resident',x:-8.1,z:3.3,yaw:-Math.PI/2,look:{skin:'#c99a76',shirt:'#3f6f8f',pants:'#3b3b46',hair:'short',hairC:'#888',glasses:1},barks:['Repaving Elm Street AGAIN?','Who approves these budgets?']},
+ {name:'Visitor',x:-5,z:4.85,yaw:Math.PI,sit:1,look:{skin:'#8a5a3c',shirt:'#c96f4a',pants:'#2f3e5c',hair:'bun',hairC:'#121212'},barks:['Waiting on my permit appointment.','Third floor? There is no third floor.']},
+]},
+/* ---------------- PUBLIC LIBRARY ---------------- */
+library:{build(X){
+ room(X,18,14,{floorFn:FLOORS.carpet,wall:'#e6dcc6',wains:'#7a5236',grout:[.2,.24,.3],lights:[[-5,-3.5],[0,-3.5],[5,-3.5],[-5,2],[0,2],[5,2]]});
+ const B=X.W.back,L=X.W.left,g=X.g;
+ text3D(B,'PUBLIC LIBRARY',T(-3,3.0,-6.98),.07,[.35,.25,.18]);
+ L.box(T(-8.97,2.3,1.5),.03,.4,2.2,'#3f7a45',.01);text3D(L,'QUIET PLEASE',mm(T(-8.95,2.3,1.5),RYp),.04,[1,1,1]);
+ steelDoor(B,T(1.5,0,-6.97),false);
+ for(const x of[-7,-5,-3])bookshelf(X,x,-3.2,5,Math.PI/2);
+ table(X,-4,3,1.8,.9,'#c9a777');table(X,-1,3,1.8,.9,'#c9a777');
+ for(const x of[-4,-1]){chairs(X,x,3.75,2,Math.PI,'#7a5236');chairs(X,x,2.25,2,0,'#7a5236');}
+ for(const x of[4.4,6,7.6])desk(X,x,-5.2,0);
+ g.cyl(T(6,.012,-1.2),1.6,1.6,.02,'#e2a03b',20,0);g.cyl(T(6,.016,-1.2),1.1,1.1,.02,'#d06a8a',20,0);bookshelf(X,8.2,-1.2,2.6,Math.PI/2,1.0);
+ counter(X,4.6,3,3.6,{body:'#7a5236',top:'#e6dcc6',guard:false});register(g,4,2.85);g.box(T(5.4,1.15,3),.5,.2,.35,'#e9e4da',.012);
+ signStand(X,-1.8,5.1,0,'#3f7a45',['CONDUCT','RULES','NO FILMING','PATRONS']);
+ bin(X,-8.4,5.5,'#3f7a45');plant(X,8.3,5.6);plant(X,-8.3,-6.3);
+},npcs:[
+ {enc:'lib_libr',x:4.6,z:2.2,yaw:0,behind:1},
+ {enc:'lib_parent',x:5.0,z:-.3,yaw:2.2},
+ {enc:'lib_guard',x:1.5,z:-6.4,yaw:0,off:1},
+ {enc:'lib_teen',x:6,z:-4.4,yaw:Math.PI},
+ {name:'Kid',x:6.3,z:-1.5,yaw:-.6,scale:.62,look:{skin:'#c99a76',shirt:'#53b848',pants:'#2f3e5c',hair:'bun',hairC:'#3a2418'},barks:['Is that a YouTuber?','Mom, can I be famous?']},
+ {name:'Reader',x:-4,z:2.25,yaw:0,sit:1,look:{skin:'#e3b98f',shirt:'#6a5acd',pants:'#3a3a40',hair:'side',hairC:'#9a9a9a',glasses:1},barks:['Shhh.','Some of us are reading.']},
+]},
+/* ---------------- DMV ---------------- */
+dmv:{build(X){
+ room(X,18,13,{floorFn:FLOORS.vinyl,wall:'#c9d3dc',wains:'#5a6b80',lights:[[-5,-3],[0,-3],[5,-3],[-5,2],[0,2],[5,2]]});
+ const B=X.W.back,L=X.W.left,g=X.g;
+ counter(X,-1,-4.2,12,{body:'#5a6b80',top:'#d9d4c7'});
+ [-5.8,-3.4,-1,1.4,3.8].forEach((x,i)=>{B.box(T(x,2.4,-6.47),.5,.42,.03,'#1f2a44',.012);text3D(B,String(i+1),T(x,2.4,-6.45),.06,[1,.85,.3]);register(g,x,-4.35);});
+ B.box(T(6.2,2.6,-6.45),1.9,.72,.08,'#111',.02);text3D(B,'NOW SERVING',T(6.2,2.78,-6.4),.028,[.9,.9,.9]);text3D(B,'B-112',T(6.2,2.48,-6.4),.05,[1,.25,.2]);
+ steelDoor(B,T(7.9,0,-6.47),false);
+ for(let j=0;j<4;j++)chairs(X,-1,-1.2+j*1.3,8,Math.PI,'#2f5597');
+ kiosk(X,3.5,4.6,0,[.85,.5,.3]);
+ L.box(T(-8.97,1.4,-3),.02,1.8,1.6,'#3d6fb0',0);for(const a of[0,2.1,4.2])g.seg([-7.3,1.2,-3],[-7.3+Math.sin(a)*.3,0,-3+Math.cos(a)*.3],.015,'#222',0);g.box(T(-7.3,1.3,-3),.25,.18,.15,'#1c1c1f',.012);g.cyl(mm(T(-7.45,1.3,-3),M4.RZ(Math.PI/2)),.05,.05,.1,'#111',8,0);X.circles.push([-7.3,-3,.35]);
+ signStand(X,-1,-2.55,0,'#b3261e',['NO','RECORDING','IN SERVICE','AREAS']);
+ signStand(X,6.6,-.5,-.5,'#2f5597',['TAKE A','NUMBER','WAIT TO','BE CALLED']);
+ plant(X,-8.3,5.6);bin(X,8.4,5.6);
+},npcs:[
+ {enc:'dmv_clerk',x:-3.4,z:-5.0,yaw:0,behind:1},
+ {enc:'dmv_sup',x:7.9,z:-6.1,yaw:0,off:1,via:[[6.4,-3]]},
+ {enc:'dmv_waiter',x:-.18,z:.1,yaw:Math.PI,sit:1},
+ {enc:'dmv_guard',x:7.6,z:5.9,yaw:Math.PI,off:1},
+ {name:'Clerk',x:1.4,z:-5.0,yaw:0,behind:1,look:{skin:'#e8c2a0',shirt:'#c9d3dc',pants:'#2e3440',hair:'bun',hairC:'#6b3a1f',lanyard:'#2f4f8f'},barks:['Number B-109? B-109?','Nobody looks good in these photos.']},
+ {name:'Customer',x:1.4,z:-3.45,yaw:Math.PI,look:{skin:'#d4a885',shirt:'#355070',pants:'#3b3b46',cap:'#c9a04a'},barks:['I brought three forms of ID. They want four.']},
+ {name:'Waiting',x:-2.38,z:1.4,yaw:Math.PI,sit:1,look:{skin:'#8a5a3c',shirt:'#e2a03b',pants:'#2b2b33',hair:'short',hairC:'#151010'},barks:['They called B-110. I\'m B-210.','Four hours.']},
+]},
+/* ---------------- POLICE STATION LOBBY ---------------- */
+police:{build(X){
+ room(X,14,10,{floorFn:FLOORS.terrazzo,wall:'#d6cfbf',wains:'#2a3570',lights:[[-4,-2],[0,-2],[4,-2],[-4,2],[0,2],[4,2]]});
+ const B=X.W.back,L=X.W.left,g=X.g;
+ counter(X,-2.5,-2.9,4.4,{body:'#3a3d42',top:'#9a9ea5',guard:false});
+ g.box(T(-2.5,3.0,-3.05),4.5,1.2,.12,'#d6cfbf',.02);for(const x of[-4.7,-.3])g.box(T(x,1.8,-4),.12,3.6,2.1,'#d6cfbf',.02);
+ for(let x=-4.6;x<=-.39;x+=1.05)g.box(T(x,1.75,-3.05),.05,1.3,.05,'#5a5d62',.01);g.box(T(-2.5,1.12,-3.05),4.4,.05,.06,'#5a5d62',.01);
+ for(let i=0;i<4;i++)g.box(mm(T(-4+i*1.05,1.8,-3.03),M4.RZ(.7)),.03,.8,.005,[.85,.92,1],0,0);
+ g.box(T(-2.5,2.72,-2.98),1.6,.3,.03,'#2a3570',.01);text3D(g,'RECORDS',T(-2.5,2.72,-2.96),.045,[1,1,1]);g.box(T(-1.2,1.45,-2.98),.12,.18,.04,'#1c1c1f',.01);
+ text3D(B,'BELLMONT POLICE',T(2.2,3.05,-4.95),.05,[.2,.25,.45]);B.cyl(mm(T(2.2,2.2,-4.96),M4.RX(Math.PI/2)),.45,.45,.04,'#d4b04a',16,.02);B.cyl(mm(T(2.2,2.2,-4.93),M4.RX(Math.PI/2)),.3,.3,.02,'#2a3570',16,0);
+ steelDoor(B,T(4.8,0,-4.97),true);B.box(T(4.8,2.55,-4.96),1.0,.22,.03,'#b3261e',.01);text3D(B,'NO ENTRY',T(4.8,2.55,-4.94),.03,[1,1,1]);
+ bench(X,-6.4,0,2.4,Math.PI/2,'#3a3d42');bench(X,-6.4,3,2.4,Math.PI/2,'#3a3d42');
+ L.box(T(-6.97,1.8,-2),.05,.9,1.4,'#b08a5a',.02);for(let i=0;i<4;i++)L.box(T(-6.94,1.65+(i%2)*.32,-2.4+(i>>1)*.7),.01,.26,.3,'#f4f1e8',.008);
+ vending(X,6.4,1.4,-Math.PI/2);flag(X,-6.2,-4.3);plant(X,6.3,4.3);
+},npcs:[
+ {enc:'pd_records',x:-2.5,z:-4.0,yaw:0,behind:1},
+ {enc:'pd_officer',x:4.8,z:-4.6,yaw:0,off:1},
+ {enc:'pd_sgt',x:4.8,z:-4.6,yaw:0,off:1},
+ {enc:'pd_visitor',x:-1.7,z:-2.15,yaw:Math.PI},
+ {name:'Waiting',x:-6.3,z:.4,yaw:Math.PI/2,sit:1,look:{skin:'#e3b98f',shirt:'#8b3a3a',pants:'#3a3a40',hair:'bun',hairC:'#c9a04a'},barks:['Waiting on my brother. Long story.']},
+]},
+/* ---------------- FEDERAL BUILDING SIDEWALK (outdoor) ---------------- */
+federal:{build(X){
+ X.outdoor=true;X.bounds=[-12.6,12.6,-3.75,3.15];X.spawn={x:-10.5,z:1.8,yaw:Math.PI/2};X.camYaw=.35;X.exit={x:12.4,z:1.6,r:1.6};
+ const f=X.floor,g=X.g;
+ ground(f,-40,40,-20,24,'#3b4a36',-.01);ground(f,-40,40,3.6,12,'#3a3d42',-.002);
+ for(let x=-30;x<30;x+=3)f.box(T(x,.004,7.8),1.6,.008,.12,'#d4b04a',0);f.box(T(0,.004,4.0),60,.008,.1,'#e8e8e8',0);
+ g.box(T(0,.07,3.55),60,.14,.25,'#b9b5ad',0);
+ tiles(f,-30,30,0,3.45,1.2,1.2,()=>vary('#c9c4ba',.04));tiles(f,-13,13,-6,0,1,1,()=>vary('#9a958c',.05));f.box(T(0,.003,-.02),26,.006,.12,'#6f6c66',0);
+ g.box(T(0,.15,-4.8),17,.3,1.8,'#bdb7ab',.025);g.box(T(0,.45,-5.5),17,.3,1.2,'#bdb7ab',.025);X.solids.push([-8.5,8.5,-6.5,-3.9]);
+ g.box(T(0,4.5,-9),26,9,6,'#cfc8b8',.04);
+ for(let i=-3;i<=3;i++)g.cyl(T(i*2.3,3.75,-5.55),.38,.34,6.3,'#e9e3d6',14,.025);
+ g.box(T(0,7.3,-5.6),17.2,.8,1.4,'#d9d2c2',.03);text3D(g,'HARLAN FEDERAL BUILDING',T(0,7.2,-4.89),.085,[.25,.22,.2]);
+ g.box(T(0,1.95,-5.99),3,2.6,.06,'#2d3136',.02);for(const s of[-1,1])g.box(T(s*.7,1.9,-5.95),1.2,2.3,.02,[.28,.36,.45],0,0);
+ for(const x of[-11.6,-9.8,9.8,11.6])for(const y of[1.6,3.7,5.8,7.9])g.box(T(x,y,-5.98),1.1,1.3,.04,[.3,.4,.5],.015,0);
+ g.cyl(T(-6.5,.1,-2.4),.3,.3,.2,'#9a958c',10,.015);g.cyl(T(-6.5,4.1,-2.4),.06,.045,8,'#c9ccd1',8,.012);X.circles.push([-6.5,-2.4,.35]);
+ for(let i=0;i<7;i++)g.box(T(-5.65,7.85-i*.13,-2.4),1.6,.13,.015,i%2?'#f2f0ea':'#b3261e',0);g.box(T(-6.05,7.6,-2.39),.75,.52,.02,'#2a3570',0);
+ for(const x of[-10,-3.6,3.6,10])planter(X,x,-.45,2.6,.9);
+ for(const x of[-8,0,8])lamp(X,x,3.1);
+ tree(X,-4.5,2.6,.75);tree(X,4.5,2.6,.75);
+ g.box(T(8,2.5,2.95),2.8,.08,1.2,'#3a3d42',.02);g.box(T(8,1.3,3.45),2.6,2.1,.04,[.7,.8,.85],.012,0);for(const s of[-1,1])g.box(T(8+s*1.3,1.25,2.95),.06,2.5,.06,'#3a3d42',.01);g.box(T(8,.45,3.15),2.2,.06,.4,'#6e4428',.015);X.solids.push([6.7,9.3,2.8,3.6]);
+ car(X,-7,4.7,Math.PI/2,'#7a8a9a');car(X,2.5,4.7,-Math.PI/2,'#8b3a3a');
+ car(X,10.6,4.7,Math.PI/2,'#f2f2f2');g.box(T(10.6,1.38,4.7),.35,.12,1.3,'#1c1c1f',.012);g.box(T(10.6,1.42,4.35),.3,.1,.5,[1,.15,.15],0,0);g.box(T(10.6,1.42,5.05),.3,.1,.5,[.2,.35,1],0,0);g.box(T(10.6,.62,4.7),4.25,.18,1.82,'#1c2233',0);
+ g.cyl(T(-3.0,1.1,1.75),.02,.02,2.2,'#7a5236',6,.01);g.box(T(-3.0,2.0,1.75),.9,.55,.03,'#f2f0ea',.015);text3D(g,'SAVE ELM ST',T(-3.0,2.08,1.77),.022,[.7,.1,.1]);text3D(g,'TREES',T(-3.0,1.9,1.77),.022,[.7,.1,.1]);
+},npcs:[
+ {enc:'fed_fps',x:0,z:-5.9,yaw:0,off:1,via:[[0,-3.5]]},
+ {enc:'fed_worker',x:6.2,z:-1.5,yaw:-2.6},
+ {enc:'fed_cop',x:10.6,z:3.3,yaw:Math.PI,off:1},
+ {name:'Protester',x:-3.5,z:1.6,yaw:.3,look:{skin:'#8a5a3c',shirt:'#3f7a45',pants:'#3a3a40',beanie:'#e2a03b'},barks:['Save the Elm Street trees!','This is a traditional public forum, baby!']},
+ {name:'Commuter',x:8,z:3.1,yaw:Math.PI,sit:1,look:{skin:'#e8c2a0',shirt:'#5a3d5c',pants:'#2b2d33',hair:'bun',hairC:'#2a1e18'},barks:['The 14 is late again.']},
+]},
+/* ---------------- MAPLE CROSSING PLAZA (outdoor, private) ---------------- */
+plaza:{build(X){
+ X.outdoor=true;X.bounds=[-13.4,13.4,-4.9,7.9];X.spawn={x:-11.5,z:7.3,yaw:Math.PI};X.exitRect=[-14,14,6.75,9];
+ const f=X.floor,g=X.g;
+ ground(f,-40,40,-20,24,'#3b4a36',-.01);ground(f,-14.2,14.2,-3,6.4,'#3f4248',-.002);ground(f,-40,40,8.6,20,'#3a3d42',-.002);
+ for(let x=-13;x<=13.1;x+=2.6){f.box(T(x,.004,-1.0),.1,.008,3.6,'#e8e8e8',0);f.box(T(x,.004,4.4),.1,.008,3.6,'#e8e8e8',0);}
+ tiles(f,-14,14,-5.6,-3.05,1,1,()=>vary('#c9c4ba',.04));g.box(T(0,.07,-3.02),28.4,.14,.2,'#b9b5ad',0);
+ tiles(f,-40,40,6.6,8.55,1.2,1.2,()=>vary('#d6d2c8',.04));g.box(T(0,.07,8.6),80,.14,.22,'#b9b5ad',0);f.box(T(0,.004,6.5),28.4,.008,.2,'#4a7a45',0);
+ g.box(T(0,2.6,-8.5),28.6,5.2,6,'#cdbfa8',.04);
+ [['COFFEE','#2f6f4f'],['NAILS','#d06a8a'],['PHONES','#2f5597'],['GROCER','#c96f4a'],['PETS','#e2a03b']].forEach(([n,c],i)=>{const x=-11.2+i*5.6;
+  g.box(T(x-1,1.35,-5.48),2.8,1.9,.03,[.7,.82,.88],.012,0);g.box(T(x+1.7,1.15,-5.48),1.1,2.3,.03,[.55,.68,.75],.012,0);
+  g.box(mm(T(x,2.9,-5.05),M4.RX(.35)),5,.08,1.3,c,.02);g.box(T(x,3.75,-5.44),4.4,.72,.08,'#2b2b2b',.02);text3D(g,n,T(x,3.73,-5.39),.07,C(c).map(v=>Math.min(1,v+.35)));});
+ for(const x of[-8.4,-2.8,2.8,8.4])planter(X,x,-3.6,1.6,.6);bench(X,-5.6,-4.2,1.8,0,'#6e4428');bench(X,5.6,-4.2,1.8,0,'#6e4428');
+ g.box(T(-9.8,1.1,6.0),3.4,1.6,.5,'#7a5236',.03);text3D(g,'MAPLE',T(-9.8,1.35,6.26),.08,[.95,.9,.75]);text3D(g,'CROSSING',T(-9.8,.95,6.26),.06,[.95,.9,.75]);X.solids.push([-11.5,-8.1,5.7,6.3]);
+ postSign(X,-7.2,6.15,0,'#f2f0ea',['PRIVATE PROPERTY','NO TRESPASSING'],[.7,.1,.1]);
+ car(X,-9.1,-1.0,0,'#7a8a9a');car(X,-3.9,-1.0,0,'#b3261e');car(X,1.3,-1,0,'#e9e9e9');car(X,6.5,4.4,Math.PI,'#2f5597');car(X,-1.3,4.4,Math.PI,'#3a3d42');car(X,9.1,4.4,Math.PI,'#c9a04a');
+ lamp(X,-6.5,1.7);lamp(X,4,1.7);lamp(X,11,1.7);
+ for(const s of[-1,1])g.box(T(11.6+s*.7,.5,-1),.05,1,2.4,'#9a9ea5',.01);g.box(T(11.6,1.0,-1),1.45,.05,2.4,'#9a9ea5',.01);X.solids.push([10.8,12.4,-2.3,.3]);
+},npcs:[
+ {enc:'plz_sec',x:7.2,z:-3.9,yaw:2.6},
+ {enc:'plz_barista',x:-11.4,z:-4.0,yaw:.3},
+ {enc:'plz_shopper',x:2.8,z:1.6,yaw:-2.2},
+ {enc:'plz_cop',x:-2,z:8.3,yaw:Math.PI,off:1},
+ {name:'Shopper',x:5.2,z:-4.3,yaw:.2,look:{skin:'#e3b98f',shirt:'#53b848',pants:'#3a3a40',cap:'#2f5597'},barks:['The pet store has kittens today!']},
+ {name:'Resting',x:-5.6,z:-4.15,yaw:0,sit:1,look:{skin:'#c99a76',shirt:'#8a6aa8',pants:'#2b2d33',hair:'side',hairC:'#cfcfcf'},barks:['My feet hurt. Don\'t film my feet.']},
+]},
+};
+function finalizeX(X){return{floor:X.floor.build(),props:X.g.build(),ceil:X.outdoor?null:X.ceil.build(),
+ walls:X.walls.map(w=>({nx:w.nx,nz:w.nz,cx:w.cx,cz:w.cz,m:w.g.build()})),solids:X.solids,circles:X.circles,lights:X.lights,
+ bounds:X.bounds,outdoor:X.outdoor,camYaw:X.camYaw,spawn:X.spawn,exit:X.exit,exitRect:X.exitRect};}
+
+/* =====================================================================
+   GAME CORE: save, level runtime, movement, NPC AI, dialogue, stats
+   ===================================================================== */
+const SAVE_KEY='publicRecord.v1',DEF_SAVE={subs:120,views:0,cred:40,money:0,codex:{},best:{},visited:{},backlash:null,videos:0};
+function loadSave(){try{return Object.assign({},DEF_SAVE,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));}catch(e){return Object.assign({},DEF_SAVE);}}
+let SAVE=loadSave();
+function store(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE));}catch(e){}}
+const S={scene:'title',cam:'chase',camYaw:0,fp:0,tx:0,tz:0,ce:null,cc:null,codexOpen:false,codexSel:'record',btns:[],mouse:[-1,-1],toasts:[],shake:0,VP:null,mapSel:null,edit:null,res:null,fail:null};
+const P={x:0,z:0,yaw:0,ph:0,amp:0,look:0,mood:'neutral',seed:0,m:buildPerson(PLAYER_LOOK)};
+let LV=null,WORLD=null,TRACKED=[];
+const PR=.32; // player radius
+
+function loadWorld(id){
+ for(const m of TRACKED)freeMesh(m);TRACKED=[];Geo.track=TRACKED;
+ const X=newX();SCENES[id].build(X);WORLD=finalizeX(X);WORLD.id=id;
+ WORLD.npcs=SCENES[id].npcs.map((pl,i)=>{const e=pl.enc?ENC[pl.enc]:null;
+  return Object.assign({},pl,{e,name:e?e.name:pl.name,arch:e?e.arch:'bystander',m:buildPerson(Object.assign({},e?e.look:pl.look,pl.sit?{sit:1}:{})),
+   mood:'neutral',look:0,seed:i+1,ph:0,amp:0,state:(pl.off||(e&&e.requires))?'off':'idle',done:false,barkT:0,bark:'',bi:0,revealed:false,wp:0});});
+ Geo.track=null;
+}
+function toast(title,body,col){S.toasts.push({title,body,col:col||'#fff',t:0});if(S.toasts.length>3)S.toasts.shift();}
+function startLevel(id){
+ loadWorld(id);const sp=WORLD.spawn;Object.assign(P,{x:sp.x,z:sp.z,yaw:sp.yaw,ph:0,amp:0});
+ LV={id,loc:LOCMAP[id],t:0,rec:true,recT:0,comp:80,risk:0,credD:0,drama:0,views:0,flags:{},clips:[],picks:[],
+  tally:{correct:0,wrong:0,over:0,calm:0,hostile:0,comply:0,privacy:0},codexNew:[],dlg:null,ended:null,exitArmed:false,
+  chat:[],chatT:1.5,chatI:(Math.random()*20)|0,fl:[],breath:false,sgt:false};
+ S.scene='level';S.camYaw=WORLD.camYaw!==undefined?WORLD.camYaw:sp.yaw+Math.PI;S.tx=P.x;S.tz=P.z;S.ce=null;S.cc=null;S.toasts=[];
+ SAVE.visited[id]=true;store();
+}
+const curCred=()=>clamp(SAVE.cred+(LV?LV.credD:0),0,100);
+function addStat(k,v){if(!v)return;
+ if(k==='comp')LV.comp=clamp(LV.comp+v,0,100);else if(k==='risk')LV.risk=clamp(LV.risk+v,0,100);else if(k==='cred')LV.credD+=v;
+ else if(k==='drama'){LV.drama+=v;LV.views+=v*850+((Math.random()*300)|0);if(v>=3)S.shake=.6;}
+ LV.fl.push({k,v,t:0});}
+function unlockCodex(id){if(!CODEX[id]||SAVE.codex[id])return;SAVE.codex[id]=true;LV.codexNew.push(id);store();toast('CODEX UNLOCKED',CODEX[id].t,'#9be39b');}
+function react(kind){const pool=CHAT_REACT[kind];if(!pool)return;for(let i=0;i<2;i++)LV.chat.push(chatPick(kind,(Math.random()*pool.length)|0));}
+function snap(){const c=document.createElement('canvas');c.width=384;c.height=216;c.getContext('2d').drawImage(cv,0,0,384,216);return c;}
+const visibleNPC=n=>n.state!=='off';
+function nearestNPC(r=2.4){let b=null,bs=1e9;for(const n of WORLD.npcs){if(!visibleNPC(n))continue;const d=Math.hypot(n.x-P.x,n.z-P.z);if(d>r)continue;const s=d-(n.e&&!n.done?1.2:0);if(s<bs){bs=s;b=n;}}return b;}
+function inExit(){if(WORLD.exitRect){const r=WORLD.exitRect;return P.x>r[0]&&P.x<r[1]&&P.z>r[2]&&P.z<r[3];}const e=WORLD.exit;return Math.hypot(P.x-e.x,P.z-e.z)<e.r;}
+
+/* ---------- dialogue ---------- */
+function startDlg(n){LV.dlg={n,e:n.e,node:null,id:null,verdict:null,picks:[],rec0:LV.rec,thumb:null,t:0,force:null};n.state='talk';gotoNode(n.e.start);}
+function gotoNode(id){const d=LV.dlg,node=d.e.nodes[id];d.node=node;d.id=id;d.t=0;
+ if(node.mood)d.n.mood=node.mood;
+ const tp=d.e.temper||ARCH[d.e.arch].temper,hit=(PROVOKE[tp]||0)+(node.provoke||0);if(hit)addStat('comp',-hit);
+ if(node.flag)LV.flags[node.flag]=true;
+ if(LV.risk>=100&&!node.end)d.force='arrest';}
+function optList(node){if(!node.opts)return[];const low=LV.comp<25;
+ let L=node.opts.map(o=>({o,locked:low&&!!TONES[o.tone].calm}));if(L.every(x=>x.locked))L.forEach(x=>x.locked=false);return L;}
+function choose(i){const d=LV.dlg;if(!d||d.force||!d.node.opts)return;const it=optList(d.node)[i];if(!it||it.locked)return;const o=it.o,fx=o.fx||{};
+ for(const k of['comp','risk','cred','drama'])addStat(k,fx[k]);
+ if(o.acc)LV.tally[o.acc]++;if(TONES[o.tone].calm)LV.tally.calm++;if(o.tone==='sarcastic'||o.tone==='escalate')LV.tally.hostile++;
+ if(o.tone==='comply'||o.tone==='leave')LV.tally.comply++;if(o.codex==='privacy'&&TONES[o.tone].calm)LV.tally.privacy++;
+ d.picks.push(o);LV.picks.push({o,npc:d.n.name});if(o.stopRec)LV.flags.noRec=true;if(o.codex)unlockCodex(o.codex);
+ if(o.stopRec&&LV.rec){LV.rec=false;toast('RECORDING STOPPED','You complied by turning the camera off.','#cfd3d8');}
+ react(o.acc||o.tone);LV.verdict={o,t:0};d.n.revealed=true;
+ if(!d.thumb||(fx.drama||0)>=2)d.thumb=snap();
+ gotoNode(o.next);}
+function advanceDlg(){const d=LV.dlg;if(!d)return;const full=lineOf(d).length/60+.05;if(d.t<full){d.t=full;return;}if(d.force)return finishEnc(d,d.force);if(d.node.end)finishEnc(d,d.node.end);}
+function finishEnc(d,end){const n=d.n;n.done=true;n.state='done';LV.dlg=null;
+ let drama=0,cred=0;const acc={correct:0,wrong:0,over:0};for(const o of d.picks){drama+=(o.fx&&o.fx.drama)||0;cred+=(o.fx&&o.fx.cred)||0;if(o.acc)acc[o.acc]++;}
+ LV.clips.push({title:d.e.clip||n.name,npc:n.name,drama,cred,acc,picks:d.picks,thumb:d.thumb||snap(),rec:d.rec0,end});
+ if(n.e.loc==='police'&&n.e===ENC.pd_sgt)LV.sgt=true;
+ if(LV.risk>=100||end==='arrest')return failLevel('arrest');
+ if(end==='leave')return finishLevel('leave');
+ if(end==='detained'){const clean=LV.tally.wrong===0&&LV.tally.over===0&&LV.tally.hostile===0;return clean?finishLevel('lawsuit'):failLevel('detained');}
+}
+
+/* ---------- level end ---------- */
+function finishLevel(kind){
+ LV.ended=kind;const clips=LV.clips.slice();
+ if(LV.recT>=20)clips.unshift({title:'B-roll: '+LV.loc.name+' walkthrough',npc:'',drama:0,cred:1,acc:{correct:0,wrong:0,over:0},picks:[],thumb:LV.broll||snap(),rec:true,broll:true});
+ const recd=clips.filter(c=>c.rec).sort((a,b)=>(b.drama+b.cred*.5)-(a.drama+a.cred*.5));recd.slice(0,3).forEach(c=>c.sel=true);
+ S.edit={clips,title:1,kind,lv:LV};S.scene='edit';
+}
+function failLevel(kind){
+ LV.ended=kind;const mistakes=LV.picks.filter(p=>p.o.acc==='wrong'||p.o.acc==='over'||p.o.tone==='escalate');
+ const lostSubs=Math.floor(SAVE.subs*(kind==='arrest'?.08:.04));SAVE.subs-=lostSubs;SAVE.cred=clamp(SAVE.cred+Math.min(0,LV.credD)-(kind==='arrest'?6:3),0,100);
+ for(const id of LV.codexNew)SAVE.codex[id]=true;SAVE.best[LV.id]=SAVE.best[LV.id]||'F';store();
+ S.fail={kind,charge:LV.loc.charge,mistakes,lostSubs,loc:LV.loc,thumb:snap()};S.scene='fail';
+}
+function grade(t){const s=t.correct*2+t.calm*.5-t.wrong*3-t.over*2-t.hostile*1.5;return s>=7?'A':s>=4?'B':s>=1.5?'C':s>=-1?'D':'F';}
+
+/* ---------- per-frame level update ---------- */
+function moveCollide(o,r,isPlayer){
+ const b=WORLD.bounds;o.x=clamp(o.x,b[0],b[1]);o.z=clamp(o.z,b[2],b[3]);
+ for(const s of WORLD.solids){const x0=s[0]-r,x1=s[1]+r,z0=s[2]-r,z1=s[3]+r;
+  if(o.x>x0&&o.x<x1&&o.z>z0&&o.z<z1){const dl=o.x-x0,dr=x1-o.x,dn=o.z-z0,df=z1-o.z,m=Math.min(dl,dr,dn,df);if(m===dl)o.x=x0;else if(m===dr)o.x=x1;else if(m===dn)o.z=z0;else o.z=z1;}}
+ const push=(cx,cz,cr)=>{const dx=o.x-cx,dz=o.z-cz,d=Math.hypot(dx,dz),m=cr+r;if(d<m&&d>1e-4){o.x=cx+dx/d*m;o.z=cz+dz/d*m;}};
+ for(const c of WORLD.circles)push(c[0],c[1],c[2]);
+ if(isPlayer)for(const n of WORLD.npcs)if(visibleNPC(n)&&!n.behind)push(n.x,n.z,.3);
+}
+function pushOut(o,r){
+ for(const s of WORLD.solids){const x0=s[0]-r,x1=s[1]+r,z0=s[2]-r,z1=s[3]+r;
+  if(o.x>x0&&o.x<x1&&o.z>z0&&o.z<z1){const dl=o.x-x0,dr=x1-o.x,dn=o.z-z0,df=z1-o.z,m=Math.min(dl,dr,dn,df);if(m===dl)o.x=x0;else if(m===dr)o.x=x1;else if(m===dn)o.z=z0;else o.z=z1;}}
+ for(const c of WORLD.circles){const dx=o.x-c[0],dz=o.z-c[1],d=Math.hypot(dx,dz),m=c[2]+r;if(d<m&&d>1e-4){o.x=c[0]+dx/d*m;o.z=c[1]+dz/d*m;}}}
+const K={};
+function updateLevel(dt,t){
+ if(S.codexOpen||LV.ended)return;
+ LV.t+=dt;if(LV.rec){LV.recT+=dt;if(!LV.broll&&LV.recT>8)LV.broll=snap();}
+ const d=LV.dlg;LV.breath=!!K.b&&!d;
+ LV.comp=clamp(LV.comp+dt*(LV.breath?9:.35),0,100);
+ const f=(K.w||K.arrowup?1:0)-(K.s||K.arrowdown?1:0),r=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0);let mx=0,mz=0;
+ if(!d&&!LV.breath){
+  if(S.cam==='chase'){const fx=-Math.sin(S.camYaw),fz=-Math.cos(S.camYaw);mx=fx*f-fz*r;mz=fz*f+fx*r;}
+  else{P.yaw-=r*dt*2.3;mx=Math.sin(P.yaw)*f;mz=Math.cos(P.yaw)*f;}
+  if(K.z)S.camYaw+=dt*1.8;if(K.x)S.camYaw-=dt*1.8;
+ }
+ const L=Math.hypot(mx,mz);
+ if(L>.01){mx/=L;mz/=L;const sp=S.cam==='chest'&&f<0?1.4:2.8;P.x+=mx*sp*dt;P.z+=mz*sp*dt;if(S.cam==='chase')P.yaw=turn(P.yaw,Math.atan2(mx,mz),dt*10);P.amp=lerp(P.amp,.55,Math.min(1,dt*8));P.ph+=dt*sp*3.1;}
+ else P.amp=lerp(P.amp,0,Math.min(1,dt*8));
+ moveCollide(P,PR,true);
+ if(d){P.yaw=turn(P.yaw,Math.atan2(d.n.x-P.x,d.n.z-P.z),dt*6);d.t+=dt;}
+ if(LV.verdict)LV.verdict.t+=dt;
+ if(!LV.exitArmed&&!inExit())LV.exitArmed=true;
+ for(const n of WORLD.npcs)updateNPC(n,dt,t);
+ for(const n of WORLD.npcs)n.barkT=Math.max(0,n.barkT-dt);
+ LV.chatT-=dt;if(LV.chatT<=0){LV.chatT=2.2+Math.random()*2.5;LV.chat.push(chatPick('idle',LV.chatI++));}
+ if(LV.chat.length>40)LV.chat.splice(0,LV.chat.length-40);
+ for(const q of LV.fl)q.t+=dt;LV.fl=LV.fl.filter(q=>q.t<2);
+ if(LV.risk>=100&&!LV.dlg)failLevel('arrest');
+}
+function updateNPC(n,dt,t){
+ const e=n.e,dx=P.x-n.x,dz=P.z-n.z,dist=Math.hypot(dx,dz);
+ if(e&&!n.done){
+  if(n.state==='off'){
+   const ok=e.requires?LV.flags[e.requires]:(LV.t>(e.approach||1e9)||(e.approachOn&&LV.flags[e.approachOn]));
+   if(ok){n.state='approach';n.wp=0;if(e.requires||e.approach)toast(n.name.toUpperCase(),'is heading your way','#ffd27f');}
+  }else if(n.state==='idle'&&e.approach&&(LV.t>e.approach||(e.approachOn&&LV.flags[e.approachOn])))n.state='approach';
+ }
+ if(n.state==='approach'&&!LV.dlg){
+  const via=n.via||[],tgt=n.wp<via.length?via[n.wp]:[P.x,P.z],tx=tgt[0]-n.x,tz=tgt[1]-n.z,td=Math.hypot(tx,tz);
+  if(n.wp<via.length&&td<.3)n.wp++;
+  else if(n.wp>=via.length&&td<1.35){n.amp=0;n.yaw=Math.atan2(dx,dz);startDlg(n);}
+  else{const sp=1.7;n.x+=tx/td*sp*dt;n.z+=tz/td*sp*dt;n.yaw=turn(n.yaw,Math.atan2(tx,tz),dt*8);n.ph+=dt*sp*3.1;n.amp=lerp(n.amp,.5,Math.min(1,dt*8));
+   if(n.wp>=via.length)pushOut(n,.3);}
+ }else n.amp=lerp(n.amp,0,Math.min(1,dt*6));
+ if(n.state==='talk'||(n.state==='done'&&n.e&&dist<3)){if(!n.sit&&!n.behind)n.yaw=turn(n.yaw,Math.atan2(dx,dz),dt*4);}
+ let tl=0;if(dist<6.5&&n.state!=='approach'){tl=clamp(wrap(Math.atan2(dx,dz)-n.yaw),-1.1,1.1);}
+ n.look=lerp(n.look,tl,Math.min(1,dt*4));
+}
+function interact(){
+ if(!LV||LV.ended)return;
+ if(LV.dlg){advanceDlg();return;}
+ if(inExit()&&LV.exitArmed){finishLevel('exit');return;}
+ const n=nearestNPC();if(!n)return;
+ if(n.e&&!n.done&&n.state!=='approach'){startDlg(n);return;}
+ const lines=n.barks||[n.done?'We\'re done here.':'...'];n.bark=lines[n.bi++%lines.length];n.barkT=3;
+}
+
+/* ---------- camera + render ---------- */
+function segDist(px,pz,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz||1,u=clamp(((px-a[0])*dx+(pz-a[1])*dz)/L,0,1);return Math.hypot(px-a[0]-u*dx,pz-a[1]-u*dz);}
+// side-on two-shot; picks the side with no one standing in the way
+function dlgCam(d){const n=d.n,bx=P.x-n.x,bz=P.z-n.z,bl=Math.hypot(bx,bz)||1,b=[bx/bl,bz/bl],mid=[(P.x+n.x)/2,(P.z+n.z)/2];
+ const at=s=>{const rt=[b[1]*s,-b[0]*s];return[mid[0]+rt[0]*4.2+b[0]*1.6,mid[1]+rt[1]*4.2+b[1]*1.6];};
+ if(d.side===undefined){let best=1e9;for(const s of[1,-1]){const e=at(s),B=WORLD.bounds;let pen=0;
+  for(const o of WORLD.npcs){if(o===n||!visibleNPC(o))continue;if(segDist(o.x,o.z,e,[P.x,P.z])<.7)pen++;if(segDist(o.x,o.z,e,[n.x,n.z])<.7)pen++;}
+  if(e[0]<B[0]-1||e[0]>B[1]+1||e[1]<B[2]-1||e[1]>B[3]+1)pen+=.5;if(pen<best){best=pen;d.side=s;}}}
+ const e=at(d.side);return{eye:[e[0],2.7,e[1]],cen:[mid[0]-b[0]*.15,1.25,mid[1]-b[1]*.15]};}
+function camState(dt){
+ const d=LV&&LV.dlg;S.fp=approach(S.fp,S.cam==='chest'?1:0,dt*2.8);const e=ease(S.fp);
+ S.tx=lerp(S.tx,P.x,Math.min(1,dt*5));S.tz=lerp(S.tz,P.z,Math.min(1,dt*5));
+ let eT,cT;
+ if(d){const c=dlgCam(d);eT=c.eye;cT=c.cen;}
+ else{const pitch=.62,dist=8.8,cy=Math.cos(pitch)*dist;cT=[S.tx,1.0,S.tz];eT=[cT[0]+Math.sin(S.camYaw)*cy,cT[1]+Math.sin(pitch)*dist,cT[2]+Math.cos(S.camYaw)*cy];}
+ const k=Math.min(1,dt*4);S.ce=S.ce?mixv(S.ce,eT,k):eT;S.cc=S.cc?mixv(S.cc,cT,k):cT;
+ const fw=[Math.sin(P.yaw),Math.cos(P.yaw)],bob=Math.sin(P.ph*2)*.025*P.amp/.55;
+ const eF=[P.x-fw[0]*.25,1.44+bob,P.z-fw[1]*.25];let cF=[eF[0]+fw[0]*2,1.36,eF[2]+fw[1]*2];
+ if(d)cF=[d.n.x,(d.n.sit?1.15:1.6)*(d.n.scale||1),d.n.z];
+ let eye=mixv(S.ce,eF,e);const cen=mixv(S.cc,cF,e);
+ if(S.shake>0){S.shake=Math.max(0,S.shake-dt);const a=S.shake*.05;eye=[eye[0]+(Math.random()-.5)*a,eye[1]+(Math.random()-.5)*a,eye[2]+(Math.random()-.5)*a];}
+ return{eye,cen,fov:lerp(47,66,e),e};
+}
+const LPAD=new Float32Array(18);
+function renderWorld(t,cam,opts={}){
+ const asp=cv.width/cv.height,VP=M4.mul(M4.persp(cam.fov*Math.PI/180,asp,.05,140),M4.look(cam.eye,cam.cen,[0,1,0]));S.VP=VP;
+ const out=WORLD.outdoor,e=cam.e||0;
+ gl.viewport(0,0,cv.width,cv.height);if(out)gl.clearColor(.58,.7,.82,1);else gl.clearColor(.04,.04,.05,1);
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
+ gl.uniformMatrix4fv(U.VP,false,VP);
+ for(let i=0;i<6;i++){const l=WORLD.lights[i];LPAD.set(l?[l[0],3.3,l[1]]:[0,-80,0],i*3);}gl.uniform3fv(U.lp,LPAD);
+ gl.uniform1f(U.pool,out?0:.75);gl.uniform1f(U.toon,1);gl.uniform1f(U.sat,lerp(1.04,.8,e));
+ const tA=out?[1.1,1.08,1.02]:[1.04,1,.94],tB=[.94,.99,1.05];gl.uniform3fv(U.tint,mixv(tA,tB,e));
+ const sh=new Float32Array(40),casters=[P,...WORLD.npcs.filter(visibleNPC)].slice(0,10);casters.forEach((p,i)=>sh.set([p.x,p.z,.42*(p.scale||1),1],i*4));for(let i=casters.length;i<10;i++)sh.set([0,0,1,0],i*4);gl.uniform4fv(U.sh,sh);
+ OUTLINES=true;draw(WORLD.floor,I4);
+ for(const w of WORLD.walls)if((cam.eye[0]-w.cx)*w.nx+(cam.eye[2]-w.cz)*w.nz>0)draw(w.m,I4);
+ if(WORLD.ceil&&e>.5)draw(WORLD.ceil,I4);draw(WORLD.props,I4);
+ for(const n of WORLD.npcs)if(visibleNPC(n))drawPerson(n,t,false);
+ if(!opts.noPlayer){if(e>.55){const sw=Math.sin(P.ph)*.025*P.amp;draw(P.m.rig,mm(T(cam.eye[0],cam.eye[1],cam.eye[2]),M4.RY(P.yaw),T(-.33+sw,-.86+Math.abs(sw)+Math.sin(t*1.3)*.006,.68),M4.RY(-.22),M4.RX(.05)));}else drawPerson(P,t,false);}
+ return VP;
+}
+function proj(p){const VP=S.VP,x=VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12],y=VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13],w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];if(w<.05)return null;return[(x/w*.5+.5)*960,(1-(y/w*.5+.5))*540];}
+
+/* =====================================================================
+   HUD: 2D helpers, chase-cam HUD (Look 1), chest-cam HUD (Look 2),
+   dialogue panels, toasts, codex overlay. Logical canvas is 960x540.
+   ===================================================================== */
+const MONO='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace',SANS='"Trebuchet MS","Segoe UI",Verdana,system-ui,sans-serif';
+const GOLD='#c9a04a',NAVY='rgba(22,27,40,.92)';
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));H.beginPath();H.moveTo(x+r,y);H.arcTo(x+w,y,x+w,y+h,r);H.arcTo(x+w,y+h,x,y+h,r);H.arcTo(x,y+h,x,y,r);H.arcTo(x,y,x+w,y,r);H.closePath();}
+function circ(x,y,r){H.beginPath();H.arc(x,y,r,0,TAU);}
+function poly(p){H.beginPath();H.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)H.lineTo(p[i][0],p[i][1]);H.closePath();}
+function txt(s,x,y,font,col,align){H.font=font;H.fillStyle=col;H.textAlign=align||'left';H.fillText(s,x,y);}
+function tw(s,font){H.font=font;return H.measureText(s).width;}
+function wrapL(s,font,w,w1){H.font=font;const out=[];let l='',lim=w1||w;for(const wd of String(s).split(' ')){const t=l?l+' '+wd:wd;if(H.measureText(t).width>lim&&l){out.push(l);l=wd;lim=w;}else l=t;}out.push(l);return out;}
+function clock(s){s=Math.max(0,Math.floor(s));const p=n=>String(n).padStart(2,'0');return p(s/3600|0)+':'+p((s/60|0)%60)+':'+p(s%60);}
+const blink=t=>Math.sin(t*5)>-.3;
+const fmtN=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'K':n>=1e3?(n/1e3).toFixed(1)+'K':String(Math.round(n));
+function inR(x,y,w,h){const m=S.mouse;return m[0]>=x&&m[0]<=x+w&&m[1]>=y&&m[1]<=y+h;}
+function btn(x,y,w,h,fn){S.btns.push({x,y,w,h,fn});return inR(x,y,w,h);}
+function chipB(x,y,w,h,hot){H.fillStyle=hot?'rgba(44,54,80,.96)':NAVY;H.strokeStyle=GOLD;H.lineWidth=2;rr(x,y,w,h,9);H.fill();H.stroke();}
+function keyCap(k,x,y,h=26){const f='bold '+(k.length>1?10:13)+'px '+SANS,w=Math.max(h,tw(k,f)+12);H.fillStyle='#f4f4f4';H.strokeStyle=INK;H.lineWidth=2;rr(x,y,w,h,5);H.fill();H.stroke();txt(k,x+w/2,y+h/2+4.5,f,INK,'center');return w;}
+function face(fx,fy,md){H.fillStyle=md==='angry'?'#e04646':md==='happy'?'#53b848':'#e6a93a';H.strokeStyle=INK;H.lineWidth=2;circ(fx,fy,9);H.fill();H.stroke();
+ H.fillStyle=INK;circ(fx-3.2,fy-2,1.5);H.fill();circ(fx+3.2,fy-2,1.5);H.fill();H.lineWidth=1.7;H.beginPath();
+ if(md==='angry')H.arc(fx,fy+5.5,3.6,Math.PI*1.2,Math.PI*1.8);else if(md==='happy')H.arc(fx,fy+1,3.6,Math.PI*.2,Math.PI*.8);else{H.moveTo(fx-3,fy+3.5);H.lineTo(fx+3,fy+3.5);}H.stroke();}
+function bubbleB(x,y,s,md){
+ const f='bold 12px '+SANS,L=s?wrapL(s,f,230):[],w=s?Math.max(...L.map(l=>tw(l,f)))+42:30,h=L.length>1?14+L.length*15:28,top=y-h+13;
+ H.fillStyle='#fff';H.strokeStyle=INK;H.lineWidth=2.2;rr(x-w/2,top,w,h,9);H.fill();H.stroke();
+ poly([[x-5,y+13],[x+5,y+13],[x,y+21]]);H.fill();H.stroke();H.fillRect(x-4,y+10,8,4);
+ const fx=s?x-w/2+16:x;face(fx,top+h/2,md);L.forEach((l,i)=>txt(l,fx+14,top+19+i*15,f,INK));}
+function monoBubble(x,y,s){const f='12px '+SANS,L=wrapL(s,f,220),w=Math.max(...L.map(l=>tw(l,f)))+16,h=8+L.length*15;
+ H.fillStyle='rgba(0,0,0,.72)';rr(x-w/2,y-h,w,h,4);H.fill();L.forEach((l,i)=>txt(l,x,y-h+16+i*15,f,'#fff','center'));}
+function meterB(x,y,v,col,label,warn,t){
+ H.fillStyle='#1d2433';H.strokeStyle=warn&&blink(t)?'#ff5a4a':GOLD;H.lineWidth=2;circ(x,y,22);H.fill();H.stroke();
+ H.strokeStyle='rgba(255,255,255,.12)';H.lineWidth=5;circ(x,y,16);H.stroke();
+ H.strokeStyle=col;H.beginPath();H.arc(x,y,16,-Math.PI/2,-Math.PI/2+TAU*clamp(v,0,100)/100);H.stroke();
+ txt(String(Math.round(v)),x,y+5,'bold 13px '+SANS,'#fff','center');chipB(x+28,y-13,118,26);txt(label,x+38,y+5,'bold 13px '+SANS,'#fff');}
+
+/* ---------- shared level bits ---------- */
+const FCOL={traditional:'#53b848',designated:'#3d7bd9',nonpublic:'#e2a03b',private:'#ff5a4a'};
+function forumInfo(){const l=LV.loc;if(l.hideForum&&!LV.forumSeen&&(LV.flags.trespass||LV.dlg&&LV.dlg.e.arch==='privsec')){LV.forumSeen=true;toast('PRIVATE PROPERTY','The First Amendment limits government, not landlords.','#ff6b5e');}return l.hideForum&&!LV.forumSeen?['FORUM: ???  (looks public...)','#cfd3d8']:[FORUM[l.forum],FCOL[l.forum]];}
+const ARREST_LINE='That\'s enough. Turn around and put your hands behind your back.',COPS=['police','sergeant','fps'];
+const lineOf=d=>d.force?ARREST_LINE:d.node.say;
+const speakerOf=d=>d.force&&!COPS.includes(d.e.arch)?'Responding officer':d.n.name;
+const typed=d=>lineOf(d).slice(0,Math.floor(d.t*60));
+function idLine(n){const e=n.e,a=ARCH[e.arch];return a.label+'  ·  temper: '+(n.revealed?(e.temper||a.temper):'?')+'  ·  knows the law: '+(n.revealed?(e.know||a.know):'?');}
+const ENDTXT={ok:'Continue',leave:'Wrap up and edit the video',arrest:'Continue',detained:'Continue'};
+const endOf=d=>d.force||d.node.end;
+function promptInfo(){if(LV.dlg||LV.breath)return null;if(inExit()&&LV.exitArmed)return'Stop recording and edit your video';const n=nearestNPC();if(!n)return null;return(n.e&&!n.done&&n.state!=='approach'?'Talk to ':'Chat with ')+n.name;}
+function warnList(){const w=[];if(LV.comp<25)w.push(['RATTLED: calm options are locked. Hold B to breathe.','#ff6b5e']);if(LV.risk>=70)w.push(['LEGAL RISK HIGH: one more bad call could get you arrested.','#ff9a4a']);if(!LV.rec)w.push(['NOT RECORDING. Press R to record.','#cfd3d8']);return w;}
+const VCOL={correct:['✓ LEGALLY CORRECT','#53d86a'],wrong:['✗ LEGALLY WRONG','#ff5a4a'],over:['⚠ OVERREACHING','#ffb83d']};
+function verdictBox(y,chest){const v=LV.verdict;if(!v||v.t>6.5)return y;const o=v.o,a=clamp(Math.min(v.t*5,(6.5-v.t)*2),0,1),lab=o.acc?VCOL[o.acc]:[TONES[o.tone].label,TONES[o.tone].col];
+ const W=chest?420:520,wf='13px '+SANS,L=o.why?wrapL(o.why,wf,W-40):[],h=32+L.length*17,x=480-W/2;H.globalAlpha=a;
+ if(chest){H.fillStyle='rgba(0,0,0,.75)';rr(x,y,W,h,6);H.fill();H.fillStyle=lab[1];H.fillRect(x,y,4,h);}else chipB(x,y,W,h);
+ txt(lab[0],480,y+21,'bold 15px '+(chest?MONO:SANS),lab[1],'center');L.forEach((l,i)=>txt(l,480,y+40+i*17,wf,'#eef0f3','center'));H.globalAlpha=1;return y+h+8;}
+function drawToasts(dt,y,chest){for(const q of S.toasts)q.t+=dt;S.toasts=S.toasts.filter(q=>q.t<3.6);
+ for(const q of S.toasts){const a=clamp(Math.min(q.t*5,(3.6-q.t)*2),0,1),w=Math.max(tw(q.title,'bold 12px '+SANS),tw(q.body,'12px '+SANS))+28;H.globalAlpha=a;
+  const x=944-w;if(chest){H.fillStyle='rgba(0,0,0,.75)';rr(x,y,w,40,5);H.fill();H.fillStyle=q.col;H.fillRect(x+w-3,y,3,40);}else chipB(x,y,w,40);
+  txt(q.title,x+14,y+16,'bold 12px '+(chest?MONO:SANS),q.col);txt(q.body,x+14,y+32,'12px '+SANS,'#e8e8e8');H.globalAlpha=1;y+=46;}}
+function drawFloaters(chest){for(const q of LV.fl){const p=chest?{comp:[330,82],risk:[420,82],cred:[510,82],drama:[620,82]}[q.k]:{comp:[198,96],risk:[198,150],cred:[198,204],drama:[788,40]}[q.k];if(!p)continue;
+ const good=q.k==='risk'?q.v<0:q.v>0,col=q.k==='drama'?'#f2c14e':good?'#7be08a':'#ff6b5e',s=(q.v>0?'+':'')+Math.round(q.v)+(q.k==='drama'?' DRAMA':q.k==='risk'?' RISK':'');
+ H.globalAlpha=clamp(2-q.t,0,1);txt(s,p[0],p[1]-q.t*14,'bold 14px '+(chest?MONO:SANS),col,!chest&&q.k==='drama'?'right':'left');H.globalAlpha=1;}}
+function introCard(chest){if(LV.t>5.5||LV.dlg)return;const a=clamp(Math.min(LV.t*3,(5.5-LV.t)),0,1),l=LV.loc,f=forumInfo(),L=wrapL(l.desc,'14px '+SANS,440);H.globalAlpha=a;
+ const h=64+L.length*19,y=150;if(chest){H.fillStyle='rgba(0,0,0,.72)';rr(250,y,460,h,6);H.fill();}else chipB(250,y,460,h);
+ txt(l.name.toUpperCase(),480,y+28,'bold 20px '+(chest?MONO:SANS),'#fff','center');txt(f[0],480,y+48,'bold 11px '+MONO,f[1],'center');
+ L.forEach((s,i)=>txt(s,480,y+70+i*19,'14px '+SANS,'#dfe3e8','center'));H.globalAlpha=1;}
+function breathOverlay(t){if(!LV.breath)return;const r=46+Math.sin(t*1.6)*16;H.strokeStyle='rgba(140,220,255,.7)';H.lineWidth=3;circ(480,250,r);H.stroke();H.strokeStyle='rgba(140,220,255,.25)';circ(480,250,r+14);H.stroke();
+ txt('BREATHE',480,255,'bold 14px '+MONO,'#bfeaff','center');txt('composure recovering',480,250+r+26,'12px '+SANS,'#bfeaff','center');}
+function edgePulse(t){if(LV.comp>=25&&LV.risk<85)return;const a=.18+Math.sin(t*4)*.1,g=H.createRadialGradient(480,270,250,480,270,560);g.addColorStop(0,'rgba(200,0,0,0)');g.addColorStop(1,'rgba(200,0,0,'+a+')');H.fillStyle=g;H.fillRect(0,0,960,540);}
+function npcTags(t,chest){const d=LV.dlg;
+ for(const n of WORLD.npcs){if(!visibleNPC(n))continue;const sc=n.scale||1,p=proj([n.x,(n.sit?1.62:2.14)*sc,n.z]);if(!p||p[0]<-40||p[0]>1000||p[1]<-30||p[1]>560)continue;
+  const dist=Math.hypot(n.x-P.x,n.z-P.z),talking=d&&d.n===n,ev=n.e&&!n.done;
+  if(n.barkT>0){chest?monoBubble(p[0],p[1]-6,n.bark):bubbleB(p[0],p[1]-24,n.bark,'neutral');continue;}
+  if(chest){if(n.state==='approach'&&!d){H.fillStyle='#ff3b30';rr(p[0]-9,p[1]-26,18,20,3);H.fill();txt('!',p[0],p[1]-11,'bold 15px '+MONO,'#fff','center');}continue;}
+  if(p[0]<230&&p[1]<250||dist>10&&!ev)continue;
+  H.font='bold 11px '+SANS;H.textAlign='center';H.lineWidth=3;H.strokeStyle='rgba(0,0,0,.75)';H.strokeText(n.name,p[0],p[1]+2);H.fillStyle=n.mood==='angry'?'#ffb3a8':ev?'#f2e3b8':'#c9ccd1';H.fillText(n.name,p[0],p[1]+2);
+  if(talking)bubbleB(p[0],p[1]-24,'',n.mood);else if(n.state==='approach')bubbleB(p[0],p[1]-24,'!',n.mood==='neutral'?'angry':n.mood);
+  else if(ev&&dist<8){H.fillStyle='#f2c14e';H.strokeStyle=INK;H.lineWidth=2;poly([[p[0],p[1]-26],[p[0]+8,p[1]-17],[p[0],p[1]-8],[p[0]-8,p[1]-17]]);H.fill();H.stroke();}}}
+
+/* ---------- Look 1: chase cam (toon sim) ---------- */
+function hudChase(t,dt){
+ const d=LV.dlg;npcTags(t,false);edgePulse(t);
+ H.fillStyle=LV.rec?'#e23b3b':'#5a5d62';H.strokeStyle=INK;H.lineWidth=2.5;rr(18,16,158,34,17);H.fill();H.stroke();
+ if(LV.rec){if(blink(t)){H.fillStyle='#fff';circ(38,33,7);H.fill();}}else{H.fillStyle='#d0d0d0';H.fillRect(32,27,12,12);}
+ txt((LV.rec?'REC ':'STBY ')+clock(LV.recT),52,39,'bold 16px '+SANS,'#fff');
+ meterB(44,90,LV.comp,'#38c7a4','Composure',LV.comp<25,t);meterB(44,144,LV.risk,'#ff5a4a','Legal Risk',LV.risk>=70,t);meterB(44,198,curCred(),'#f2c14e','Credibility',false,t);
+ chipB(800,14,144,40);H.strokeStyle='#fff';H.lineWidth=2;H.beginPath();H.ellipse(822,34,10,6.5,0,0,TAU);H.stroke();H.fillStyle='#fff';circ(822,34,3);H.fill();
+ txt(fmtN(LV.views),842,40,'bold 17px '+SANS,'#fff');txt('views',942-6,40,'11px '+SANS,'#c9ccd1','right');
+ chipB(800,60,144,28);txt(fmtN(SAVE.subs)+' subscribers',872,79,'bold 12px '+SANS,'#f2e3b8','center');
+ const f=forumInfo(),ln=LV.loc.name.toUpperCase(),w=Math.max(tw(ln,'bold 15px '+SANS),tw(f[0],'bold 10px '+MONO))+36;
+ chipB(480-w/2,14,w,44);txt(ln,480,33,'bold 15px '+SANS,'#fff','center');txt(f[0],480,50,'bold 10px '+MONO,f[1],'center');
+ verdictBox(66,false);drawToasts(dt,98,false);drawFloaters(false);
+ if(d){dlgChase(d,t);return;}
+ introCard(false);breathOverlay(t);
+ [['WASD','Move'],['Z / X','Turn camera'],['E','Talk / use'],['R',LV.rec?'Stop recording':'Record'],['B','Breathe'],['V','Chest cam'],['TAB','Codex'],['ESC','Pause']].forEach((k,i)=>{const yy=244+i*31;
+  const kw=keyCap(k[0],18,yy);const w2=tw(k[1],'bold 13px '+SANS)+20;chipB(18+kw+6,yy,w2,26);txt(k[1],18+kw+16,yy+18,'bold 13px '+SANS,'#fff');});
+ const W=warnList();W.forEach((q,i)=>{const w2=tw(q[0],'bold 12px '+SANS)+24,yy=430-(W.length-1-i)*30;chipB(480-w2/2,yy,w2,24);txt(q[0],480,yy+16,'bold 12px '+SANS,q[1],'center');});
+ const pr=promptInfo();if(pr){const w2=tw(pr,'bold 15px '+SANS)+26,x0=480-(w2+36)/2;const hot=btn(x0,470,w2+36,32,interact);keyCap('E',x0,472,28);chipB(x0+36,470,w2,32,hot);txt(pr,x0+36+13,491,'bold 15px '+SANS,'#fff');}
+}
+function dlgChase(d,t){
+ const n=d.n,sp=speakerOf(d).toUpperCase(),L=wrapL('"'+typed(d)+'"','15px '+SANS,566),full=wrapL('"'+lineOf(d)+'"','15px '+SANS,566),h=52+full.length*20,y=522-h;
+ chipB(18,y,600,h);txt(sp,32,y+22,'bold 13px '+SANS,GOLD);if(!d.force)txt(idLine(n),32+tw(sp,'bold 13px '+SANS)+12,y+22,'11px '+SANS,'#aab1bd');
+ L.forEach((l,i)=>txt(l,32,y+46+i*20,'15px '+SANS,'#fff'));
+ const end=endOf(d);
+ if(end){const s=ENDTXT[end],w=tw(s,'bold 14px '+SANS)+60,x=944-w,hot=btn(x,476,w,46,advanceDlg);chipB(x,476,w,46,hot);keyCap('E',x+12,486);txt(s,x+46,505,'bold 14px '+SANS,'#fff');return;}
+ const opts=optList(d.node),f='13px '+SANS,rows=opts.map(it=>{const tl=TONES[it.o.tone],cw=tw(tl.label,'bold 10px '+SANS)+14;return{it,tl,cw,L:wrapL(it.o.text,f,262,262-cw-8)};});
+ const ph=40+rows.reduce((s,r)=>s+12+r.L.length*17,0);let yy=524-ph;
+ chipB(636,yy,308,ph);txt('Your move',652,yy+22,'bold 15px '+SANS,'#f2c14e');if(LV.comp<25)txt('RATTLED',930,yy+22,'bold 11px '+SANS,'#ff6b5e','right');yy+=32;
+ rows.forEach((r,i)=>{const rh=12+r.L.length*17,hot=!r.it.locked&&btn(644,yy,292,rh,()=>choose(i));
+  if(hot){H.fillStyle='rgba(255,255,255,.09)';rr(644,yy,292,rh,8);H.fill();}H.globalAlpha=r.it.locked?.35:1;
+  H.fillStyle='#f4f4f4';rr(650,yy+5,18,18,4);H.fill();txt(String(i+1),659,yy+18,'bold 12px '+SANS,INK,'center');
+  H.fillStyle=r.tl.col;rr(674,yy+5,r.cw,17,8);H.fill();txt(r.tl.label,681,yy+17.5,'bold 10px '+SANS,'#fff');
+  r.L.forEach((l,j)=>txt(l,j?674:674+r.cw+8,yy+18+j*17,f,j?'#d9dce1':'#fff'));
+  if(r.it.locked)txt('🔒',930,yy+18,'12px '+SANS,'#fff','right');H.globalAlpha=1;yy+=rh;});
+}
+
+/* ---------- Look 2: chest cam (body cam / live stream) ---------- */
+function hudChest(t,dt){
+ const d=LV.dlg;
+ const v=H.createRadialGradient(480,270,210,480,270,620);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.72)');H.fillStyle=v;H.fillRect(0,0,960,540);
+ const R=rngF(1+Math.floor(t*12));H.fillStyle='rgba(255,255,255,.06)';for(let i=0;i<160;i++)H.fillRect(R()*960,R()*540,1.5,1.5);
+ H.fillStyle='rgba(255,255,255,.025)';for(let y=0;y<540;y+=3)H.fillRect(0,y,960,1);
+ npcTags(t,true);edgePulse(t);
+ H.fillStyle=LV.rec?'#ff3b30':'#4a4d52';rr(16,16,LV.rec?64:92,24,4);H.fill();if(LV.rec&&blink(t)){H.fillStyle='#fff';circ(29,28,4);H.fill();}
+ txt(LV.rec?'LIVE':'OFF AIR',LV.rec?38:26,33,'bold 13px '+MONO,'#fff');
+ const watching=Math.round(30+LV.views/40+Math.sin(t*.7)*6+LV.drama*12);txt(LV.rec?watching.toLocaleString()+' watching':'stream paused',LV.rec?90:118,33,'12px '+MONO,'#fff');
+ txt((LV.rec?'● REC ':'■ STBY ')+clock(LV.recT),16,58,'12px '+MONO,LV.rec?'#ffb3ad':'#cfd3d8');
+ const now=new Date(),p2=n=>String(n).padStart(2,'0');
+ H.shadowColor='rgba(0,0,0,.8)';H.shadowBlur=4;txt('CHEST CAM 1  PR-0'+(LOCS.indexOf(LV.loc)+1)+'A'+(1000+SAVE.videos),944,32,'bold 15px '+MONO,'#f4f4f4','right');
+ txt(now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate())+'  '+p2(now.getHours())+':'+p2(now.getMinutes())+':'+p2(now.getSeconds()),944,52,'12px '+MONO,'#e0e0e0','right');
+ const f=forumInfo();txt(LV.loc.name.toUpperCase(),944,72,'bold 11px '+MONO,'#f4f4f4','right');txt(f[0],944,88,'bold 10px '+MONO,f[1],'right');H.shadowBlur=0;
+ H.fillStyle='rgba(0,0,0,.55)';rr(300,10,360,56,8);H.fill();
+ [['COMPOSURE',LV.comp,LV.comp<25],['LEGAL RISK',LV.risk,true],['CREDIBILITY',curCred(),false]].forEach((s,i)=>{const x=312+(i%2)*180,y=30+Math.floor(i/2)*24;txt(s[0],x,y,'9px '+MONO,'#cfd3d8');
+  for(let k=0;k<10;k++){const on=k<Math.round(s[1]/10);H.fillStyle=on?(i===1&&k>=5||i===0&&s[2]?'#ff3b30':'#f2f2f2'):'rgba(255,255,255,.18)';H.fillRect(x+78+k*8.5,y-7,6.5,7);}});
+ txt('VIEWS',492,54,'9px '+MONO,'#cfd3d8');txt(fmtN(LV.views)+' · '+fmtN(SAVE.subs)+' subs',570,54,'10px '+MONO,'#f2f2f2');
+ verdictBox(88,true);drawToasts(dt,100,true);drawFloaters(true);
+ const ch=d?190:232;H.fillStyle='rgba(0,0,0,.45)';rr(16,100,262,ch,10);H.fill();txt('LIVE CHAT',28,120,'bold 10px '+MONO,'#9aa0a6');
+ H.save();rr(16,126,262,ch-30,10);H.clip();const msgs=LV.chat.slice(-Math.floor((ch-30)/27));
+ msgs.forEach((m,i)=>{const yy=142+i*27;txt(m[0],28,yy,'bold 10px '+MONO,m[1]);txt(m[2],28,yy+13,'11px '+SANS,'#f2f2f2');});H.restore();
+ if(d){dlgChest(d,t);return;}
+ introCard(true);breathOverlay(t);
+ const W=warnList();W.forEach((q,i)=>{const w2=tw(q[0],'bold 11px '+MONO)+20,yy=420-(W.length-1-i)*26;H.fillStyle='rgba(0,0,0,.7)';rr(480-w2/2,yy,w2,22,4);H.fill();txt(q[0],480,yy+15,'bold 11px '+MONO,q[1],'center');});
+ const pr=promptInfo();if(pr){const s='[E] '+pr.toUpperCase(),w2=tw(s,'bold 13px '+MONO)+28,hot=btn(480-w2/2,456,w2,30,interact);H.fillStyle=hot?'rgba(40,40,40,.9)':'rgba(0,0,0,.75)';rr(480-w2/2,456,w2,30,5);H.fill();H.strokeStyle='rgba(255,255,255,.35)';H.lineWidth=1;H.stroke();txt(s,480,476,'bold 13px '+MONO,'#fff','center');}
+ H.shadowColor='rgba(0,0,0,.9)';H.shadowBlur=3;txt('WASD MOVE · Z/X LOOK · E TALK · R REC · B BREATHE · V CHASE CAM · TAB CODEX · ESC PAUSE',944,528,'10px '+MONO,'#d9dce1','right');H.shadowBlur=0;
+}
+function dlgChest(d,t){
+ const end=endOf(d),opts=end?[]:optList(d.node),f='13px '+SANS,rows=opts.map(it=>({it,L:wrapL(it.o.text,f,500)}));
+ const ph=end?40:30+rows.reduce((s,r)=>s+10+r.L.length*16,0),pw=end?300:660,py=528-ph;
+ const sp=speakerOf(d).toUpperCase()+':  ',sf='bold 15px '+SANS,full=wrapL(sp+'"'+lineOf(d)+'"',sf,820),L=wrapL(sp+'"'+typed(d)+'"',sf,820),sh=12+full.length*21,sy=py-14-sh;
+ const sw=Math.max(...full.map(l=>tw(l,sf)))+28;H.fillStyle='rgba(0,0,0,.74)';rr(480-sw/2,sy,sw,sh,4);H.fill();L.forEach((l,i)=>txt(l,480,sy+21+i*21,sf,i===0?'#fff':'#fff','center'));
+ if(!d.force){const s='ID: '+d.n.name.toUpperCase()+'  ·  '+idLine(d.n).toUpperCase();H.shadowColor='rgba(0,0,0,.9)';H.shadowBlur=4;txt(s,480,sy-8,'bold 10px '+MONO,'#e8e8e8','center');H.shadowBlur=0;}
+ if(end){const s='[E] '+ENDTXT[end].toUpperCase(),w=tw(s,'bold 13px '+MONO)+30,hot=btn(480-w/2,py,w,34,advanceDlg);H.fillStyle=hot?'rgba(50,50,50,.9)':'rgba(8,9,11,.85)';rr(480-w/2,py,w,34,6);H.fill();txt(s,480,py+22,'bold 13px '+MONO,'#fff','center');return;}
+ H.fillStyle='rgba(8,9,11,.84)';rr(480-pw/2,py,pw,ph,10);H.fill();const x0=480-pw/2;
+ txt('> RESPOND',x0+14,py+18,'bold 10px '+MONO,'#9aa0a6');if(LV.comp<25)txt('COMPOSURE LOW: CALM OPTIONS LOCKED',x0+pw-14,py+18,'bold 10px '+MONO,'#ff6b5e','right');
+ let yy=py+26;rows.forEach((r,i)=>{const rh=10+r.L.length*16,tl=TONES[r.it.o.tone],hot=!r.it.locked&&btn(x0+6,yy,pw-12,rh,()=>choose(i));
+  if(hot){H.fillStyle='rgba(255,255,255,.09)';rr(x0+6,yy,pw-12,rh,5);H.fill();}H.globalAlpha=r.it.locked?.35:1;
+  txt(String(i+1),x0+20,yy+16,'bold 12px '+MONO,'#9aa0a6');H.strokeStyle=tl.col;H.lineWidth=1.2;rr(x0+36,yy+4,84,17,3);H.stroke();txt(r.it.locked?'LOCKED':tl.label,x0+78,yy+16,'bold 9.5px '+MONO,r.it.locked?'#9aa0a6':tl.col,'center');
+  r.L.forEach((l,j)=>txt(l,x0+132,yy+16+j*16,f,'#fff'));H.globalAlpha=1;yy+=rh;});
+}
+
+/* ---------- pause + codex overlays ---------- */
+function drawPause(){H.fillStyle='rgba(6,7,9,.8)';H.fillRect(0,0,960,540);txt('PAUSED',480,150,'bold 30px '+MONO,'#fff','center');
+ [['Resume',()=>{S.paused=false;}],['Codex',()=>{S.codexOpen=true;}],['Camera: '+(S.cam==='chase'?'chase (V)':'chest (V)'),()=>{S.cam=S.cam==='chase'?'chest':'chase';}],['Stop recording and edit now',()=>{S.paused=false;finishLevel('exit');}],['Abandon level (back to map)',()=>{S.paused=false;LV=null;S.scene='map';}]].forEach((b,i)=>{
+  const y=190+i*50,hot=btn(330,y,300,40,b[1]);H.fillStyle=hot?'#2a2f3a':'#15181e';H.strokeStyle=i===4?'#7a3a3a':'#3a404c';H.lineWidth=1.5;rr(330,y,300,40,6);H.fill();H.stroke();txt(b[0],480,y+26,'bold 14px '+MONO,i===4?'#ff9a9a':'#fff','center');});
+ txt('Esc to resume',480,470,'12px '+MONO,'#8a909a','center');}
+function drawCodex(){
+ H.fillStyle='#08090b';H.fillRect(0,0,960,540);
+ const got=CODEX_ORDER.filter(id=>SAVE.codex[id]).length;txt('LEGAL CODEX',40,50,'bold 22px '+MONO,'#fff');txt(got+' / '+CODEX_ORDER.length+' unlocked',250,50,'12px '+MONO,'#9aa0a6');
+ const hc=btn(800,26,124,32,()=>{S.codexOpen=false;});H.fillStyle=hc?'#2a2f3a':'#15181e';rr(800,26,124,32,6);H.fill();txt('CLOSE  [ESC]',862,47,'bold 12px '+MONO,'#fff','center');
+ CODEX_ORDER.forEach((id,i)=>{const y=74+i*31,on=!!SAVE.codex[id],sel=S.codexSel===id,hot=btn(36,y,300,27,()=>{S.codexSel=id;});
+  H.fillStyle=sel?'rgba(226,59,59,.22)':hot?'rgba(255,255,255,.07)':'rgba(255,255,255,.03)';rr(36,y,300,27,5);H.fill();if(sel){H.fillStyle='#e23b3b';H.fillRect(36,y,3,27);}
+  txt(on?CODEX[id].t:'Locked entry',50,y+18,(on?'':'italic ')+'13px '+SANS,on?'#fff':'#5f6670');
+  if(LV&&LV.codexNew.includes(id)){H.fillStyle='#53b848';rr(296,y+6,34,15,7);H.fill();txt('NEW',313,y+17,'bold 9px '+MONO,'#fff','center');}});
+ const id=S.codexSel,x=372,W=548;
+ if(SAVE.codex[id]){const e=CODEX[id];let y=96;wrapL(e.t,'bold 20px '+SANS,W).forEach(l=>{txt(l,x,y,'bold 20px '+SANS,'#fff');y+=26;});y+=6;
+  for(const para of e.b){for(const l of wrapL(para,'14px '+SANS,W)){txt(l,x,y,'14px '+SANS,'#d9dce1');y+=20;}y+=10;}
+  if(e.tip){const L=wrapL(e.tip,'13px '+SANS,W-28);H.fillStyle='rgba(83,184,72,.12)';rr(x,y,W,22+L.length*18,6);H.fill();H.fillStyle='#53b848';H.fillRect(x,y,3,22+L.length*18);
+   txt('IN THE GAME',x+14,y+16,'bold 10px '+MONO,'#7be08a');L.forEach((l,i)=>txt(l,x+14,y+34+i*18,'13px '+SANS,'#e6f5e4'));}}
+ else{txt('Locked.',x,110,'bold 20px '+SANS,'#8a909a');wrapL('Make a legally correct call in a level to unlock this entry. Every audit is a chance to learn how this actually works.','14px '+SANS,W).forEach((l,i)=>txt(l,x,140+i*20,'14px '+SANS,'#8a909a'));}
+ wrapL(DISCLAIMER+' '+STATE_NOTE,'11px '+SANS,880).forEach((l,i)=>txt(l,40,500+i*15,'11px '+SANS,'#7a808a'));
+}
+
+/* =====================================================================
+   SCREENS: title, town map, editor, results, fail. Input + main loop.
+   ===================================================================== */
+function bigBtn(x,y,w,h,label,fn,col,font){const hot=btn(x,y,w,h,fn);H.fillStyle=hot?(col||'#e23b3b'):'#15181e';H.strokeStyle=col||'#e23b3b';H.lineWidth=2;rr(x,y,w,h,7);H.fill();H.stroke();txt(label,x+w/2,y+h/2+5,font||'bold 14px '+MONO,'#fff','center');return hot;}
+function smallBtn(x,y,w,h,label,fn,c){const hot=btn(x,y,w,h,fn);H.fillStyle=hot?'#2a2f3a':'#15181e';H.strokeStyle=c||'#3a404c';H.lineWidth=1.5;rr(x,y,w,h,6);H.fill();H.stroke();txt(label,x+w/2,y+h/2+4.5,'bold 12px '+MONO,c&&c!=='#3a404c'?c:'#e8e8e8','center');}
+function recDot(x,y,t){H.fillStyle='#e23b3b';circ(x,y,9);H.fill();if(blink(t)){H.fillStyle='rgba(255,90,90,.35)';circ(x,y,15);H.fill();}}
+function bg(c){gl.clearColor(.03,.035,.045,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);H.fillStyle=c||'#0c0e12';H.fillRect(0,0,960,540);}
+const GRADES='ABCDF',betterGrade=(a,b)=>!a?b:GRADES.indexOf(b)<GRADES.indexOf(a)?b:a;
+
+/* ---------- title ---------- */
+function titleFrame(t){
+ if(!WORLD||WORLD.id!=='post')loadWorld('post');
+ const a=t*.09;renderWorld(t,{eye:[Math.sin(a)*10.5,5.6,Math.cos(a)*8.5+1],cen:[0,1,-1.2],fov:50,e:0},{noPlayer:true});
+ const g=H.createLinearGradient(0,0,640,0);g.addColorStop(0,'rgba(8,9,11,.97)');g.addColorStop(.6,'rgba(8,9,11,.85)');g.addColorStop(1,'rgba(8,9,11,0)');H.fillStyle=g;H.fillRect(0,0,960,540);
+ recDot(64,108,t);txt('REC',84,114,'bold 16px '+MONO,'#ff6b5e');
+ txt('PUBLIC RECORD',56,170,'bold 56px '+MONO,'#fff');txt('A First Amendment Auditor Simulator',58,204,'18px '+SANS,'#d9dce1');
+ wrapL('Film in public places, know the law, keep your cool, and edit what happens into a video. Grounded satire. Fair to everyone on both sides of the camera.','14px '+SANS,430).forEach((l,i)=>txt(l,58,240+i*20,'14px '+SANS,'#aab1bd'));
+ bigBtn(58,310,220,46,SAVE.videos?'CONTINUE  ▶':'START  ▶',()=>{S.scene='map';});
+ smallBtn(290,310,140,46,'CODEX  [TAB]',()=>{S.codexOpen=true;});
+ txt('Two cameras: chase cam and chest cam. Press V in a level to switch.',58,384,'12px '+SANS,'#8a909a');
+ wrapL(DISCLAIMER,'11px '+SANS,520).forEach((l,i)=>txt(l,58,486+i*15,'11px '+SANS,'#6f7680'));
+}
+
+/* ---------- town map ---------- */
+const mp=l=>[62+(l.map[0]-205)*.88,104+(l.map[1]-140)*1.33];
+function mapFrame(t){
+ bg('#0e1319');
+ H.fillStyle='#141b23';for(let x=0;x<630;x+=105)for(let y=60;y<540;y+=96)rr(x+12,y+10,86,80,6),H.fill();
+ H.fillStyle='#1e3a24';rr(432,60+10,86+105,80,8);H.fill();H.fillStyle='#16324a';H.fillRect(0,250,630,14);
+ H.strokeStyle='#273240';H.lineWidth=12;for(let x=5;x<630;x+=105){H.beginPath();H.moveTo(x,60);H.lineTo(x,540);H.stroke();}for(let y=63;y<540;y+=96){H.beginPath();H.moveTo(0,y);H.lineTo(630,y);H.stroke();}
+ H.fillStyle='rgba(12,14,18,.94)';H.fillRect(0,0,960,52);recDot(26,26,t);txt('PUBLIC RECORD',44,32,'bold 16px '+MONO,'#fff');txt('TOWN OF BELLMONT',200,32,'12px '+MONO,'#8a909a');
+ smallBtn(700,12,112,28,'CODEX',()=>{S.codexOpen=true;});smallBtn(820,12,124,28,'TITLE',()=>{S.scene='title';});
+ for(const l of LOCS){const[x,y]=mp(l),sel=S.mapSel===l.id,hot=btn(x-34,y-24,68,58,()=>{if(S.mapSel===l.id)startLevel(l.id);else S.mapSel=l.id;}),known=!l.hideForum||SAVE.visited[l.id],col=known?FCOL[l.forum]:'#cfd3d8';
+  if(sel||hot){H.strokeStyle=col;H.lineWidth=2;circ(x,y,20+Math.sin(t*4)*2);H.stroke();}
+  H.fillStyle=col;H.strokeStyle='#0b0d10';H.lineWidth=3;H.beginPath();H.arc(x,y-6,12,Math.PI,0);H.lineTo(x,y+12);H.closePath();H.fill();H.stroke();H.fillStyle='#0b0d10';circ(x,y-6,4.5);H.fill();
+  H.font='bold 12px '+SANS;H.textAlign='center';H.lineWidth=4;H.strokeStyle='#0b0d10';H.strokeText(l.name,x,y+30);H.fillStyle='#fff';H.fillText(l.name,x,y+30);
+  const b=SAVE.best[l.id];if(b){H.fillStyle=b==='A'?'#53b848':b==='F'?'#e04646':'#c9a04a';circ(x+15,y-18,9);H.fill();txt(b,x+15,y-14,'bold 11px '+SANS,'#fff','center');}}
+ H.fillStyle='#10141a';H.fillRect(640,52,320,488);H.fillStyle='#1d232c';H.fillRect(640,52,1,488);
+ txt('YOUR CHANNEL',660,82,'bold 11px '+MONO,'#8a909a');H.fillStyle='#e23b3b';circ(678,112,16);H.fill();txt('PR',678,117,'bold 12px '+MONO,'#fff','center');
+ txt(fmtN(SAVE.subs)+' subscribers',704,108,'bold 16px '+SANS,'#fff');txt(fmtN(SAVE.views)+' total views · '+SAVE.videos+' videos',704,126,'12px '+SANS,'#aab1bd');
+ txt('CREDIBILITY',660,156,'bold 10px '+MONO,'#8a909a');H.fillStyle='#232a34';rr(660,162,264,8,4);H.fill();H.fillStyle='#f2c14e';rr(660,162,264*SAVE.cred/100,8,4);H.fill();txt(String(Math.round(SAVE.cred)),924,156,'bold 11px '+MONO,'#f2c14e','right');
+ txt('SETTLEMENTS + AD REVENUE',660,192,'bold 10px '+MONO,'#8a909a');txt('$'+SAVE.money.toLocaleString(),924,192,'bold 12px '+MONO,'#7be08a','right');
+ const l=LOCMAP[S.mapSel];H.fillStyle='#1d232c';H.fillRect(656,210,272,1);
+ if(l){const known=!l.hideForum||SAVE.visited[l.id];let y=240;txt(l.name,660,y,'bold 20px '+SANS,'#fff');y+=22;
+  txt(known?FORUM[l.forum]:'OPEN TO THE PUBLIC?',660,y,'bold 10px '+MONO,known?FCOL[l.forum]:'#cfd3d8');y+=20;
+  txt('Difficulty '+'★'.repeat(l.diff)+'☆'.repeat(3-l.diff),660,y,'12px '+SANS,'#c9a04a');txt('Best: '+(SAVE.best[l.id]||'none'),924,y,'12px '+SANS,'#aab1bd','right');y+=26;
+  wrapL(l.desc,'14px '+SANS,264).forEach(s=>{txt(s,660,y,'14px '+SANS,'#d9dce1');y+=19;});
+  bigBtn(660,452,264,46,'START AUDIT  ▶',()=>startLevel(l.id));}
+ else{wrapL('Pick a location on the map. Each one is a different kind of forum, with different rules about filming. Click a pin twice, or select it and press Enter.','14px '+SANS,264).forEach((s,i)=>txt(s,660,240+i*20,'14px '+SANS,'#aab1bd'));}
+ smallBtn(660,508,264,22,S.resetArm?'CLICK AGAIN TO ERASE YOUR SAVE':'Reset save',()=>{if(S.resetArm){SAVE=Object.assign({},DEF_SAVE);store();S.resetArm=false;}else S.resetArm=true;},S.resetArm?'#e04646':undefined);
+ if(SAVE.backlash){H.fillStyle='rgba(5,6,8,.85)';H.fillRect(0,0,960,540);const b=SAVE.backlash;H.fillStyle='#16191f';H.strokeStyle='#e04646';H.lineWidth=2;rr(250,150,460,240,10);H.fill();H.stroke();
+  txt('BACKLASH',480,192,'bold 24px '+MONO,'#ff6b5e','center');wrapL(b.reason,'14px '+SANS,400).forEach((s,i)=>txt(s,480,226+i*20,'14px '+SANS,'#e8e8e8','center'));
+  txt('-'+fmtN(b.subs)+' subscribers   -'+b.cred+' credibility',480,316,'bold 14px '+MONO,'#ff9a9a','center');
+  bigBtn(380,334,200,40,'OUCH. OKAY.',()=>{SAVE.subs=Math.max(0,SAVE.subs-b.subs);SAVE.cred=clamp(SAVE.cred-b.cred,0,100);SAVE.backlash=null;store();});}
+}
+
+/* ---------- editor ---------- */
+const BAIT={post:'POSTMASTER LOSES IT OVER MY CAMERA',cityhall:'CITY HALL TYRANTS EXPOSED',library:'LIBRARIAN FREAKS OUT AT AUDITOR',dmv:'DMV MELTDOWN CAUGHT ON CAMERA',police:'COPS OWNED IN THEIR OWN LOBBY',federal:'FEDS PANIC OVER A PUBLIC SIDEWALK',plaza:'MALL COP MELTDOWN (I KNOW MY RIGHTS)'};
+function titlesFor(E){const n=E.lv.loc.name;return E.kind==='lawsuit'?[
+ {text:'Detained for filming legally: the full, unedited footage',honest:1,tag:'HONEST'},{text:'Audit at the '+n+' ends in a detention',tag:'NEUTRAL'},{text:'ILLEGALLY DETAINED!!! THEY WILL PAY 😡',clickbait:1,tag:'CLICKBAIT'}]:[
+ {text:'Calm audit at the '+n+', and what the law actually says',honest:1,tag:'HONEST'},{text:'Auditing the '+n+' in Bellmont',tag:'NEUTRAL'},{text:BAIT[E.lv.id]+' 😱',clickbait:1,tag:'CLICKBAIT'}];}
+const TAGC={HONEST:'#53b848',NEUTRAL:'#8a94a6',CLICKBAIT:'#e04646'};
+function editFrame(t){
+ bg();const E=S.edit,lv=E.lv,T3=titlesFor(E);
+ txt('EDIT YOUR VIDEO',30,44,'bold 22px '+MONO,'#fff');txt(lv.loc.name.toUpperCase()+'  ·  '+clock(lv.recT)+' of footage',260,44,'12px '+MONO,'#8a909a');
+ if(E.kind==='lawsuit'){H.fillStyle='rgba(83,184,72,.14)';rr(560,22,370,32,6);H.fill();txt('⚖ Wrongful detention on camera. Your lawyer is interested.',745,43,'bold 12px '+SANS,'#9be39b','center');}
+ txt('CLIPS: pick up to 3',30,80,'bold 11px '+MONO,'#8a909a');
+ const nSel=E.clips.filter(c=>c.sel).length,cw=Math.min(172,(900-(E.clips.length-1)*10)/Math.max(1,E.clips.length));
+ if(!E.clips.length)txt('No usable footage. Nothing happened on camera.',30,150,'14px '+SANS,'#aab1bd');
+ E.clips.forEach((c,i)=>{const x=30+i*(cw+10),y=90,th=cw*9/16,hot=btn(x,y,cw,th+70,()=>{if(!c.rec)return;if(c.sel)c.sel=false;else if(nSel<3)c.sel=true;});
+  H.fillStyle=c.sel?'#1d2a1d':hot?'#1a1e26':'#14171c';H.strokeStyle=c.sel?'#53b848':'#2a2f3a';H.lineWidth=2;rr(x,y,cw,th+70,7);H.fill();H.stroke();
+  H.drawImage(c.thumb,x+4,y+4,cw-8,th-8);if(!c.rec){H.fillStyle='rgba(0,0,0,.7)';H.fillRect(x+4,y+4,cw-8,th-8);txt('NOT RECORDED',x+cw/2,y+th/2+4,'bold 11px '+MONO,'#9aa0a6','center');}
+  wrapL(c.title,'12px '+SANS,cw-14).slice(0,2).forEach((l,j)=>txt(l,x+8,y+th+12+j*15,'12px '+SANS,'#e8e8e8'));
+  let bx=x+8;const by=y+th+52,badge=(s,col)=>{const w=tw(s,'bold 10px '+MONO)+10;H.fillStyle=col;rr(bx,by,w,16,8);H.fill();txt(s,bx+5,by+12,'bold 10px '+MONO,'#fff');bx+=w+4;};
+  if(c.drama)badge('🔥'+c.drama,'#7a3a1e');if(c.acc.correct)badge('✓'+c.acc.correct,'#2f6b2a');if(c.acc.wrong)badge('✗'+c.acc.wrong,'#7a2a2a');if(c.acc.over)badge('⚠'+c.acc.over,'#7a5a1e');
+  if(c.sel){H.fillStyle='#53b848';circ(x+cw-14,y+14,9);H.fill();txt('✓',x+cw-14,y+18,'bold 12px '+SANS,'#fff','center');}});
+ txt('TITLE',30,300,'bold 11px '+MONO,'#8a909a');
+ T3.forEach((o,i)=>{const y=312+i*46,sel=E.title===i,hot=btn(30,y,520,40,()=>{E.title=i;});H.fillStyle=sel?'#1d222c':hot?'#171b22':'#121418';H.strokeStyle=sel?'#e23b3b':'#2a2f3a';H.lineWidth=2;rr(30,y,520,40,6);H.fill();H.stroke();
+  H.fillStyle=TAGC[o.tag];rr(42,y+11,82,18,9);H.fill();txt(o.tag,83,y+24,'bold 10px '+MONO,'#fff','center');const L=wrapL(o.text,'13px '+SANS,410);txt(L[0]+(L.length>1?'…':''),134,y+25,'13px '+SANS,'#fff');});
+ txt('Drama spikes views. Credibility multiplies growth. Clickbait without drama backfires.',30,470,'12px '+SANS,'#8a909a');
+ const top=E.clips.filter(c=>c.sel).sort((a,b)=>b.drama-a.drama)[0];txt('PREVIEW',600,300,'bold 11px '+MONO,'#8a909a');
+ H.fillStyle='#000';rr(600,310,330,186,6);H.fill();if(top)H.drawImage(top.thumb,600,310,330,186);
+ const pt=wrapL(T3[E.title].text,'bold 15px '+SANS,300);H.fillStyle='rgba(0,0,0,.6)';H.fillRect(600,310,330,14+pt.length*19);pt.forEach((l,i)=>txt(l,612,330+i*19,'bold 15px '+SANS,'#fff'));
+ H.fillStyle='rgba(0,0,0,.8)';rr(886,470,38,18,3);H.fill();txt(clock(nSel*95+40).slice(3),905,483,'bold 10px '+MONO,'#fff','center');
+ bigBtn(600,500,330,34,'PUBLISH  ▶',publish);smallBtn(30,500,200,34,'Delete footage',()=>{for(const id of lv.codexNew)SAVE.codex[id]=true;store();LV=null;S.scene='map';});
+}
+function publish(){
+ const E=S.edit,lv=E.lv,T=titlesFor(E)[E.title],sel=E.clips.filter(c=>c.sel&&c.rec),pk=sel.flatMap(c=>c.picks);
+ const drama=sel.reduce((s,c)=>s+c.drama,0),acc={correct:0,wrong:0,over:0};sel.forEach(c=>{for(const k in acc)acc[k]+=c.acc[k]||0;});
+ const hostile=pk.filter(o=>o.tone==='sarcastic'||o.tone==='escalate').length,cred0=SAVE.cred,lawsuit=E.kind==='lawsuit';
+ const cred1=clamp(cred0+lv.credD+(T.honest?3:0)-(T.clickbait&&drama<3?6:0)+(lawsuit?5:0),0,100);
+ let views=(SAVE.subs*1.8+400)*(1+drama*.35+(T.clickbait?.5:0))*(.45+cred1/100)*(lawsuit?3:1)*(.85+Math.random()*.3)+lv.views*.4;
+ if(!sel.length)views*=.15;views=Math.round(views);
+ const g=grade(lv.tally),subsGain=Math.round(views*(.006+cred1/100*.025)*(g==='A'?1.3:1)),settle=lawsuit?Math.round((12500+Math.random()*27500)/500)*500:0,ad=Math.round(views*.0025);
+ const V={correct:acc.correct,wrong:acc.wrong,over:acc.over,hostile,comply:pk.filter(o=>o.tone==='comply'||o.tone==='leave').length,privacy:pk.filter(o=>o.codex==='privacy'&&TONES[o.tone].calm).length,
+  drama,clickbait:!!T.clickbait,honest:!!T.honest,lawsuit,loc:lv.id,sgt:lv.sgt&&sel.some(c=>c.npc===ENC.pd_sgt.name)};
+ const seen=new Set(),comments=COMMENTS.filter(c=>c[0](V)&&!seen.has(c[1])&&seen.add(c[1])).slice(0,5).map(c=>[c[1],c[2]]);
+ const bl=(drama>=4&&cred1<35)||(hostile>=2&&cred1<40)||(T.clickbait&&acc.wrong>=1);
+ if(bl)SAVE.backlash={subs:Math.round(SAVE.subs*.1+subsGain*.5)+40,cred:6,reason:'A legal reaction channel broke down your '+lv.loc.name+' video line by line. The drama got clicks, but the law in it didn\'t hold up.'};
+ SAVE.views+=views;SAVE.subs+=subsGain;SAVE.cred=cred1;SAVE.money+=settle+ad;SAVE.videos++;SAVE.best[lv.id]=betterGrade(SAVE.best[lv.id],g);store();
+ S.res={title:T.text,thumb:(sel.slice().sort((a,b)=>b.drama-a.drama)[0]||E.clips[0]||{thumb:snap()}).thumb,views,likes:Math.round(views*(.02+cred1/1500)),subsGain,cred0,cred1,comments,grade:g,tally:lv.tally,settle,ad,bl,t:0,loc:lv.loc,dur:clock(sel.length*95+40).slice(3),empty:!sel.length};
+ LV=null;S.scene='results';
+}
+
+/* ---------- results ---------- */
+function resultsFrame(t,dt){
+ bg('#0f0f10');const R=S.res;R.t+=dt;const k=ease(clamp(R.t/2.4,0,1));
+ H.fillStyle='#18181a';H.fillRect(0,0,960,46);H.strokeStyle='#38c7a4';H.lineWidth=3;circ(38,23,10);H.stroke();H.fillStyle='#38c7a4';circ(38,23,4);H.fill();txt('clipstream',56,29,'bold 16px '+MONO,'#fff');
+ H.fillStyle='#232326';rr(330,11,300,24,12);H.fill();txt('Search',346,27,'12px '+SANS,'#8a8a8a');
+ H.fillStyle='#000';H.fillRect(30,60,570,321);H.drawImage(R.thumb,30,60,570,321);H.fillStyle='rgba(255,255,255,.2)';H.fillRect(30,377,570,4);H.fillStyle='#e23b3b';H.fillRect(30,377,570*k*.35,4);
+ H.fillStyle='rgba(0,0,0,.8)';rr(556,352,38,18,3);H.fill();txt(R.dur,575,365,'bold 10px '+MONO,'#fff','center');
+ if(R.settle){H.fillStyle='rgba(18,60,24,.92)';rr(40,70,330,44,6);H.fill();txt('⚖ SETTLED',54,88,'bold 12px '+MONO,'#9be39b');txt('The city settled your wrongful-detention claim: $'+R.settle.toLocaleString(),54,104,'12px '+SANS,'#e6f5e4');}
+ wrapL(R.title,'bold 18px '+SANS,570).slice(0,2).forEach((l,i)=>txt(l,30,408+i*22,'bold 18px '+SANS,'#fff'));
+ txt(Math.round(R.views*k).toLocaleString()+' views · just now',30,456,'13px '+SANS,'#aaa');
+ H.fillStyle='#232326';rr(440,442,160,26,13);H.fill();txt('👍 '+fmtN(Math.round(R.likes*k))+'   |   👎',520,460,'12px '+SANS,'#eee','center');
+ H.fillStyle='#e23b3b';circ(46,500,15);H.fill();txt('PR',46,504,'bold 11px '+MONO,'#fff','center');txt('Public Record',70,496,'bold 13px '+SANS,'#fff');
+ txt(fmtN(SAVE.subs-R.subsGain+Math.round(R.subsGain*k))+' subscribers',70,513,'12px '+SANS,'#aaa');txt('+'+fmtN(Math.round(R.subsGain*k)),220,513,'bold 12px '+SANS,'#7be08a');
+ const cd=Math.round(R.cred1-R.cred0);txt('Credibility '+Math.round(R.cred0)+' → '+Math.round(R.cred1),300,505,'bold 12px '+SANS,cd>=0?'#f2c14e':'#ff6b5e');txt('Ad revenue $'+R.ad,450,505,'12px '+SANS,'#7be08a');
+ H.fillStyle='#17171a';rr(630,60,300,128,8);H.fill();txt('AUDIT GRADE',646,84,'bold 10px '+MONO,'#8a909a');
+ txt(R.grade,700,150,'bold 64px '+SANS,R.grade==='A'?'#53b848':R.grade==='F'?'#e04646':'#f2c14e','center');
+ const ty=[['✓ correct',R.tally.correct,'#7be08a'],['✗ wrong',R.tally.wrong,'#ff6b5e'],['⚠ overreach',R.tally.over,'#ffb83d'],['calm replies',R.tally.calm,'#9ad0ff'],['hostile',R.tally.hostile,'#ff9e9e']];
+ ty.forEach((q,i)=>{txt(q[0],770,96+i*19,'12px '+SANS,q[2]);txt(String(q[1]),914,96+i*19,'bold 12px '+MONO,'#fff','right');});
+ txt(R.comments.length+' Comments',630,214,'bold 14px '+SANS,'#fff');let y=236;
+ R.comments.forEach((c,i)=>{if(R.t<.6+i*.35)return;const L=wrapL(c[1],'12px '+SANS,256);if(y+L.length*15>470)return;H.fillStyle=U_[i%U_.length][1];circ(642,y+2,9);H.fill();
+  txt(c[0],658,y+6,'bold 11px '+SANS,'#cfcfcf');L.forEach((l,j)=>txt(l,658,y+22+j*15,'12px '+SANS,'#eee'));y+=30+L.length*15;});
+ if(R.empty)txt('You published with no footage. Viewers bounced.',630,480,'12px '+SANS,'#ff9a9a');
+ if(R.bl&&R.t>2)txt('Some viewers are fact-checking this one...',630,480,'12px '+SANS,'#ffb83d');
+ bigBtn(630,494,300,36,'BACK TO TOWN MAP',()=>{S.scene='map';});
+}
+
+/* ---------- fail ---------- */
+function failFrame(t){
+ bg('#120708');const F=S.fail,arrest=F.kind==='arrest';
+ H.drawImage(F.thumb,30,70,420,236);H.fillStyle='rgba(120,0,0,.35)';H.fillRect(30,70,420,236);
+ H.save();H.translate(240,188);H.rotate(-.12);H.strokeStyle='#ff3b30';H.lineWidth=4;rr(-150,-34,300,68,6);H.stroke();txt(arrest?'ARRESTED':'DETAINED',0,14,'bold 40px '+MONO,'#ff3b30','center');H.restore();
+ txt(arrest?'You were arrested.':'You were detained, and your own footage sinks the lawsuit.',480,100,'bold 20px '+SANS,'#fff');
+ txt('Charge: '+F.charge,480,128,'13px '+MONO,'#ff9a9a');
+ const exp=arrest?'Legal risk maxed out. In a real case a charge is not a conviction, but a night in a cell is a bad day either way.':'The detention may still have been unlawful, but on camera you also made wrong calls, overreached or got hostile. No lawyer wants that footage in front of a jury.';
+ wrapL(exp,'13px '+SANS,440).forEach((l,i)=>txt(l,480,156+i*18,'13px '+SANS,'#d9c9c9'));
+ txt('WHAT WENT WRONG',30,344,'bold 11px '+MONO,'#ff9a9a');let y=366;
+ if(!F.mistakes.length)txt('No single bad call. Risk crept up over the whole encounter.',30,y,'13px '+SANS,'#d9c9c9');
+ F.mistakes.slice(-3).forEach(m=>{const L=wrapL(m.npc+': "'+m.o.text+'"','bold 12px '+SANS,880);const W2=m.o.why?wrapL(m.o.why,'12px '+SANS,880):[];if(y>470)return;
+  L.slice(0,1).forEach(l=>txt(l,30,y,'bold 12px '+SANS,'#fff'));W2.slice(0,2).forEach((l,j)=>txt(l,30,y+16+j*15,'12px '+SANS,'#cdb'));y+=24+W2.slice(0,2).length*15;});
+ txt('-'+fmtN(F.lostSubs)+' subscribers. Codex entries you unlocked are kept.',30,494,'12px '+SANS,'#aaa');
+ bigBtn(560,488,170,40,'TRY AGAIN',()=>startLevel(F.loc.id));smallBtn(744,488,186,40,'TOWN MAP',()=>{LV=null;S.scene='map';});
+}
+
+/* ---------- input ---------- */
+function toggleRec(){if(!LV||LV.ended)return;LV.rec=!LV.rec;
+ if(LV.rec&&LV.flags.noRec){LV.flags.noRec=false;addStat('risk',25);addStat('cred',-4);toast('YOU AGREED TO STOP FILMING','Turning the camera back on defies that. Legal risk up.','#ff9a4a');}
+ else toast(LV.rec?'RECORDING':'RECORDING PAUSED',LV.rec?'Camera rolling.':'Anything that happens now stays out of the video.',LV.rec?'#ff6b5e':'#cfd3d8');}
+function onKey(k){
+ if(k==='tab'){S.codexOpen=!S.codexOpen;if(S.codexOpen&&!SAVE.codex[S.codexSel])S.codexSel=CODEX_ORDER.find(id=>SAVE.codex[id])||'record';return;}
+ if(S.codexOpen){if(k==='escape')S.codexOpen=false;else if(k==='arrowdown'||k==='arrowup'){const i=CODEX_ORDER.indexOf(S.codexSel);S.codexSel=CODEX_ORDER[(i+(k==='arrowdown'?1:-1)+13)%13];}return;}
+ if(S.scene==='level'){
+  if(S.paused){if(k==='escape')S.paused=false;return;}
+  if(k==='escape'){S.paused=true;return;}
+  if(k==='v'){S.cam=S.cam==='chase'?'chest':'chase';if(S.cam==='chase')S.camYaw=P.yaw+Math.PI;return;}
+  if(k==='e'||k==='enter'||k===' ')return interact();
+  if(k==='r')return toggleRec();
+  if(k>='1'&&k<='5'&&LV.dlg)return choose(+k-1);
+ }else if(S.scene==='title'){if(k==='enter'||k===' ')S.scene='map';}
+ else if(S.scene==='map'){if(SAVE.backlash)return;const i=LOCS.findIndex(l=>l.id===S.mapSel);
+  if(k.startsWith('arrow'))S.mapSel=LOCS[((i<0?0:i+(k==='arrowright'||k==='arrowdown'?1:-1))+LOCS.length)%LOCS.length].id;
+  else if((k==='enter'||k===' ')&&S.mapSel)startLevel(S.mapSel);else if(k==='escape')S.scene='title';}
+ else if(S.scene==='edit'){if(k==='enter')publish();}
+ else if(S.scene==='results'||S.scene==='fail'){if(k==='enter'){LV=null;S.scene='map';}}
+}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='tab'||k===' '||k.startsWith('arrow'))e.preventDefault();if(e.metaKey||e.ctrlKey)return;const was=K[k];K[k]=true;if(!was)onKey(k);});
+addEventListener('keyup',e=>{K[e.key.toLowerCase()]=false;});
+addEventListener('blur',()=>{for(const k in K)K[k]=false;});
+let drag=null;
+function toLogical(e){const r=stage.getBoundingClientRect();return[(e.clientX-r.left)/r.width*960,(e.clientY-r.top)/r.height*540];}
+stage.addEventListener('pointerdown',e=>{stage.focus();drag={x:e.clientX,y:e.clientY,moved:0};S.mouse=toLogical(e);});
+addEventListener('pointermove',e=>{S.mouse=toLogical(e);if(!drag)return;const dx=e.clientX-drag.x;drag.moved+=Math.abs(dx)+Math.abs(e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;
+ if(drag.moved>6&&S.scene==='level'&&!S.paused&&!S.codexOpen&&LV&&!LV.dlg){if(S.cam==='chase')S.camYaw-=dx*.007;else P.yaw-=dx*.005;}});
+addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||d.moved>6)return;S.mouse=toLogical(e);
+ for(let i=S.btns.length-1;i>=0;i--){const b=S.btns[i];if(inR(b.x,b.y,b.w,b.h)){b.fn();return;}}
+ if(S.scene==='title'&&!S.codexOpen)S.scene='map';});
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ---------- main loop ---------- */
+function resize(){const d=Math.min(2,devicePixelRatio||1),r=stage.getBoundingClientRect(),w=Math.max(2,Math.round(r.width*d)),h=Math.max(2,Math.round(r.height*d));
+ if(cv.width!==w||cv.height!==h){cv.width=hud.width=w;cv.height=hud.height=h;}H.setTransform(w/960,0,0,h/540,0,0);}
+let lastT=0;
+function frame(ms){
+ const t=ms/1000,dt=Math.min(.1,Math.max(0,t-(lastT||t)));lastT=t;
+ try{
+  resize();S.btns=[];H.clearRect(0,0,960,540);H.textBaseline='alphabetic';
+  if(S.scene==='level'&&LV){const frozen=S.paused||S.codexOpen;if(!frozen)updateLevel(dt,t);
+   if(S.scene==='level'&&LV){renderWorld(t,camState(frozen?0:dt));if(S.cam==='chase')hudChase(t,dt);else hudChest(t,dt);if(S.paused&&!S.codexOpen)drawPause();}}
+  else if(S.scene==='title')titleFrame(t);
+  else if(S.scene==='map')mapFrame(t);
+  else if(S.scene==='edit')editFrame(t);
+  else if(S.scene==='results')resultsFrame(t,dt);
+  else if(S.scene==='fail')failFrame(t);
+  else{S.scene='map';}
+  if(S.codexOpen){S.btns=[];drawCodex();}
+ }catch(err){console.error(err);H.setTransform(1,0,0,1,0,0);H.fillStyle='#300';H.fillRect(0,0,hud.width,40);H.fillStyle='#fff';H.font='14px monospace';H.fillText('Error: '+err.message,10,25);}
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></body></html>

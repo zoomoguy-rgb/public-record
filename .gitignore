@@ -1,0 +1,14 @@
+# Reference photos (include real people) - never publish
+Screenshot*.png
+*.png
+*.jpg
+*.jpeg
+refs/
+
+# Look drafts stay local
+style-drafts.html
+style-drafts-3d.html
+
+# Local tool settings
+.claude/
+.DS_Store
