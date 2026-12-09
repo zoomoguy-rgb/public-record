@@ -12,3 +12,6 @@ style-drafts-3d.html
 # Local tool settings
 .claude/
 .DS_Store
+
+# Phone mockups stay local
+phone-mockups.html

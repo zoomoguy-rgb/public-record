@@ -8,6 +8,8 @@ It's one self-contained HTML file. Raw WebGL and canvas, no libraries, no downlo
 
 Open `public-record.html` in Chrome, Safari, Edge or Firefox. If GitHub Pages is on for this repo, the game is also at the Pages link.
 
+It plays on phones too. Hold the phone sideways. On iPhone, Share > Add to Home Screen plays full screen.
+
 ## How it works
 
 - Pick one of 7 locations on the town map: post office, city hall, public library, DMV, police station lobby, the sidewalk outside a federal building, and a shopping plaza that isn't what it looks like.
@@ -35,6 +37,24 @@ Open `public-record.html` in Chrome, Safari, Edge or Firefox. If GitHub Pages is
 | Tab | Legal codex |
 | Esc | Pause |
 
+On a phone or tablet:
+
+| Touch | Action |
+|---|---|
+| Left thumb | Joystick to walk |
+| Drag on the right side | Look around |
+| TALK | Talk to the person nearby, or wrap up at the exit |
+| Reply cards | Tap one to say it |
+| BREATHE (hold) | Recover composure |
+| VIEW | Switch cameras |
+| REC pill | Start / stop recording |
+| Book / pause buttons | Codex / pause |
+
+## Saving
+
+The game saves by itself in your browser: after every video, every finished conversation, and whenever you pause or leave the page. Pause > **Save and quit** keeps your place mid-level, and the title screen offers **Continue**.
+
+Saves live in each browser on each device. To move your channel between your phone and your computer, or to keep a backup, use **Save code** on the title screen, the town map or the pause menu: copy the code, then paste it with **Load a save code** on the other device. Clearing your browser data erases the save in that browser.
 ## Disclaimer
 
 This is a game, not legal advice. Laws vary by state and change over time, and real situations turn on details. Talk to a lawyer about anything real. The game takes place in Bellmont, a fictional town in a fictional state.
