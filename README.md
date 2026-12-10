@@ -12,7 +12,7 @@ It plays on phones too. Hold the phone sideways. On iPhone, Share > Add to Home 
 
 ## How it works
 
-- Pick one of 14 locations on the town map: post office, city hall, public library, DMV, police station lobby, the sidewalk outside a federal building, a shopping plaza, a city park with a permitted festival, the county courthouse, a transit center, a public university quad, a big-box store, a fire station, and Downtown Bellmont.
+- Pick one of 14 locations on the Bellmont town map: post office, city hall, public library, DMV, police station lobby, the sidewalk outside a federal building, a shopping plaza, a city park with a permitted festival, the county courthouse, a transit center, a public university quad, a big-box store, a fire station, and Downtown Bellmont.
 - Downtown Bellmont is one long Main Street with eight buildings you can walk into. Everything you film goes into one video, which ends when you get back to the bus stop.
 - Start at your car, walk the street and head inside with the camera recording. Everyone has something to say, and most conversations run several back-and-forths. Each reply has a tone and a legal accuracy, and the game tells you which it was and why.
 - Watch four stats:
@@ -50,6 +50,45 @@ You start with a cracked phone. Videos pay ad money, tips and, once you're big e
 - **Wardrobe:** hats, glasses, tops, pants and shoes to buy, plus free hair, skin and beard options. Try things on before you pay.
 
 Gear and outfit travel with your save code.
+
+## Tip line, sponsors and HQ
+
+After your third video, viewers start sending tips. Each tip is an assignment at one location, with something waiting for you there:
+
+- **A supervisor who orders you to delete your footage.**
+- **A brand-new NO FILMING sign.** Whether it counts depends on the place: a park or sidewalk is a public forum, a store is private property.
+- **A nervous employee with a tip.** Protect your source and they hand you a lead for a follow-up records request at City Hall.
+- **A clerk who refuses public records requests.**
+- **AuditKing,** your rival, filming at the same place.
+
+Finish an assignment's goals and it pays when you publish, plus a subscriber bonus. New tips keep coming, so there is always something to do after you've seen every location.
+
+At 1,000 subscribers, **sponsors** offer deals with conditions, like "no sarcastic replies" or "get an A". Keep the deal and they pay. Break it and they pull out for a while.
+
+**Headquarters** is where the money goes once you own all the gear:
+
+- **Crew:** a lawyer on retainer (no subscriber loss on arrests, footage returned, full settlements), a camera operator who follows you and adds a clip slot, and a video editor. Each one is paid every time you publish. If you can't pay them, they quit.
+- **Upgrades:** three studio tiers and a merch store.
+- **Free Press Fund:** donations unlock milestones that help your channel and the town.
+- **Awards** at 100K, 1M and 10M subscribers.
+
+Your crew, upgrades and fund total travel with your save code too.
+
+## Port Calder
+
+Once you have **25,000 subscribers** and **5 tip-line assignments** done, the **PORT CALDER** button on the map lets you move up the coast for $25,000. Your subscribers, money, gear and crew come with you. After the move, travel between the two towns is free, and each town keeps its own grades.
+
+Port Calder is in a different (fictional) state, and its laws change how you play:
+
+- **Stop and identify.** If police lawfully detain you, you have to give your name. Refusing gets you arrested here. You still don't have to answer other questions.
+- **All-party consent.** Recording a private conversation, like a closed-door talk in a manager's office, needs everyone's permission. Open filming in public places is still fine.
+- **A 25-foot buffer.** When an officer is working, like a traffic stop or a detention, a ring shows the 25-foot line. After a warning, staying inside it gets you arrested. Film from outside it.
+
+The 13 familiar places are reskinned for a harbor town, and there are three new maps:
+
+- **Port Calder Waterfront:** Water Street, with the boardwalk, two piers and five buildings you can walk into (the ferry terminal, post office, City Hall, police department and library). It all goes into one video, like Downtown Bellmont.
+- **Ferry Terminal:** buy a $6 ticket to get past the passengers-only gate, then film the ferry coming and going.
+- **State Capitol:** a domed rotunda, a security checkpoint, lawmakers talking in private, and a committee hearing where you can testify.
 
 ## Controls
 
