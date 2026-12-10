@@ -1252,7 +1252,7 @@ function buildPerson(o){
 // p: {x,z,yaw,look,nod,mood,seed,ph,amp,sit,scale,m}
 function drawPerson(p,t,fpHide){
  const sw=Math.sin(p.ph||0)*(p.amp||0),bob=Math.abs(Math.cos(p.ph||0))*.05*(p.amp||0),sc=p.scale||1,hip=p.sit?.5:.9;
- const root=mm(T(p.x,0,p.z),M4.RY(p.yaw),sc!==1?M4.mul(I4,(()=>{const m=M4.id();m[0]=m[5]=m[10]=sc;return m;})()):I4);
+ const root=mm(T(p.x,p.y||0,p.z),M4.RY(p.yaw),sc!==1?M4.mul(I4,(()=>{const m=M4.id();m[0]=m[5]=m[10]=sc;return m;})()):I4);
  const torso=mm(root,T(0,hip+bob+Math.sin(t*1.7+p.seed)*.004,0),M4.RZ(Math.sin(t*.8+p.seed)*.01));
  if(!fpHide){
   if(p.sit&&p.m.legSit){draw(p.m.legSit,mm(root,T(-.11,hip,0)));draw(p.m.legSit,mm(root,T(.11,hip,0)));}
@@ -1282,7 +1282,7 @@ function counter(X,cx,z,w,o={}){const g=X.g;
  for(let x=cx-w/2+.65;x<cx+w/2-.3;x+=1.3)g.box(T(x,.52,z+.31),1.1,.72,.02,shade(o.body||'#6e4428',.82),0);
  g.box(T(cx,.05,z+.315),w,.1,.03,'#2a1c12',0);
  if(o.guard!==false){for(let x=cx-w/2;x<=cx+w/2+.01;x+=w/Math.max(1,Math.round(w/2.1)))g.box(T(x,1.35,z+.1),.04,.56,.04,'#c9ccd1',.012);g.box(T(cx,1.64,z+.1),w+.05,.035,.04,'#c9ccd1',.012);}
- X.solids.push([cx-w/2-.1,cx+w/2+.1,z-.38,z+.38]);}
+ X.solids.push([cx-w/2-.1,cx+w/2+.1,z-.38,z+.38]);if(X.counters)X.counters.push({x:cx,z,w});}
 function register(g,x,z){g.box(T(x,1.16,z),.42,.18,.32,'#3a3d42',.015);g.box(mm(T(x,1.38,z+.07),M4.RX(-.2)),.32,.22,.03,'#22262b',.015);g.box(mm(T(x,1.38,z+.085),M4.RX(-.2)),.28,.18,.005,[.45,.62,.75],0,0);}
 function stanchions(X,pts){const g=X.g;
  for(const[x,z]of pts){g.cyl(T(x,.02,z),.17,.17,.04,'#2b2b2f',12,.015);g.cyl(T(x,.47,z),.025,.025,.9,'#c9ccd1',8,.012);g.sph(T(x,.94,z),.045,.045,.045,'#c9ccd1',8,.012);X.circles.push([x,z,.25]);}
@@ -1299,9 +1299,10 @@ function bin(X,x,z,col){X.g.box(T(x,.45,z),.45,.9,.45,col||'#2c4f86',.025);X.g.b
 function plant(X,x,z,s=1){const g=X.g;g.cyl(T(x,.25*s,z),.25*s,.2*s,.5*s,'#7a5236',12,.02);for(let i=0;i<7;i++)g.cyl(mm(T(x,.85*s,z),M4.RY(i*.9),M4.RZ(.35+(i%3)*.12)),.09*s,0,1.0*s,'#3f7a45',6,.015);X.circles.push([x,z,.35*s]);}
 function kiosk(X,x,z,r,scr){const g=X.g,B=mm(T(x,0,z),M4.RY(r));g.box(mm(B,T(0,.8,0)),.6,1.6,.5,'#4b5058',.025);g.box(mm(B,T(0,1.2,.26),M4.RX(-.2)),.45,.36,.03,scr||[.45,.7,.85],.012,0);g.box(mm(B,T(0,.75,.26)),.2,.04,.03,'#111',0);solidR(X,x,z,.6,.5,r);}
 function chairs(X,x,z,n,r,col){const g=X.g,B=mm(T(x,0,z),M4.RY(r)),w=n*.55;g.box(mm(B,T(0,.2,0)),w,.05,.08,'#7d8187',.012);
- for(let i=0;i<n;i++){const cx=-w/2+.275+i*.55;g.box(mm(B,T(cx,.45,0)),.48,.06,.46,col,.018);g.box(mm(B,T(cx,.75,-.22)),.48,.5,.05,col,.018);g.box(mm(B,T(cx,.22,.15)),.04,.44,.04,'#55575b',0);g.box(mm(B,T(cx,.22,-.15)),.04,.44,.04,'#55575b',0);}
+ for(let i=0;i<n;i++){const cx=-w/2+.275+i*.55;g.box(mm(B,T(cx,.45,0)),.48,.06,.46,col,.018);g.box(mm(B,T(cx,.75,-.22)),.48,.5,.05,col,.018);g.box(mm(B,T(cx,.22,.15)),.04,.44,.04,'#55575b',0);g.box(mm(B,T(cx,.22,-.15)),.04,.44,.04,'#55575b',0);if(X.seats){const p=xf(B,[cx,0,0]);X.seats.push({x:p[0],z:p[2],yaw:r});}}
  solidR(X,x,z,w,.55,r);}
-function bench(X,x,z,len,r,col){const g=X.g,B=mm(T(x,0,z),M4.RY(r));g.box(mm(B,T(0,.45,0)),len,.08,.45,col||'#6e4428',.02);g.box(mm(B,T(0,.75,-.2)),len,.45,.06,col||'#6e4428',.02);for(const s of[-1,1])g.box(mm(B,T(s*(len/2-.1),.22,0)),.06,.44,.4,'#3a3d42',.012);solidR(X,x,z,len,.55,r);}
+function bench(X,x,z,len,r,col){const g=X.g,B=mm(T(x,0,z),M4.RY(r));g.box(mm(B,T(0,.45,0)),len,.08,.45,col||'#6e4428',.02);g.box(mm(B,T(0,.75,-.2)),len,.45,.06,col||'#6e4428',.02);for(const s of[-1,1])g.box(mm(B,T(s*(len/2-.1),.22,0)),.06,.44,.4,'#3a3d42',.012);solidR(X,x,z,len,.55,r);
+ if(X.seats)for(let lx=-len/2+.35;lx<len/2-.2;lx+=.62){const p=xf(B,[lx,0,.02]);X.seats.push({x:p[0],z:p[2],yaw:r});}}
 const BOOKC=['#b3261e','#2f5597','#e2a03b','#3f7a45','#6a5acd','#d9d2c4','#8a3a3a','#2a6f6f','#c96f4a'];
 function bookshelf(X,x,z,len,r,h=2){const g=X.g,B=mm(T(x,0,z),M4.RY(r));g.box(mm(B,T(0,h/2,0)),len,h,.5,'#7a5236',.025);
  for(const side of[-1,1])for(let sy=.12;sy<h-.2;sy+=.45){let bx=-len/2+.08;while(bx<len/2-.12){const bw=.05+R1()*.06,bh=.26+R1()*.12;g.box(mm(B,T(bx+bw/2,sy+bh/2+.02,side*.2)),bw,bh,.12,BOOKC[R1()*BOOKC.length|0],0);bx+=bw+.008;}}
@@ -1330,7 +1331,7 @@ function postSign(X,x,z,r,col,lines,tcol){const g=X.g,S=mm(T(x,1.6,z),M4.RY(r));
    they walk in), via:[[x,z]] waypoints, sit, scale}  or a bark-only extra:
    {name, look, barks:[...], x,z,yaw,...}
    ===================================================================== */
-function newX(){return{g:new Geo(),floor:new Geo(),ceil:new Geo(),W:{},walls:[],solids:[],circles:[],lights:[],outdoor:false};}
+function newX(){return{g:new Geo(),floor:new Geo(),ceil:new Geo(),W:{},walls:[],solids:[],circles:[],lights:[],outdoor:false,seats:[],counters:[],things:[],zones:[]};}
 const FLOORS={
  brick:(g,a,b,c,d)=>tiles(g,a,b,c,d,.5,.25,()=>vary([.44,.31,.22]),true),
  marble:(g,a,b,c,d)=>tiles(g,a,b,c,d,.75,.75,(i,j)=>vary((i+j)%2?'#ded9cc':'#aaa69d',.04)),
@@ -1341,19 +1342,19 @@ const FLOORS={
 function room(X,W,D,o){
  const x0=-W/2,x1=W/2,z0=-D/2,z1=D/2,h=3.6,dw=1.3;X.bounds=[x0+.4,x1-.4,z0+.4,z1-.4];
  o.floorFn(X.floor,x0,x1,z0,z1);ground(X.floor,x0,x1,z0,z1,o.grout||[.15,.13,.12]);
- ground(X.floor,x0-30,x1+30,z0-30,z1+30,'#33363b',-.03);tiles(X.floor,x0-12,x1+12,z1+.25,z1+4,1.2,1.2,()=>vary('#a9a59c',.04));ground(X.floor,x0-30,x1+30,z1+4.15,z1+30,'#3a3d42',-.02);X.floor.box(T(0,.07,z1+4.1),W+24,.14,.2,'#b9b5ad',0);
- for(let x=x0-11;x<x1+12;x+=3)X.floor.box(T(x,.0,z1+7),1.6,.01,.12,'#d4b04a',0);
+ ground(X.floor,x0-70,x1+70,z0-40,z1+40,'#33363b',-.03);tiles(X.floor,x0-27,x1+27,z1+.25,z1+4,1.2,1.2,()=>vary('#a9a59c',.04));ground(X.floor,x0-70,x1+70,z1+4.15,z1+16.6,'#3a3d42',-.02);X.floor.box(T(0,.07,z1+4.1),W+54,.14,.2,'#b9b5ad',0);
  const mkW=(k,nx,nz,cx,cz)=>{const g=new Geo();X.W[k]=g;X.walls.push({nx,nz,cx,cz,g});return g;};
  const wc=o.wall,bc=o.back||o.wall;
- mkW('back',0,1,0,z0).box(T(0,h/2,z0-.12),W+.5,h,.24,bc,.03);
- mkW('left',1,0,x0,0).box(T(x0-.12,h/2,0),.24,h,D+.5,wc,.03);
- mkW('right',-1,0,x1,0).box(T(x1+.12,h/2,0),.24,h,D+.5,wc,.03);
+ const DR=doorsOf(EXPID);
+ wallSeg(mkW('back',0,1,0,z0),'x',z0-.12,x0-.25,x1+.25,DR.back,h,bc,X);if(DR.back)X.walls[X.walls.length-1].shared=1;
+ wallSeg(mkW('left',1,0,x0,0),'z',x0-.12,z0-.25,z1+.25,DR.left,h,wc,X);
+ wallSeg(mkW('right',-1,0,x1,0),'z',x1+.12,z0-.25,z1+.25,DR.right,h,wc,X);
  const F=mkW('front',0,-1,0,z1);
  F.box(T((x0-dw)/2,h/2,z1+.12),-x0-dw,h,.24,wc,.03);F.box(T((x1+dw)/2,h/2,z1+.12),x1-dw,h,.24,wc,.03);F.box(T(0,(h+2.5)/2,z1+.12),dw*2,h-2.5,.24,wc,.03);
  for(const s of[-1,1]){F.box(T(s*1.75,1.25,z1+.2),1.0,2.5,.06,'#2d3136',.02);F.box(T(s*1.75,1.3,z1+.24),.85,2.2,.02,[.66,.76,.82],0,0);}
  F.box(T(0,.01,z1+.12),dw*2,.02,.3,'#55585d',0);
  F.box(T(0,2.86,z1-.02),.7,.26,.06,'#b3261e',.02);text3D(F,'EXIT',mm(T(0,2.86,z1-.06),M4.RY(Math.PI)),.04,[1,1,1]);
- if(o.wains){X.W.back.box(T(0,.55,z0+.006),W,1.1,.02,o.wains,0);X.W.left.box(T(x0+.006,.55,0),.02,1.1,D,o.wains,0);X.W.right.box(T(x1-.006,.55,0),.02,1.1,D,o.wains,0);
+ if(o.wains){stripSeg(X.W.back,'x',z0+.006,x0,x1,DR.back,o.wains);stripSeg(X.W.left,'z',x0+.006,z0,z1,DR.left,o.wains);stripSeg(X.W.right,'z',x1-.006,z0,z1,DR.right,o.wains);
   F.box(T((x0-dw)/2,.55,z1-.006),-x0-dw,1.1,.02,o.wains,0);F.box(T((x1+dw)/2,.55,z1-.006),x1-dw,1.1,.02,o.wains,0);}
  X.ceil.flat([[x0,h,z0],[x1,h,z0],[x1,h,z1],[x0,h,z1]],o.ceil||[.23,.21,.19],[0,-1,0]);
  for(const[x,z]of o.lights){X.ceil.box(T(x,h-.03,z),1.3,.05,.62,[1,.97,.9],0,0);X.lights.push([x,z]);}
@@ -1361,15 +1362,15 @@ function room(X,W,D,o){
 }
 // the street in front of an indoor location: facade, roof, neighbours, sidewalk props and your car
 function outside(X,x0,x1,z0,z1,h,o){const g=X.g,F=X.W.front,wc=o.facade||o.wall,dw=1.3;X.room=[x0,x1,z0,z1];
- X.bounds=[x0-9.6,x1+9.6,z0+.4,z1+3.75];X.solids.push([x0-14,x0,z0-3,z1+.12],[x1,x1+14,z0-3,z1+.12],[x0,-dw,z1-.06,z1+.3],[dw,x1,z1-.06,z1+.3]);
+ X.bounds=[x0-23,x1+23,z0+.4,z1+3.75];X.solids.push([x0-27,x0,z0-3,z1+.12],[x1,x1+27,z0-3,z1+.12],[x0,-dw,z1-.06,z1+.3],[dw,x1,z1-.06,z1+.3]);
  F.box(T(0,h+.25,z1+.12),x1-x0+.6,.5,.4,shade(wc,.82),.03);
  if(o.sign){F.box(T(0,3.05,z1+.27),Math.max(3,o.sign.length*.34+.8),.5,.06,o.signC||'#2f4f8f',.02);text3D(F,o.sign,T(0,3.0,z1+.31),.075,[1,1,1]);}
  for(const sx of[-1,1])for(let x=2.6;x<(x1-x0)/2-.8;x+=2.4){F.box(T(sx*x,1.55,z1+.25),1.6,1.6,.04,'#3a3d42',.015);F.box(T(sx*x,1.55,z1+.27),1.45,1.45,.02,[.55,.68,.76],0,0);}
  const rf=new Geo();rf.flat([[x0-.25,h+.5,z1+.32],[x1+.25,h+.5,z1+.32],[x1+.25,h+.5,z0-.25],[x0-.25,h+.5,z0-.25]],'#4a4d52',[0,1,0]);
  for(const[a,b,c,d]of[[x0-.25,x1+.25,z0-.25,z0-.05],[x0-.25,x0-.05,z0-.25,z1+.32],[x1+.05,x1+.25,z0-.25,z1+.32]])rf.box(T((a+b)/2,h+.25,(c+d)/2),b-a,.5,d-c,shade(wc,.82),.03);
  rf.box(T(x0+2.5,h+.85,z0+2.5),1.6,.7,1.2,'#8a8f98',.02);rf.box(T(x1-3,h+.75,z0+3),1.2,.5,1.2,'#8a8f98',.02);X.roof=rf;
- const NB=[['#b9a58a','#7a3a2a','BAKERY'],['#8a9aa8','#2f5597','LAUNDRY'],['#c9b9a0','#3f7a45','DELI'],['#a88a7a','#5a3d5c','TAX PREP'],['#9aa58a','#8a3a3a','BARBER']];
- for(const sx of[-1,1]){const xa=sx<0?x0-10:x1+.35,xb=sx<0?x0-.35:x1+10,cx=(xa+xb)/2,w=xb-xa,nb=NB[(Math.abs(Math.round(x0*7+sx*3)))%NB.length];
+ const NB=[['#b9a58a','#7a3a2a','BAKERY'],['#8a9aa8','#2f5597','LAUNDRY'],['#c9b9a0','#3f7a45','DELI'],['#a88a7a','#5a3d5c','TAX PREP'],['#9aa58a','#8a3a3a','BARBER'],['#b5a48f','#2a6f6f','DRY CLEAN'],['#a39a8a','#b3261e','PIZZA'],['#9fa8a0','#6a5acd','VINYL']];
+ for(const[xa,xb,k]of[[x0-24,x0-10.3,0],[x0-10,x0-.35,1],[x1+.35,x1+10,2],[x1+10.3,x1+24,3]]){const cx=(xa+xb)/2,w=xb-xa,nb=NB[(Math.abs(Math.round(x0*7+k*5)))%NB.length];
   g.box(T(cx,1.7,z1-.35),w,3.4,.5,nb[0],.03);g.box(T(cx,3.45,z1-.3),w+.1,.12,.6,shade(nb[0],.8),.02);
   g.box(T(cx,1.25,z1-.08),w*.62,1.9,.04,[.55,.68,.76],.015,0);g.box(mm(T(cx,2.55,z1+.25),M4.RX(.35)),w*.66,.06,.9,nb[1],.02);
   g.box(T(cx,3.0,z1-.07),nb[2].length*.3+.6,.42,.04,'#1f1f22',.012);text3D(g,nb[2],T(cx,2.95,z1-.04),.06,[.95,.9,.75]);}
@@ -1378,7 +1379,8 @@ function outside(X,x0,x1,z0,z1,h,o){const g=X.g,F=X.W.front,wc=o.facade||o.wall,
  for(let i=0;i<3;i++)X.g.box(T(x1+1.8+i*.5,.45,z1+3.2),.05,.9,.6,'#7d8187',.01);X.solids.push([x1+1.7,x1+2.9,z1+2.85,z1+3.55]);
  const ex=x0-5.5;X.spawn={x:ex,z:z1+2.3,yaw:Math.PI/2};X.camYaw=.3;X.exit={x:ex,z:z1+2.6,r:1.45};
  car(X,ex-3.4,z1+5.35,Math.PI/2,o.yourCar||'#c9a04a');X.floor.cyl(T(ex,.012,z1+2.6),1.3,1.3,.01,'#e2b03b',24,0);X.floor.cyl(T(ex,.016,z1+2.6),1.12,1.12,.01,'#a9a59c',24,0);
- for(const[x,c]of[[x0+2,'#7a8a9a'],[x1-3,'#3a3d42'],[x1+6.5,'#8b3a3a']])car(X,x,z1+5.35,-Math.PI/2,c);}
+ for(const[x,c]of[[x0+2,'#7a8a9a'],[x1-3,'#3a3d42'],[x1+6.5,'#8b3a3a']])car(X,x,z1+5.35,-Math.PI/2,c);
+ for(const x of[x0-18,x1+18])lamp(X,x,z1+3.55);bigStreet(X,z1+4.1,x0-23,x1+23,{cw:0});}
 
 const RYp=M4.RY(Math.PI/2),RYm=M4.RY(-Math.PI/2);
 const SCENES={
@@ -1386,14 +1388,14 @@ const SCENES={
 post:{build(X){
  room(X,16,12,{sign:'UNITED STATES POST OFFICE',signC:'#2f4f8f',floorFn:FLOORS.brick,wall:'#d8d2c4',back:'#3f2a1c',lights:[[-4,-3],[0,-3],[4,-3],[-4,1.5],[0,1.5],[4,1.5]]});
  const B=X.W.back,L=X.W.left,Rw=X.W.right,g=X.g;
- for(let x=-7.78,i=0;x<8;x+=.445,i++)B.box(T(x,1.55,-5.99),.42,3.1,.02,i%2?'#5a3c28':'#62422c',0);
+ for(let x=-7.78,i=0;x<8;x+=.445,i++){if(Math.abs(x-5.5)<.95)continue;B.box(T(x,1.55,-5.99),.42,3.1,.02,i%2?'#5a3c28':'#62422c',0);}
  B.box(T(-.9,2.78,-5.95),3.3,.55,.06,'#2f4f8f',.02);text3D(B,'POST OFFICE',T(-.9,2.78,-5.91),.07,[1,1,1]);
  B.cyl(mm(T(3.6,2.78,-5.95),M4.RX(Math.PI/2)),.3,.3,.06,'#f2efe6',16,.025);B.box(mm(T(3.6,2.78,-5.91),M4.RZ(.6),T(0,.09,0)),.03,.18,.01,'#151515',0);B.box(mm(T(3.6,2.78,-5.91),M4.RZ(-1.9),T(0,.12,0)),.022,.24,.01,'#151515',0);
  for(const sx of[-4.2,-2.3,-.4,1.5]){B.box(T(sx,1.1,-5.95),1.7,2.2,.03,'#55585d',0);
   for(const sy of[.1,.7,1.3,1.9]){B.box(T(sx,sy,-5.72),1.7,.04,.46,'#9a9ea5',.018);
    if(sy<1.9){let x=sx-.75;while(x<sx+.6){const w=.2+R1()*.28,hh=.14+R1()*.3;B.box(T(x+w/2,sy+.02+hh/2,-5.72),w,hh,.3,['#b98a57','#c99a64','#e9e4da','#a77a48'][R1()*4|0],.014);x+=w+.05;}}}
   for(const s of[-1,1])B.box(T(sx+s*.84,1.1,-5.72),.04,2.2,.46,'#7d8187',.015);}
- steelDoor(B,T(5.5,0,-5.97),false);
+
  L.box(T(-7.98,2.1,-1.8),.04,1.3,2.7,'#3a3f46',.02);L.box(T(-7.955,2.1,-1.8),.02,1.15,2.55,[.7,.82,.9],0,0);
  L.box(T(-7.96,1.8,1.8),.05,.95,1.6,'#b08a5a',.025);for(let i=0;i<6;i++)L.box(T(-7.93,1.6+(i%2)*.4,1.25+(i>>1)*.5),.01,.28,.3,i===2?'#f2d27a':'#f4f1e8',.008);
  L.box(T(-7.96,1.6,4.4),.03,.9,.7,'#f2f0ea',.02);text3D(L,'POSTED RULES',mm(T(-7.94,1.95,4.4),RYp),.014,[.18,.31,.56]);text3D(L,'39 CFR 232.1',mm(T(-7.94,1.75,4.4),RYp),.014,[.2,.2,.2]);
@@ -1423,7 +1425,7 @@ cityhall:{build(X){
  text3D(B,'CITY OF BELLMONT',T(0,3.32,-5.95),.045,[.25,.22,.2]);
  flag(X,-2.8,-5.3);flag(X,2.0,-5.3);
  counter(X,0,-3.2,4.6,{body:'#5a3a26',top:'#d9d4c7',guard:false});register(g,.8,-3.35);
- doubleDoor(L,mm(T(-8.97,0,-1),RYp),'#6e4428');L.box(T(-8.97,2.8,-1),.03,.3,2.6,'#2a2420',.01);text3D(L,'COUNCIL CHAMBERS',mm(T(-8.95,2.8,-1),RYp),.035,[.95,.85,.55]);
+ doubleDoor(L,mm(T(-8.97,0,-1),RYp),'#6e4428');L.box(T(-8.97,2.8,-1),.03,.3,2.6,'#2a2420',.01);text3D(L,'PERMITS OFFICE',mm(T(-8.95,2.8,-1),RYp),.035,[.95,.85,.55]);
  L.box(T(-8.96,1.7,3),.05,1.0,1.8,'#b08a5a',.025);text3D(L,'PUBLIC NOTICE',mm(T(-8.95,2.38,3),RYp),.028,[.25,.22,.2]);for(let i=0;i<6;i++)L.box(T(-8.93,1.5+(i%2)*.4,2.4+(i>>1)*.55),.01,.3,.34,i===1?'#f2d27a':'#f4f1e8',.008);
  steelDoor(Rw,mm(T(8.97,0,-2),RYm),true);Rw.box(T(8.98,2.62,-2),.03,.25,1.3,'#b3261e',.01);text3D(Rw,'STAFF ONLY',mm(T(8.96,2.62,-2),RYm),.035,[1,1,1]);
  Rw.box(T(8.97,1.25,2.5),.06,2.5,1.8,'#5a5d62',.02);for(const s of[-1,1])Rw.box(T(8.93,1.2,2.5+s*.42),.03,2.3,.8,'#b9bcc1',.01);Rw.box(T(8.93,1.2,1.4),.03,.2,.1,'#d4b04a',.008);
@@ -1443,7 +1445,7 @@ library:{build(X){
  const B=X.W.back,L=X.W.left,g=X.g;
  text3D(B,'PUBLIC LIBRARY',T(-3,3.0,-6.98),.07,[.35,.25,.18]);
  L.box(T(-8.97,2.3,1.5),.03,.4,2.2,'#3f7a45',.01);text3D(L,'QUIET PLEASE',mm(T(-8.95,2.3,1.5),RYp),.04,[1,1,1]);
- steelDoor(B,T(1.5,0,-6.97),false);
+
  for(const x of[-7,-5,-3])bookshelf(X,x,-3.2,5,Math.PI/2);
  table(X,-4,3,1.8,.9,'#c9a777');table(X,-1,3,1.8,.9,'#c9a777');
  for(const x of[-4,-1]){chairs(X,x,3.75,2,Math.PI,'#7a5236');chairs(X,x,2.25,2,0,'#7a5236');}
@@ -1468,7 +1470,7 @@ dmv:{build(X){
  counter(X,-1,-4.2,12,{body:'#5a6b80',top:'#d9d4c7'});
  [-5.8,-3.4,-1,1.4,3.8].forEach((x,i)=>{B.box(T(x,2.4,-6.47),.5,.42,.03,'#1f2a44',.012);text3D(B,String(i+1),T(x,2.4,-6.45),.06,[1,.85,.3]);register(g,x,-4.35);});
  B.box(T(6.2,2.6,-6.45),1.9,.72,.08,'#111',.02);text3D(B,'NOW SERVING',T(6.2,2.78,-6.4),.028,[.9,.9,.9]);text3D(B,'B-112',T(6.2,2.48,-6.4),.05,[1,.25,.2]);
- steelDoor(B,T(7.9,0,-6.47),false);
+
  for(let j=0;j<4;j++)chairs(X,-1,-1.2+j*1.3,8,Math.PI,'#2f5597');
  kiosk(X,3.5,4.6,0,[.85,.5,.3]);
  L.box(T(-8.97,1.4,-3),.02,1.8,1.6,'#3d6fb0',0);for(const a of[0,2.1,4.2])g.seg([-7.3,1.2,-3],[-7.3+Math.sin(a)*.3,0,-3+Math.cos(a)*.3],.015,'#222',0);g.box(T(-7.3,1.3,-3),.25,.18,.15,'#1c1c1f',.012);g.cyl(mm(T(-7.45,1.3,-3),M4.RZ(Math.PI/2)),.05,.05,.1,'#111',8,0);X.circles.push([-7.3,-3,.35]);
@@ -1511,8 +1513,7 @@ police:{build(X){
 federal:{build(X){
  X.outdoor=true;X.bounds=[-12.6,12.6,-3.75,3.15];X.spawn={x:-10.5,z:1.8,yaw:Math.PI/2};X.camYaw=.35;X.exit={x:12.4,z:1.6,r:1.6};
  const f=X.floor,g=X.g;
- ground(f,-40,40,-20,24,'#3b4a36',-.01);ground(f,-40,40,3.6,12,'#3a3d42',-.002);
- for(let x=-30;x<30;x+=3)f.box(T(x,.004,7.8),1.6,.008,.12,'#d4b04a',0);f.box(T(0,.004,4.0),60,.008,.1,'#e8e8e8',0);
+ ground(f,-70,70,-20,24,'#3b4a36',-.01);ground(f,-70,70,3.6,12,'#3a3d42',-.002);
  g.box(T(0,.07,3.55),60,.14,.25,'#b9b5ad',0);
  tiles(f,-30,30,0,3.45,1.2,1.2,()=>vary('#c9c4ba',.04));tiles(f,-13,13,-6,0,1,1,()=>vary('#9a958c',.05));f.box(T(0,.003,-.02),26,.006,.12,'#6f6c66',0);
  g.box(T(0,.15,-4.8),17,.3,1.8,'#bdb7ab',.025);g.box(T(0,.45,-5.5),17,.3,1.2,'#bdb7ab',.025);X.solids.push([-8.5,8.5,-6.5,-3.9]);
@@ -1566,7 +1567,7 @@ plaza:{build(X){
 ]},
 };
 function finalizeX(X){return{floor:X.floor.build(),props:X.g.build(),ceil:X.outdoor?null:X.ceil.build(),
- walls:X.walls.map(w=>({nx:w.nx,nz:w.nz,cx:w.cx,cz:w.cz,m:w.g.build()})),solids:X.solids,circles:X.circles,lights:X.lights,
+ walls:X.walls.map(w=>({nx:w.nx,nz:w.nz,cx:w.cx,cz:w.cz,shared:w.shared,m:w.g.build()})),solids:X.solids,circles:X.circles,lights:X.lights,
  bounds:X.bounds,outdoor:X.outdoor,camYaw:X.camYaw,spawn:X.spawn,exit:X.exit,exitRect:X.exitRect,roof:X.roof?X.roof.build():null,room:X.room||null};}
 
 /* =====================================================================
@@ -1593,12 +1594,12 @@ for(const l of LOCS)LOCMAP[l.id]=l;
 
 // shared bits for the outdoor maps: front sidewalk, street, your car and the exit pad
 function streetFront(X,x0,x1,zs,ex){const f=X.floor,g=X.g;
- tiles(f,x0-2,x1+2,zs,zs+2.6,1.2,1.2,()=>vary('#c9c4ba',.04));g.box(T(0,.07,zs+2.65),200,.14,.22,'#b9b5ad',0);
- ground(f,-60,60,zs+2.7,zs+30,'#3a3d42',-.002);for(let x=-40;x<40;x+=3)f.box(T(x,.004,zs+6.4),1.6,.008,.12,'#d4b04a',0);
+ tiles(f,x0-16,x1+16,zs,zs+2.6,1.2,1.2,()=>vary('#c9c4ba',.04));g.box(T(0,.07,zs+2.65),200,.14,.22,'#b9b5ad',0);
+ ground(f,-70,70,zs+2.7,zs+15.15,'#3a3d42',-.002);
  X.spawn={x:ex,z:zs+1.3,yaw:Math.PI};X.exit={x:ex,z:zs+1.5,r:1.45};
  f.cyl(T(ex,.012,zs+1.5),1.3,1.3,.01,'#e2b03b',24,0);f.cyl(T(ex,.016,zs+1.5),1.12,1.12,.01,'#a9a59c',24,0);
- car(X,ex-3.4,zs+4.2,Math.PI/2,'#c9a04a');car(X,ex+6,zs+4.2,-Math.PI/2,'#7a8a9a');car(X,ex+14,zs+4.2,Math.PI/2,'#3a3d42');
- for(let x=x0;x<=x1;x+=8)lamp(X,x,zs+2.4);}
+ car(X,ex-3.4,zs+3.9,Math.PI/2,'#c9a04a');car(X,ex+6,zs+3.9,-Math.PI/2,'#7a8a9a');car(X,ex+14,zs+3.9,Math.PI/2,'#3a3d42');
+ for(let x=x0;x<=x1;x+=8)lamp(X,x,zs+2.4);bigStreet(X,zs+2.65,x0-12,x1+12,{cw:ex+10});}
 
 /* ---------------- BELLMONT CITY PARK ---------------- */
 SCENES.park={build(X){
@@ -1639,7 +1640,7 @@ SCENES.park={build(X){
 SCENES.court={build(X){
  room(X,20,14,{sign:'COUNTY COURTHOUSE',signC:'#5a3a26',floorFn:FLOORS.marble,wall:'#e2dccd',back:'#d9d2c2',wains:'#6e4428',facade:'#cfc6b2',lights:[[-5,-3.5],[0,-3.5],[5,-3.5],[-5,1.5],[0,1.5],[5,1.5]]});
  const B=X.W.back,g=X.g;
- doubleDoor(B,T(-4,0,-6.97));B.box(T(-4,2.85,-6.95),2.8,.5,.06,'#3a2a1e',.02);text3D(B,'COURTROOM 2',T(-4,2.82,-6.91),.05,[.95,.85,.55]);
+ B.box(T(-4,2.85,-6.95),2.8,.5,.06,'#3a2a1e',.02);text3D(B,'COURTROOM 2',T(-4,2.82,-6.91),.05,[.95,.85,.55]);
  B.box(T(1.6,1.75,-6.96),1.5,1.1,.04,'#f2f0ea',.02);text3D(B,'NO RECORDING',T(1.6,2.05,-6.93),.024,[.7,.1,.1]);text3D(B,'BY ORDER OF',T(1.6,1.8,-6.93),.02,[.2,.2,.2]);text3D(B,'THE COURT',T(1.6,1.58,-6.93),.02,[.2,.2,.2]);
  B.box(T(5.5,2.85,-6.95),3,.45,.06,'#2f4f8f',.02);text3D(B,'CLERK OF COURT',T(5.5,2.82,-6.91),.04,[1,1,1]);
  counter(X,5.5,-5,5.4);register(g,4.6,-5.15);g.box(T(6.6,1.09,-5),.5,.04,.4,'#f6f4ee',.01);
@@ -2619,10 +2620,12 @@ const PR=.32; // player radius
 
 function loadWorld(id){
  for(const m of TRACKED)freeMesh(m);TRACKED=[];Geo.track=TRACKED;
- const X=newX();SCENES[id].build(X);WORLD=finalizeX(X);WORLD.id=id;WORLD.los=losGrid(X);
+ const X=newX();EXPID=id;SCENES[id].build(X);expandWorld(X,id);WORLD=finalizeX(X);WORLD.id=id;WORLD.los=losGrid(X);
+ Object.assign(WORLD,{rooms:X.rooms,zones:X.zones,things:X.things,seats:X.seats,counters:X.counters,street:X.street||null,street2:X.street2||null,bub:[]});WORLD.traffic=makeTraffic(X.street);
  WORLD.npcs=SCENES[id].npcs.map((pl,i)=>{const e=pl.enc?ENC[pl.enc]:null;
   return Object.assign({},pl,{e,lk:Object.assign({},e?e.look:pl.look),name:e?e.name:pl.name,arch:e?e.arch:'bystander',m:buildPerson(Object.assign({},e?e.look:pl.look,pl.sit?{sit:1}:{})),
    mood:'neutral',look:0,seed:i+1,ph:0,amp:0,inside:!!WORLD.room&&inRoom(pl),state:(pl.off||(e&&e.requires))?'off':'idle',done:false,barkT:0,bark:'',bi:0,revealed:false,wp:0});});
+ spawnCrowd();loadThings();
  Geo.track=null;
 }
 function toast(title,body,col){S.toasts.push({title,body,col:col||'#fff',t:0});if(S.toasts.length>3)S.toasts.shift();}
@@ -2632,7 +2635,7 @@ function startLevel(id){
   tally:{correct:0,wrong:0,over:0,calm:0,hostile:0,comply:0,privacy:0},codexNew:[],dlg:null,ended:null,exitArmed:false,
   chat:[],chatT:1.5,chatI:(Math.random()*20)|0,fl:[],breath:false,sgt:false,autoT:0,batt:100,battWarn:false,tips:0,fight:null};
  S.scene='level';S.paused=false;S.camYaw=WORLD.camYaw!==undefined?WORLD.camYaw:sp.yaw+Math.PI;S.tx=P.x;S.tz=P.z;S.ce=null;S.cc=null;S.toasts=[];
- SAVE.visited[id]=true;SAVE.mid=null;store();
+ SAVE.visited[id]=true;SAVE.mid=null;store();spawnEvents();
 }
 const curCred=()=>clamp(SAVE.cred+(LV?LV.credD:0),0,100);
 function addStat(k,v){if(!v)return;
@@ -2643,8 +2646,8 @@ function unlockCodex(id){if(!CODEX[id]||SAVE.codex[id])return;SAVE.codex[id]=tru
 function react(kind){tipMaybe(kind);if(CL[kind])say(CL[kind],2,.15);}
 function snap(){const c=document.createElement('canvas');c.width=384;c.height=216;const x=c.getContext('2d');x.drawImage(cv,0,0,384,216);x.setTransform(.4,0,0,.4,0,0);camFX(x,camT(),LV?LV.t:0,true);x.setTransform(1,0,0,1,0,0);return c;}
 const visibleNPC=n=>n.state!=='off';
-const inRoom=p=>{const r=WORLD&&WORLD.room;return!r||(p.x>r[0]&&p.x<r[1]&&p.z>r[2]&&p.z<r[3]);};
-function nearestNPC(r=2.4){let b=null,bs=1e9;const pin=!!WORLD.room&&inRoom(P);for(const n of WORLD.npcs){if(!visibleNPC(n))continue;if(WORLD.room&&inRoom(n)!==pin)continue;const d=Math.hypot(n.x-P.x,n.z-P.z);if(d>r)continue;const s=d-(n.e&&!n.done?1.2:0);if(s<bs){bs=s;b=n;}}return b;}
+const inRoom=p=>{const r=WORLD&&WORLD.room;return!r||roomOf(p)>0;};
+function nearestNPC(r=2.4){let b=null,bs=1e9;const pin=WORLD.room?roomOf(P):1;for(const n of WORLD.npcs){if(!visibleNPC(n))continue;if(WORLD.room&&roomOf(n)!==pin)continue;const d=Math.hypot(n.x-P.x,n.z-P.z);if(d>r)continue;const s=d-(n.e&&!n.done?1.2:0);if(s<bs){bs=s;b=n;}}return b;}
 function inExit(){if(WORLD.exitRect){const r=WORLD.exitRect;return P.x>r[0]&&P.x<r[1]&&P.z>r[2]&&P.z<r[3];}const e=WORLD.exit;return Math.hypot(P.x-e.x,P.z-e.z)<e.r;}
 
 /* ---------- dialogue ---------- */
@@ -2655,8 +2658,8 @@ function gotoNode(id){const d=LV.dlg,node=d.e.nodes[id];d.node=node;d.id=id;d.t=
  if(node.flag)LV.flags[node.flag]=true;
  if(LV.risk>=100&&!node.end)d.force='arrest';}
 function optList(node){if(!node.opts)return[];const low=LV.comp<25;
- let L=node.opts.map(o=>({o,locked:low&&!!TONES[o.tone].calm}));if(L.every(x=>x.locked))L.forEach(x=>x.locked=false);return L;}
-function choose(i){const d=LV.dlg;if(!d||d.force||!d.node.opts)return;const it=optList(d.node)[i];if(!it||it.locked)return;const o=it.o,fx=o.fx||{};
+ let L=node.opts.map(o=>({o,locked:low&&!!TONES[o.tone].calm}));const ro=rulesOpt(node,LV.dlg);if(ro)L.push({o:ro,locked:false});if(L.every(x=>x.locked))L.forEach(x=>x.locked=false);return L;}
+function choose(i){const d=LV.dlg;if(!d||d.force||!d.node.opts)return;const it=optList(d.node)[i];if(!it||it.locked)return;const o=it.o,fx=o.fx||{};if(o.rulesOpt)d.usedRules=true;
  for(const k of['comp','risk','cred','drama'])addStat(k,fx[k]);
  if(o.acc)LV.tally[o.acc]++;if(TONES[o.tone].calm)LV.tally.calm++;if(o.tone==='sarcastic'||o.tone==='escalate')LV.tally.hostile++;
  if(o.tone==='comply'||o.tone==='leave')LV.tally.comply++;if(o.codex==='privacy'&&TONES[o.tone].calm)LV.tally.privacy++;
@@ -2670,8 +2673,9 @@ function finishEnc(d,end){const n=d.n;n.done=true;n.state='done';LV.dlg=null;
  let drama=0,cred=0;const acc={correct:0,wrong:0,over:0};for(const o of d.picks){drama+=(o.fx&&o.fx.drama)||0;cred+=(o.fx&&o.fx.cred)||0;if(o.acc)acc[o.acc]++;}
  LV.clips.push({title:d.e.clip||n.name,npc:n.name,drama,cred,acc,picks:d.picks,thumb:d.thumb||snap(),rec:d.rec0,end});
  if(n.e.loc==='police'&&n.e===ENC.pd_sgt)LV.sgt=true;
+ if(n.e.charge&&(LV.risk>=100||end==='arrest'))LV.chargeX=n.e.charge;
  if(LV.risk>=100||end==='arrest')return failLevel('arrest');
- if(end==='leave')return finishLevel('leave');
+ if(end==='leave')return LV.dt&&LV.id!=='downtown'?dtLeave():finishLevel('leave');
  if(end==='detained'){const clean=LV.tally.wrong===0&&LV.tally.over===0&&LV.tally.hostile===0;return clean?finishLevel('lawsuit'):failLevel('detained');}
  if(end==='attack'&&startFight(n))return;
  midSave();
@@ -2690,7 +2694,7 @@ function failLevel(kind,why){
  LV.ended=kind;LV.fight=null;const mistakes=LV.picks.filter(p=>p.o.acc==='wrong'||p.o.acc==='over'||p.o.tone==='escalate');
  const hard=kind!=='detained',lostSubs=Math.floor(SAVE.subs*(hard?.08:.04));SAVE.subs-=lostSubs;SAVE.cred=clamp(SAVE.cred+Math.min(0,LV.credD)-(hard?6:3),0,100);
  for(const id of LV.codexNew)SAVE.codex[id]=true;SAVE.best[LV.id]=SAVE.best[LV.id]||'F';SAVE.mid=null;store();
- S.fail={kind,charge:kind==='assault'?(LV.assaultBy==='shove'?'Assault (punching)':'Assault (pepper spray)'):LV.loc.charge,by:LV.assaultBy,why,mistakes,lostSubs,loc:LV.loc,thumb:snap(),cloud:has('cloud')&&LV.clips.some(c=>c.rec)};S.scene='fail';
+ S.fail={kind,charge:kind==='assault'?(LV.assaultBy==='shove'?'Assault (punching)':'Assault (pepper spray)'):(LV.chargeX||LV.loc.charge),by:LV.assaultBy,why,mistakes,lostSubs,loc:LV.loc,thumb:snap(),cloud:has('cloud')&&LV.clips.some(c=>c.rec)};S.scene='fail';
 }
 /* ---------- mid-level saves + save codes ---------- */
 const OREF=new Map(),OBY={};
@@ -2703,19 +2707,19 @@ const npcKey=n=>n.enc||('x:'+n.name);
 function levelSnap(){const L=LV,d=L.dlg;return{id:L.id,t:L.t,rec:L.rec,recT:L.recT,comp:L.comp,risk:L.risk,credD:L.credD,drama:L.drama,views:L.views,flags:L.flags,tally:L.tally,codexNew:L.codexNew,
  exitArmed:L.exitArmed,sgt:L.sgt,inT:L.inT||0,batt:L.batt,battWarn:L.battWarn,tips:L.tips,forumSeen:!!L.forumSeen,chatI:L.chatI,ended:L.ended||null,picks:L.picks.map(p=>[oRef(p.o),p.npc]),
  clips:L.clips.map(c=>({title:c.title,npc:c.npc,drama:c.drama,cred:c.cred,acc:c.acc,picks:c.picks.map(oRef),thumb:imgU(c.thumb),rec:c.rec,end:c.end})),
- broll:L.broll?imgU(L.broll):null,P:[P.x,P.z,P.yaw],cam:S.cam,camYaw:S.camYaw,
- npcs:WORLD.npcs.map(n=>[npcKey(n),n.x,n.z,n.yaw,n.state,n.done,n.mood,n.revealed,n.wp,n.bi]),
- dlg:d?{n:WORLD.npcs.indexOf(d.n),k:npcKey(d.n),id:d.id,picks:d.picks.map(oRef),rec0:d.rec0,thumb:imgU(d.thumb),force:d.force}:null};}
-function midSave(silent){if(!LV||LV.ended||LV.fight||S.scene!=='level')return;SAVE.mid=levelSnap();store();if(!silent)note('✓ Saved');}
+ broll:L.broll?imgU(L.broll):null,things:(WORLD.things||[]).filter(t=>t.done).map(t=>t.label),broll2:L.broll2||0,dt:L.dt||null,P:[P.x,P.z,P.yaw],cam:S.cam,camYaw:S.camYaw,
+ npcs:WORLD.npcs.filter(n=>!n.crowd&&!n.ev).map(n=>[npcKey(n),n.x,n.z,n.yaw,n.state,n.done,n.mood,n.revealed,n.wp,n.bi]),
+ dlg:d&&!d.n.ev&&!d.n.crowd?{n:WORLD.npcs.indexOf(d.n),k:npcKey(d.n),id:d.id,picks:d.picks.map(oRef),rec0:d.rec0,thumb:imgU(d.thumb),force:d.force}:null};}
+function midSave(silent){if(!LV||LV.ended||LV.fight||S.scene!=='level'||(LV.dlg&&LV.dlg.n.crowd))return;SAVE.mid=levelSnap();store();if(!silent)note('✓ Saved');}
 function resumeLevel(){const m=SAVE.mid;if(!m||!LOCMAP[m.id]){SAVE.mid=null;store();S.scene='map';return;}
  try{startLevel(m.id);const L=LV;
   for(const k of['t','rec','recT','comp','risk','credD','drama','views','exitArmed','sgt','forumSeen','chatI','batt','battWarn','tips','inT'])if(m[k]!==undefined)L[k]=m[k];
-  L.flags=m.flags||{};Object.assign(L.tally,m.tally||{});L.codexNew=m.codexNew||[];
+  L.flags=m.flags||{};Object.assign(L.tally,m.tally||{});for(const t of WORLD.things||[])if((m.things||[]).includes(t.label))t.done=true;L.broll2=m.broll2||0;if(m.dt)L.dt=m.dt;L.codexNew=m.codexNew||[];
   L.picks=(m.picks||[]).map(p=>({o:oGet(p[0]),npc:p[1]})).filter(p=>p.o);
   L.clips=(m.clips||[]).map(c=>Object.assign({},c,{picks:(c.picks||[]).map(oGet).filter(Boolean),thumb:imgC(c.thumb)}));
   if(m.broll)L.broll=imgC(m.broll);
   [P.x,P.z,P.yaw]=m.P;S.cam=m.cam==='chest'?'chest':'chase';S.fp=S.cam==='chest'?1:0;S.camYaw=m.camYaw;S.tx=P.x;S.tz=P.z;
-  const used=new Set();for(const s of(m.npcs||[])){if(typeof s[0]!=='string')continue;const n=WORLD.npcs.find(q=>!used.has(q)&&npcKey(q)===s[0]);if(!n)continue;used.add(n);[,n.x,n.z,n.yaw,n.state,n.done,n.mood,n.revealed,n.wp,n.bi]=s;}
+  const used=new Set();for(const s of(m.npcs||[])){if(typeof s[0]!=='string')continue;const n=WORLD.npcs.find(q=>!q.crowd&&!q.ev&&!used.has(q)&&npcKey(q)===s[0]);if(!n)continue;used.add(n);[,n.x,n.z,n.yaw,n.state,n.done,n.mood,n.revealed,n.wp,n.bi]=s;}
   const dn=m.dlg&&m.dlg.k?WORLD.npcs.find(q=>npcKey(q)===m.dlg.k):null;
   if(dn&&dn.e&&dn.e.nodes[m.dlg.id]){L.dlg={n:dn,e:dn.e,node:dn.e.nodes[m.dlg.id],id:m.dlg.id,verdict:null,picks:(m.dlg.picks||[]).map(oGet).filter(Boolean),rec0:m.dlg.rec0,
    thumb:m.dlg.thumb?imgC(m.dlg.thumb):null,t:99,force:m.dlg.force||null};dn.state='talk';}
@@ -2748,7 +2752,7 @@ function moveCollide(o,r,isPlayer){
   if(o.x>x0&&o.x<x1&&o.z>z0&&o.z<z1){const dl=o.x-x0,dr=x1-o.x,dn=o.z-z0,df=z1-o.z,m=Math.min(dl,dr,dn,df);if(m===dl)o.x=x0;else if(m===dr)o.x=x1;else if(m===dn)o.z=z0;else o.z=z1;}}
  const push=(cx,cz,cr)=>{const dx=o.x-cx,dz=o.z-cz,d=Math.hypot(dx,dz),m=cr+r;if(d<m&&d>1e-4){o.x=cx+dx/d*m;o.z=cz+dz/d*m;}};
  for(const c of WORLD.circles)push(c[0],c[1],c[2]);
- if(isPlayer)for(const n of WORLD.npcs)if(visibleNPC(n)&&!n.behind)push(n.x,n.z,.3);
+ if(isPlayer){for(const n of WORLD.npcs)if(visibleNPC(n)&&!n.behind)push(n.x,n.z,.3);carPush(o,r);}
 }
 function pushOut(o,r){
  for(const s of WORLD.solids){const x0=s[0]-r,x1=s[1]+r,z0=s[2]-r,z1=s[3]+r;
@@ -2757,7 +2761,7 @@ function pushOut(o,r){
 const K={};
 function updateLevel(dt,t){
  if(S.codexOpen||LV.ended)return;
- LV.t+=dt;if(inRoom(P))LV.inT=(LV.inT||0)+dt;if(LV.rec){LV.recT+=dt;if(!LV.broll&&LV.recT>8)LV.broll=snap();}updateBattery(dt);
+ LV.t+=dt;trafficTick(dt);if(inRoom(P))LV.inT=(LV.inT||0)+dt;if(LV.rec){LV.recT+=dt;if(!LV.broll&&LV.recT>8)LV.broll=snap();}updateBattery(dt);
  if(LV.fight){updateFight(dt,t);chatTick(dt);for(const q of LV.fl)q.t+=dt;LV.fl=LV.fl.filter(q=>q.t<2);if(LV.verdict)LV.verdict.t+=dt;if(!LV.ended&&LV.risk>=100)failLevel('arrest');return;}
  const d=LV.dlg;LV.breath=!!K.b&&!d;
  LV.comp=clamp(LV.comp+dt*(LV.breath?9:.35),0,100);
@@ -2776,6 +2780,7 @@ function updateLevel(dt,t){
  if(LV.verdict)LV.verdict.t+=dt;
  if(!LV.exitArmed&&!inExit())LV.exitArmed=true;
  for(const n of WORLD.npcs)updateNPC(n,dt,t);
+ crowdTick(dt,t);thingTick(dt);zoneTick(dt);evTick(dt,t);
  for(const n of WORLD.npcs)n.barkT=Math.max(0,n.barkT-dt);
  LV.chatT-=dt;if(LV.chatT<=0){LV.chatT=2+Math.random()*2.6;chatIdle();}chatTick(dt);
  if(LV.chat.length>40)LV.chat.splice(0,LV.chat.length-40);
@@ -2798,7 +2803,7 @@ function updateNPC(n,dt,t){
   else if(n.wp>=via.length&&td<1.35){n.amp=0;n.yaw=Math.atan2(dx,dz);startDlg(n);}
   else{const sp=1.7;n.x+=tx/td*sp*dt;n.z+=tz/td*sp*dt;n.yaw=turn(n.yaw,Math.atan2(tx,tz),dt*8);n.ph+=dt*sp*3.1;n.amp=lerp(n.amp,.5,Math.min(1,dt*8));
    if(n.wp>=via.length)pushOut(n,.3);sepNPC(n);}
- }else n.amp=lerp(n.amp,0,Math.min(1,dt*6));
+ }else if(!n.crowd&&!n.ev)n.amp=lerp(n.amp,0,Math.min(1,dt*6));
  if(n.state==='talk'||(n.state==='done'&&n.e&&dist<3)){if(!n.sit&&!n.behind)n.yaw=turn(n.yaw,Math.atan2(dx,dz),dt*4);}
  let tl=0;if(dist<6.5&&n.state!=='approach'){tl=clamp(wrap(Math.atan2(dx,dz)-n.yaw),-1.1,1.1);}
  n.look=lerp(n.look,tl,Math.min(1,dt*4));
@@ -2806,7 +2811,7 @@ function updateNPC(n,dt,t){
 function interact(){
  if(!LV||LV.ended||LV.fight)return;
  if(LV.dlg){advanceDlg();return;}
- if(inExit()&&LV.exitArmed){finishLevel('exit');return;}
+ if(inExit()&&LV.exitArmed){if(LV.dt&&LV.id!=='downtown')dtLeave();else finishLevel('exit');return;}
  const n=nearestNPC();if(!n)return;
  if(n.e&&!n.done&&n.state!=='approach'){startDlg(n);return;}
  const lines=n.barks||[n.done?'We\'re done here.':'...'];n.bark=lines[n.bi++%lines.length];n.barkT=3;
@@ -2829,7 +2834,7 @@ function rayTri(o,dx,dy,dz,T,i){const ax=T[i],ay=T[i+1],az=T[i+2],e1x=T[i+3]-ax,
  const inv=1/det,tx=o[0]-ax,ty=o[1]-ay,tz=o[2]-az,u=(tx*px+ty*py+tz*pz)*inv;if(u<0||u>1)return false;
  const qx=ty*e1z-tz*e1y,qy=tz*e1x-tx*e1z,qz=tx*e1y-ty*e1x,v=(dx*qx+dy*qy+dz*qz)*inv;if(v<0||u+v>1)return false;
  const t=(e2x*qx+e2y*qy+e2z*qz)*inv;return t>.03&&t<.93;}
-const wallDrawn=(w,eye)=>(eye[0]-w.cx)*w.nx+(eye[2]-w.cz)*w.nz>0||(S.scene==='level'&&(P.x-w.cx)*w.nx+(P.z-w.cz)*w.nz<-.2);
+const wallDrawn=(w,eye)=>w.shared&&S.scene==='level'?(((eye[0]-w.cx)*w.nx+(eye[2]-w.cz)*w.nz>0)===((P.x-w.cx)*w.nx+(P.z-w.cz)*w.nz>0)):(eye[0]-w.cx)*w.nx+(eye[2]-w.cz)*w.nz>0||(S.scene==='level'&&(P.x-w.cx)*w.nx+(P.z-w.cz)*w.nz<-.2);
 function losBlocked(a,b){const G=WORLD.los;if(!G)return false;const st=++G.st,dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.4));
  for(let s=0;s<=n;s++){const px=a[0]+dx*s/n,pz=a[2]+dz*s/n;
   for(const ox of[-.3,.3])for(const oz of[-.3,.3]){const arr=G.cells.get(Math.floor(px+ox)*4096+Math.floor(pz+oz));if(!arr)continue;
@@ -2840,7 +2845,7 @@ const DCAMS=[[1,4.2,1.6,2.7,.15,0],[-1,4.2,1.6,2.7,.15,0],[1,3.1,1.0,2.5,.15,.35
  [1,2.2,.5,2.3,.1,.9],[-1,2.2,.5,2.3,.1,.9],[2,0,2.3,2.3,-.6,2.2],[2,0,1.6,2.1,-.6,2.6]];
 function dlgEye(d,c){const n=d.n,bx=P.x-n.x,bz=P.z-n.z,bl=Math.hypot(bx,bz)||1,b=[bx/bl,bz/bl],mid=[(P.x+n.x)/2,(P.z+n.z)/2],[s,lat,back,y,cb]=c;let e;
  if(s===0)e=[P.x+b[0]*back,P.z+b[1]*back];else if(s===2)e=[n.x-b[0]*back,n.z-b[1]*back];else{const rt=[b[1]*s,-b[0]*s];e=[mid[0]+rt[0]*lat+b[0]*back,mid[1]+rt[1]*lat+b[1]*back];}
- const R=WORLD.room,raw=e;if(R&&inRoom({x:mid[0],z:mid[1]}))e=[clamp(e[0],R[0]+.4,R[1]-.4),clamp(e[1],R[2]+.4,R[3]-.4)];
+ const R=WORLD.room?roomRect({x:mid[0],z:mid[1]}):null,raw=e;if(R)e=[clamp(e[0],R[0]+.4,R[1]-.4),clamp(e[1],R[2]+.4,R[3]-.4)];
  return{eye:[e[0],y,e[1]],cen:[mid[0]-b[0]*cb,1.25,mid[1]-b[1]*cb],moved:Math.hypot(e[0]-raw[0],e[1]-raw[1]),mid};}
 function dlgScore(d,c){const n=d.n,R=WORLD.room,mid={x:(P.x+n.x)/2,z:(P.z+n.z)/2},mIn=!!R&&inRoom(mid),{eye,moved}=dlgEye(d,c),e=[eye[0],eye[2]],B=WORLD.bounds;let pen=c[5];
  if(moved>.01)pen+=1+moved*.4;if(Math.hypot(e[0]-mid.x,e[1]-mid.z)<1.3)pen+=2;
@@ -2877,16 +2882,16 @@ function renderWorld(t,cam,opts={}){
  const sky=out||(S.scene==='level'&&WORLD.room&&!inRoom(P));gl.viewport(0,0,cv.width,cv.height);if(sky)gl.clearColor(.58,.7,.82,1);else gl.clearColor(.04,.04,.05,1);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
  gl.uniformMatrix4fv(U.VP,false,VP);
- for(let i=0;i<6;i++){const l=WORLD.lights[i];LPAD.set(l?[l[0],3.3,l[1]]:[0,-80,0],i*3);}gl.uniform3fv(U.lp,LPAD);
+ const LS=nearLights();for(let i=0;i<6;i++){const l=LS[i];LPAD.set(l?[l[0],3.3,l[1]]:[0,-80,0],i*3);}gl.uniform3fv(U.lp,LPAD);
  gl.uniform1f(U.pool,out?0:.75);gl.uniform1f(U.toon,1);gl.uniform1f(U.sat,lerp(1.04,.8,e));
  const tA=sky?[1.1,1.08,1.02]:[1.04,1,.94],tB=[.94,.99,1.05];gl.uniform3fv(U.tint,mixv(tA,tB,e));
- const sh=new Float32Array(40),casters=[P,...WORLD.npcs.filter(visibleNPC)].slice(0,10);casters.forEach((p,i)=>sh.set([p.x,p.z,.42*(p.scale||1),1],i*4));for(let i=casters.length;i<10;i++)sh.set([0,0,1,0],i*4);gl.uniform4fv(U.sh,sh);
+ const sh=new Float32Array(40),casters=[P,...WORLD.npcs.filter(visibleNPC).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z))].slice(0,10);casters.forEach((p,i)=>sh.set([p.x,p.z,.42*(p.scale||1),1],i*4));for(let i=casters.length;i<10;i++)sh.set([0,0,1,0],i*4);gl.uniform4fv(U.sh,sh);
  OUTLINES=true;draw(WORLD.floor,I4);
  for(const w of WORLD.walls)if(wallDrawn(w,cam.eye))draw(w.m,I4);
  if(WORLD.roof&&!(S.scene==='level'&&inRoom(P)))draw(WORLD.roof,I4);
- if(WORLD.ceil&&e>.5)draw(WORLD.ceil,I4);draw(WORLD.props,I4);
+ if(WORLD.ceil&&e>.5)draw(WORLD.ceil,I4);draw(WORLD.props,I4);drawTraffic();
  const FX=LV&&LV.fight&&S.scene==='level'?LV.fight:null;
- for(const n of WORLD.npcs)if(visibleNPC(n)){drawPerson(n,t,false);}
+ for(const n of WORLD.npcs)if(visibleNPC(n)&&(!n.crowd||crowdVisible(n,cam))){drawPerson(n,t,false);}
  if(!opts.noPlayer){if(e>.55){if(!(LV&&LV.fight)){const sw=Math.sin(P.ph)*.025*P.amp*bobK(),vm=P.m.vm||[-.33,-.86,.68];draw(P.m.rig,mm(T(cam.eye[0],cam.eye[1],cam.eye[2]),M4.RY(P.yaw),T(vm[0]+sw,vm[1]+Math.abs(sw)+Math.sin(t*1.3)*.006,vm[2]),M4.RY(-.22),M4.RX(.05)));}}else drawPerson(P,t,false);}
  if(FX&&!opts.noPlayer&&!S.noArms){gl.clear(gl.DEPTH_BUFFER_BIT);drawFPArms(cam,t);}
  return VP;
@@ -2944,7 +2949,7 @@ const typed=d=>lineOf(d).slice(0,Math.floor(d.t*60));
 function idLine(n){const e=n.e,a=ARCH[e.arch];return a.label+'  ·  temper: '+(n.revealed?(e.temper||a.temper):'?')+'  ·  knows the law: '+(n.revealed?(e.know||a.know):'?');}
 const ENDTXT={more:'Continue',attack:'Continue',ok:'Continue',leave:'Wrap up and edit the video',arrest:'Continue',detained:'Continue'};
 const endOf=d=>d.force||d.node.end||(d.node.next&&!d.node.opts?'more':null);
-function promptInfo(){if(LV.dlg||LV.breath)return null;if(inExit()&&LV.exitArmed)return'Stop recording and edit your video';const n=nearestNPC();if(!n)return null;return(n.e&&!n.done&&n.state!=='approach'?'Talk to ':'Chat with ')+n.name;}
+function promptInfo(){if(LV.dlg||LV.breath)return null;if(inExit()&&LV.exitArmed)return LV.dt&&LV.id!=='downtown'?'Walk back out to Main Street':'Stop recording and edit your video';const n=nearestNPC();if(!n)return null;return(n.e&&!n.done&&n.state!=='approach'?'Talk to ':'Chat with ')+n.name;}
 function warnList(touch){const w=[];if(LV.comp<25)w.push([touch?'RATTLED: calm options are locked. Hold BREATHE.':'RATTLED: calm options are locked. Hold B to breathe.','#ff6b5e']);if(LV.risk>=70)w.push(['LEGAL RISK HIGH: one more bad call could get you arrested.','#ff9a4a']);if(!LV.rec)w.push([touch?'NOT RECORDING. Tap REC to record.':'NOT RECORDING. Press R to record.','#cfd3d8']);return w;}
 const VCOL={correct:['✓ LEGALLY CORRECT','#53d86a'],wrong:['✗ LEGALLY WRONG','#ff5a4a'],over:['⚠ OVERREACHING','#ffb83d']};
 function verdictBox(y,chest,op){const v=LV.verdict;if(!v||v.t>6.5)return y;op=op||{};const o=v.o,a=clamp(Math.min(v.t*5,(6.5-v.t)*2),0,1),lab=o.acc?VCOL[o.acc]:[TONES[o.tone].label,TONES[o.tone].col];
@@ -2968,6 +2973,9 @@ function edgePulse(t){if(LV.comp>=25&&LV.risk<85)return;const a=.18+Math.sin(t*4
 function npcTags(t,chest,tn){const d=LV.dlg;
  for(const n of WORLD.npcs){if(!visibleNPC(n))continue;const sc=n.scale||1,p=proj([n.x,(n.sit?1.62:2.14)*sc,n.z]);if(!p||p[0]<-40||p[0]>1000||p[1]<-30||p[1]>560)continue;
   const dist=Math.hypot(n.x-P.x,n.z-P.z),talking=d&&d.n===n,ev=n.e&&!n.done;
+  if(n.crowd&&n.barkT<=0&&!talking&&!(tn&&n===tn)&&dist>3.2)continue;
+  if(!talking&&n.state!=='approach'&&dist>6&&WORLD.rooms&&WORLD.rooms.length&&roomOf(n)!==roomOf(P))continue;
+  if(n.ev&&!n.e&&n.barkT<=0&&!talking&&dist>3.2)continue;
   if(n.barkT>0){chest?monoBubble(p[0],p[1]-6,n.bark):bubbleB(p[0],p[1]-24,n.bark,'neutral');continue;}
   if(tn&&n===tn){talkChip(n,p,chest);continue;}
   if(chest){if(n.state==='approach'&&!d){H.fillStyle='#ff3b30';rr(p[0]-9,p[1]-26,18,20,3);H.fill();txt('!',p[0],p[1]-11,'bold 15px '+MONO,'#fff','center');}continue;}
@@ -3487,12 +3495,14 @@ function updateFight(dt,t){const F=LV.fight,n=F.n,real=dt;F.t+=real;F.pt+=real;i
  else if(F.phase==='calmed'){n.pose=null;n.nod=0;if(spraying){F.result='assault';F.why='calmed';}else if(F.pt>2.2)F.result='calmed';}
  else if(F.phase==='swing'){
   if(F.knock>0){}
-  else if(dist>1.3){const s=2.4*g;n.x+=dx/dist*s;n.z+=dz/dist*s;n.ph+=g*8;n.amp=lerp(n.amp,.6,Math.min(1,real*8));n.pose=[1.0,.6,0];}
+  else if(dist>1.3){const s=2.4*g;let mx=dx/dist,mz=dz/dist;const N=WORLD.nav;if(N&&!navLine(N,n,P,true)){F.rp=(F.rp||0)-real;if(F.rp<=0||!F.path){F.rp=.8;F.path=navPath(N,n.x,n.z,P.x,P.z,true);}const w=F.path&&F.path[0];if(w){const wx=w.x-n.x,wz=w.z-n.z,wd=Math.hypot(wx,wz);if(wd<.25)F.path.shift();else{mx=wx/wd;mz=wz/wd;}}}
+   if(dist<(F.bestD||1e9)-.05){F.bestD=dist;F.stk=0;}else{F.stk=(F.stk||0)+real;if(F.stk>4){F.phase='leave';F.pt=0;F.msg='Forget it. You\'re not worth it.';}}
+   n.x+=mx*s;n.z+=mz*s;n.ph+=g*8;n.amp=lerp(n.amp,.6,Math.min(1,real*8));n.pose=[1.0,.6,0];}
   else{n.amp=lerp(n.amp,0,Math.min(1,real*8));F.wind+=g;const w=clamp(F.wind/.85,0,1);n.pose=[.9+w*1.9,.9,0];
    if(F.wind>=.85){const blk=!!(K.b||K.block);n.pose=[1.3,.9,0];F.flash=.35;S.shake=.5;
     if(blk){F.blocks++;addStat('comp',-6);chatFight(F,'block');}
     else{F.took++;addStat('comp',-22);addStat('drama',2);chatFight(F,'hit');if(F.took>=2&&LV.rec){LV.rec=false;chatFight(F,'phone');toast('PHONE KNOCKED AWAY','Tap REC (or press R) once you pick it back up.','#ff9a4a');}}
-    F.swing++;F.wind=0;const k=1/dist;n.x-=dx*k*.4;n.z-=dz*k*.4;
+    F.swing++;F.wind=0;F.bestD=1e9;F.stk=0;const k=1/dist;n.x-=dx*k*.4;n.z-=dz*k*.4;
     if(F.swing>=F.swings){F.phase='leave';F.pt=0;F.msg=n.e.fight&&n.e.fight.leaveLine||'Whatever. I\'m done with you.';}}}
   if(onFace&&spraying){F.hitT+=real;n.mood='angry';if(F.hitT>.45){F.phase='retreat';F.pt=0;F.stagger=0;}}
   pushOut(n,.3);}
@@ -3711,6 +3721,897 @@ function chatFeed(x,y,w,n,fight){if(!LV||!LV.chat.length)return;const msgs=LV.ch
  let yy=y+31;rows.forEach((L,i)=>{const m=msgs[i];L.forEach((l,j)=>{if(j===0){const nw=tw(m[0]+':','bold 11px '+SANS);txt(m[0]+':',x+10,yy,'bold 11px '+SANS,m[1]);txt(l.slice(m[0].length+1),x+10+nw,yy,'11px '+SANS,'#f2f2f2');}else txt(l,x+10,yy,'11px '+SANS,'#f2f2f2');yy+=14;});yy+=4;});}
 
 /* =====================================================================
+   WORLD 3: BIGGER MAPS. Doorways in back walls lead to new rooms (annexes),
+   every street gets two traffic lanes, a crosswalk and a far sidewalk with
+   shops, and outdoor maps grow sideways. Rooms are tracked so cameras,
+   talking and wall cutaways work in every room.
+   ===================================================================== */
+let EXPID=null;
+const DOORW=1.5;
+// a wall along x (back walls) or z (side walls) with doorway gaps; pushes collision solids
+function wallSeg(g,ax,c,a0,a1,gaps,h,col,X,th=.24){
+ const G=(gaps||[]).map(d=>Array.isArray(d)?d:[d,DOORW]).sort((p,q)=>p[0]-q[0]);let a=a0;
+ const put=(s,e,y0,y1,cl,t,ol)=>{if(e-s<.01)return;const m=(s+e)/2,l=e-s;if(ax==='x')g.box(T(m,(y0+y1)/2,c),l,y1-y0,t||th,cl||col,ol==null?.03:ol);else g.box(T(c,(y0+y1)/2,m),t||th,y1-y0,l,cl||col,ol==null?.03:ol);};
+ const sol=(s,e)=>{if(!X||e-s<.01)return;if(ax==='x')X.solids.push([s,e,c-th/2,c+th/2]);else X.solids.push([c-th/2,c+th/2,s,e]);};
+ for(const[d,w]of G){const s=d-w/2,e=d+w/2;put(a,s,0,h);sol(a,s);put(s,e,2.55,h);
+  put(s-.07,s+.03,0,2.6,'#3a3d42',th+.1,.015);put(e-.03,e+.07,0,2.6,'#3a3d42',th+.1,.015);put(s-.07,e+.07,2.5,2.62,'#3a3d42',th+.1,.015);a=e;}
+ put(a,a1,0,h);sol(a,a1);}
+function stripSeg(g,ax,c,a0,a1,gaps,col){const G=(gaps||[]).map(d=>Array.isArray(d)?d:[d,DOORW]).sort((p,q)=>p[0]-q[0]);let a=a0;
+ const put=(s,e)=>{if(e-s<.01)return;const m=(s+e)/2;if(ax==='x')g.box(T(m,.55,c),e-s,1.1,.02,col,0);else g.box(T(c,.55,m),.02,1.1,e-s,col,0);};
+ for(const[d,w]of G){put(a,d-w/2-.07);a=d+w/2+.07;}put(a,a1);}
+const doorsOf=id=>(EXP[id]&&EXP[id].doors)||{};
+
+/* ---------- annex rooms behind the main room ---------- */
+function annex(X,a){const R=X.room,h=3.6,ax0=a.x0,ax1=a.x1,az1=R[2],az0=az1-a.d,wc=a.wall||'#d8d4cc';
+ (FLOORS[a.floor]||FLOORS.vinyl)(X.floor,ax0,ax1,az0,az1);ground(X.floor,ax0,ax1,az0,az1,[.15,.13,.12]);
+ const mk=(nx,nz,cx,cz)=>{const g=new Geo();X.walls.push({nx,nz,cx,cz,g});return g;};
+ const B=mk(0,1,(ax0+ax1)/2,az0),L=mk(1,0,ax0,(az0+az1)/2),Rw=mk(-1,0,ax1,(az0+az1)/2);
+ wallSeg(B,'x',az0-.12,ax0-.25,ax1+.25,null,h,a.back||wc,X);wallSeg(L,'z',ax0-.12,az0-.25,az1-.24,null,h,wc,X);wallSeg(Rw,'z',ax1+.12,az0-.25,az1-.24,null,h,wc,X);
+ if(a.wains){stripSeg(B,'x',az0+.006,ax0,ax1,null,a.wains);stripSeg(L,'z',ax0+.006,az0,az1,null,a.wains);stripSeg(Rw,'z',ax1-.006,az0,az1,null,a.wains);}
+ X.ceil.flat([[ax0,h,az0],[ax1,h,az0],[ax1,h,az1],[ax0,h,az1]],[.23,.21,.19],[0,-1,0]);
+ const nl=Math.max(1,Math.round((ax1-ax0)/5)),nz=Math.max(1,Math.round(a.d/5));
+ for(let i=0;i<nl;i++)for(let j=0;j<nz;j++){const x=ax0+(ax1-ax0)*(i+.5)/nl,z=az0+a.d*(j+.5)/nz;X.ceil.box(T(x,h-.03,z),1.3,.05,.62,[1,.97,.9],0,0);X.lights.push([x,z]);}
+ if(X.roof){X.roof.flat([[ax0-.25,h+.5,az1],[ax1+.25,h+.5,az1],[ax1+.25,h+.5,az0-.25],[ax0-.25,h+.5,az0-.25]],'#4a4d52',[0,1,0]);
+  X.roof.box(T((ax0+ax1)/2,h+.25,az0-.15),ax1-ax0+.5,.5,.2,'#7d8187',.03);for(const x of[ax0-.15,ax1+.15])X.roof.box(T(x,h+.25,(az0+az1)/2),.2,.5,a.d+.2,'#7d8187',.03);}
+ X.rooms.push([ax0,ax1,az0,az1]);if(a.staff)X.zones.push({r:[ax0+.2,ax1-.2,az0+.2,az1-.3],kind:'staff',name:a.name});
+if(!a.noSign){const dx=a.door[0],sg=X.W.back,lab=a.sign||a.name,sw=Math.max(1.8,lab.length*.2+.5);
+ sg.box(T(dx,2.95,az1+.04),sw,.36,.05,a.staff?'#b3261e':(a.signC||'#2f4f8f'),.012);text3D(sg,lab,T(dx,2.92,az1+.075),Math.min(.04,(sw-.3)/(lab.length*4)),[1,1,1]);}
+ if(a.build)a.build(X,ax0,ax1,az0,az1,a);}
+
+/* ---------- the street: parking lane, two traffic lanes, crosswalk, far sidewalk and shops ---------- */
+function bigStreet(X,zc,xa,xb,o={}){const f=X.floor,cw=o.cw||0,zf=zc+12.5;
+ f.box(T((xa+xb)/2,.004,zc+2.35),xb-xa+30,.008,.1,'#e8e8e8',0);
+ for(const dz of[-.09,.09])f.box(T((xa+xb)/2,.004,zc+5.2+dz),xb-xa+40,.008,.1,'#d4b04a',0);
+ for(let z=zc+.5;z<zc+8.1;z+=.62)f.box(T(cw,.006,z),3.2,.008,.36,'#ececec',0);
+ X.g.box(T((xa+xb)/2,.07,zc+8.45),xb-xa+40,.14,.2,'#b9b5ad',0);tiles(f,xa-14,xb+14,zc+8.56,zf,1.2,1.2,()=>vary('#a9a59c',.04));
+ farSide(X,xa-12,xb+12,zf,o.seed||(Math.abs(Math.round(xa*13))+7));
+ for(let x=xa+4;x<xb;x+=11)lamp(X,x,zc+9.1);
+ const bs=o.bus!=null?o.bus:cw+7;busStop(X,bs,zf-1.6);
+ X.street={zc,zf,xa:xa-14,xb:xb+14,cw:[cw-1.6,cw+1.6],lanes:[[zc+3.6,1],[zc+6.8,-1]],park:zc+1.25};
+ X.bounds[3]=Math.max(X.bounds[3],zf-.45);X.bounds[0]=Math.min(X.bounds[0],xa);X.bounds[1]=Math.max(X.bounds[1],xb);}
+const SHOPS=[['COFFEE','#2f6f4f'],['PIZZA','#b3261e'],['BOOKS','#5a3d5c'],['PAWN','#c9a04a'],['THRIFT','#3f7a45'],['NAILS','#d06a8a'],['DONUTS','#e2a03b'],['PHONE FIX','#2f5597'],['TACOS','#c96f4a'],['GYM','#3a3d42'],
+ ['BANK','#2a3570'],['LAW OFFICE','#5a3a26'],['DENTIST','#2a6f6f'],['RECORDS','#6a5acd'],['PHARMACY','#3d7bd9'],['DINER','#b3392e'],['CELL STORE','#d93a2a'],['BAIL BONDS','#8a3a3a'],['TAILOR','#7a5236'],['ARCADE','#6a2a8a']];
+function farSide(X,xa,xb,zf,seed){const R=rngF(seed),g=X.g;let x=xa;
+ while(x<xb-4){const w=Math.min(xb-x,6+R()*6),cx=x+w/2;
+  if(R()<.14){planter(X,cx,zf-.9,Math.min(w-1,3),.6);tree(X,cx,zf+1.6,.8);g.box(T(cx,.6,zf+.2),w,1.2,.1,'#5a5d62',.015);x+=w+.3;continue;}
+  const s=SHOPS[(R()*SHOPS.length)|0],ht=R()<.5?4.2:6.6,wc=['#b9a58a','#8a9aa8','#c9b9a0','#a88a7a','#9aa58a','#c4b8a8','#8f8a84','#b59c7a'][(R()*8)|0];
+  const W=new Geo();X.walls.push({nx:0,nz:-1,cx,cz:zf,g:W});const RY=M4.RY(Math.PI);
+  W.box(T(cx,ht/2,zf+.25),w,ht,.5,wc,.03);W.box(T(cx,ht+.06,zf+.25),w+.1,.12,.6,shade(wc,.8),.02);
+  W.box(T(cx-w*.18,1.3,zf-.02),w*.5,1.9,.04,[.55,.68,.76],.015,0);W.box(T(cx+w*.3,1.15,zf-.02),1.1,2.3,.04,'#3a3d42',.015);
+  W.box(mm(T(cx,2.65,zf-.45),M4.RX(-.35)),w*.8,.06,.9,s[1],.02);
+  W.box(T(cx,3.25,zf-.03),s[0].length*.3+.6,.42,.05,'#1f1f22',.012);text3D(W,s[0],mm(T(cx,3.2,zf-.06),RY),.06,[.95,.9,.75]);
+  if(ht>5)for(const k of[-1,1])W.box(T(cx+k*w*.25,5,zf-.02),1.2,1.1,.04,[.5,.62,.7],.015,0);
+  X.solids.push([x,x+w,zf-.05,zf+.6]);x+=w+.15;}}
+function busStop(X,x,z){const g=X.g;g.box(T(x,2.3,z),3,.08,1.4,'#3a3d42',.015);for(const s of[-1,1])g.box(T(x+s*1.45,1.15,z),.06,2.3,.06,'#5a5d62',.01);
+ g.box(T(x,1.3,z+.62),2.9,1.8,.03,[.66,.78,.84],.01,0);bench(X,x,z+.2,2.2,Math.PI,'#5a5d62');postSign(X,x+1.9,z-.2,Math.PI,'#2a6f6f',['BUS','14  22']);}
+
+/* ---------- traffic ---------- */
+function carMesh(col,kind){const g=new Geo();
+ if(kind==='bus'){g.box(T(0,1.55,0),2.5,2.7,10,col,.04);g.box(T(0,1.9,0),2.52,.9,9.4,[.35,.45,.55],0,0);for(const sz of[-3.6,3.4])for(const sx of[-1,1])g.cyl(mm(T(sx*1.15,.5,sz),M4.RZ(Math.PI/2)),.5,.5,.3,'#141414',12,.02);g.box(T(0,2.75,4.96),1.6,.3,.04,'#111',0);return g.build();}
+ g.box(T(0,.55,0),1.8,.6,4.2,col,.03);g.box(T(0,1.05,-.2),1.6,.5,2.2,shade(col,.95),.03);g.box(T(0,1.05,-.2),1.62,.36,2.0,[.35,.45,.55],0,0);
+ for(const sx of[-1,1])for(const sz of[-1,1])g.cyl(mm(T(sx*.85,.35,sz*1.35),M4.RZ(Math.PI/2)),.35,.35,.28,'#141414',12,.02);
+ g.box(T(0,.6,2.11),1.5,.15,.02,'#e8e8e8',0,0);g.box(T(0,.62,-2.11),1.5,.12,.02,'#c0392b',0,0);
+ if(kind==='police'){g.box(T(0,1.33,-.2),1.0,.12,.3,'#1f1f22',.01);g.box(T(-.3,1.42,-.2),.36,.1,.24,'#ff3b30',0,0);g.box(T(.3,1.42,-.2),.36,.1,.24,'#3b6bff',0,0);for(const sx of[-1,1])g.box(T(sx*.905,.62,0),.02,.5,2.2,'#1f1f22',0,0);}
+ return g.build();}
+const CARC=['#c9a04a','#7a8a9a','#3a3d42','#8b3a3a','#e9e9e9','#2f5597','#3f7a45','#b3261e','#1f1f22','#c96f4a'];
+function makeTraffic(st){if(!st)return null;const cars=[],R=rngF(91),meshes=CARC.map(c=>carMesh(c));const len=st.xb-st.xa;
+ st.lanes.forEach(([z,dir],li)=>{const n=Math.max(2,Math.round(len/26));for(let i=0;i<n;i++){const bus=li===1&&i===0&&len>60;
+  cars.push({lane:li,z,dir,x:st.xa+len*(i+R()*.5)/n,v0:bus?6:7+R()*3,v:6,m:bus?carMesh('#2a6f6f','bus'):meshes[(R()*meshes.length)|0],half:bus?5.1:2.15,bus});}});
+ return{cars,xa:st.xa,xb:st.xb,cw:st.cw,stops:[]};}
+function trafficTick(dt){const TR=WORLD.traffic;if(!TR||!LV)return;const peds=[P];for(const n of WORLD.npcs)if(visibleNPC(n)&&!n.behind)peds.push(n);
+ for(const c of TR.cars){let want=c.hold?0:c.v0;const front=c.half;
+  for(const o of TR.cars){if(o===c||o.lane!==c.lane)continue;const d=(o.x-c.x)*c.dir-front-o.half;if(d>-1&&d<9)want=Math.min(want,Math.max(0,(d-1.6)*1.8));}
+  let byP=false;for(const p of peds){if(Math.abs(p.z-c.z)>1.55)continue;const d=(p.x-c.x)*c.dir-front;if(d>-1.4&&d<8.5){want=Math.min(want,Math.max(0,(d-1.3)*1.7));if(p===P&&d<5)byP=true;}}
+  for(const s of TR.stops)if(s.lane===c.lane){const d=(s.x-c.x)*c.dir-front;if(d>-.5&&d<10)want=Math.min(want,Math.max(0,(d-.5)*1.5));}
+  c.v=want<c.v?Math.max(want,c.v-14*dt):Math.min(want,c.v+3.5*dt);c.x+=c.v*c.dir*dt;
+  if(c.dir>0?c.x>TR.xb:c.x<TR.xa){const nx=c.dir>0?TR.xa:TR.xb;if(!TR.cars.some(o=>o!==c&&o.lane===c.lane&&Math.abs(o.x-nx)<8)){c.x=nx;c.m=c.bus?c.m:carMeshPick();}else c.v=0;}
+  if(byP&&c.v<.6){c.honkT=(c.honkT||0)+dt;if(c.honkT>1.2&&!(c.honkCD>0)){c.honkCD=8;c.honkT=0;honk(c);}}else c.honkT=0;if(c.honkCD>0)c.honkCD-=dt;}}
+function carMeshPick(){const TR=WORLD.traffic;const ms=TR.cars.filter(c=>!c.bus).map(c=>c.m);return ms[(Math.random()*ms.length)|0];}
+const inCrosswalk=p=>{const TR=WORLD.traffic;return!!TR&&p.x>TR.cw[0]-.3&&p.x<TR.cw[1]+.3;};
+function honk(c){WORLD.bub.push({x:c.x+c.dir*c.half,y:1.7,z:c.z,s:inCrosswalk(P)?'BEEP!':'HONK!',t:2,c:'#ffd23f'});
+ if(LV&&!LV.fight)say(inCrosswalk(P)?['bro is IN the crosswalk','driver is impatient','legally he has the right of way lol']:['HONK 😂','cross at the crosswalk bro','jaywalking speedrun','car vs auditor','he almost got clipped lol','frogger irl'],1,.2);}
+function drawTraffic(){const TR=WORLD.traffic;if(!TR)return;for(const c of TR.cars)draw(c.m,mm(T(c.x,0,c.z),M4.RY(c.dir>0?Math.PI/2:-Math.PI/2)));}
+function carPush(o,r){const TR=WORLD.traffic;if(!TR)return;for(const c of TR.cars){const x0=c.x-c.half-r,x1=c.x+c.half+r,z0=c.z-1-r,z1=c.z+1+r;
+ if(o.x>x0&&o.x<x1&&o.z>z0&&o.z<z1){const dl=o.x-x0,dr=x1-o.x,dn=o.z-z0,df=z1-o.z,m=Math.min(dl,dr,dn,df);if(m===dl)o.x=x0;else if(m===dr)o.x=x1;else if(m===dn)o.z=z0;else o.z=z1;}}}
+
+/* ---------- rooms, lights and floating world text ---------- */
+function roomOf(p){const rs=WORLD&&WORLD.rooms;if(!rs||!rs.length)return 1;for(let i=0;i<rs.length;i++){const r=rs[i];if(p.x>r[0]&&p.x<r[1]&&p.z>r[2]&&p.z<r[3])return i+1;}return 0;}
+function roomRect(p){const i=roomOf(p);return i&&WORLD.rooms&&WORLD.rooms.length?WORLD.rooms[i-1]:null;}
+function nearLights(){const L=WORLD.lights;if(L.length<=6)return L;const ref=S.scene==='level'?P:{x:0,z:0};return L.slice().sort((a,b)=>Math.hypot(a[0]-ref.x,a[1]-ref.z)-Math.hypot(b[0]-ref.x,b[1]-ref.z));}
+function worldTags(t,chest,dt){if(!WORLD.bub)return;for(const b of WORLD.bub){b.t-=dt||1/60;const p=proj([b.x,b.y,b.z]);if(!p||b.t<=0)continue;H.globalAlpha=clamp(b.t*1.5,0,1);
+ stx(b.s,p[0],p[1]-(2-b.t)*10,'bold '+(chest?14:16)+'px '+(chest?MONO:SANS),b.c||'#fff','center');H.globalAlpha=1;}WORLD.bub=WORLD.bub.filter(b=>b.t>0);}
+
+/* ---------- per-location expansions ---------- */
+function expandWorld(X,id){const E=EXP[id]||{};X.rooms=X.room?[X.room.slice()]:[];X.zones=X.zones||[];X.things=X.things||[];X.seats=X.seats||[];
+ if(X.room&&E.annex){const R=X.room;let zmin=R[2];for(const a of E.annex){annex(X,a);zmin=Math.min(zmin,R[2]-a.d);}
+  const spans=E.annex.map(a=>[a.x0-.3,a.x1+.3]).sort((p,q)=>p[0]-q[0]);let x=R[0]-40;
+  for(const[s,e]of spans){if(s>x)X.solids.push([x,s,zmin-40,R[2]-.12]);x=Math.max(x,e);}X.solids.push([x,R[1]+40,zmin-40,R[2]-.12]);
+  X.solids.push([R[0]-40,R[1]+40,zmin-40,zmin-.24]);X.bounds[2]=Math.min(X.bounds[2],zmin+.4);}
+ if(E.extra)E.extra(X);}
+
+const _npcTagsBase=npcTags;npcTags=function(t,chest,tn){_npcTagsBase(t,chest,tn);worldTags(t,chest);};
+
+/* =====================================================================
+   WORLD 3b: what is in each new room, and how the outdoor maps grow.
+   annex = {x0,x1 (inside the main room's width), d (depth behind the back
+   wall), door:[x,width], name, staff (employees only), build(X,x0,x1,z0,z1)}
+   ===================================================================== */
+const RYP=M4.RY(Math.PI),RYH=M4.RY(Math.PI/2),RYN=M4.RY(-Math.PI/2);
+function wallSign(g,x,y,z,txtS,col,tc,face){const w=Math.max(1,txtS.length*.16+.4),m=face==='l'?RYH:face==='r'?RYN:face==='b'?RYP:M4.id();
+ const o=face==='l'?[.03,0,0]:face==='r'?[-.03,0,0]:face==='b'?[0,0,-.03]:[0,0,.03];
+ g.box(mm(T(x,y,z),m),w,.34,.04,col,.012);text3D(g,txtS,mm(T(x+o[0],y-.03,z+o[2]),m),Math.min(.035,(w-.2)/(txtS.length*4)),tc||[1,1,1]);}
+function rack(X,x,z,len,r,h=2.6){const g=X.g,B=mm(T(x,0,z),M4.RY(r)),R=rngF(Math.abs(Math.round(x*31+z*17))+3);
+ for(const s of[-1,1])g.box(mm(B,T(s*len/2,h/2,0)),.08,h,.9,'#e2a03b',.012);for(const y of[.1,1.0,1.9])g.box(mm(B,T(0,y,0)),len,.06,.9,'#2f5597',.012);
+ for(const y of[.13,1.03,1.93])for(let k=-len/2+.4;k<len/2-.3;k+=.7){const bh=.3+R()*.45;g.box(mm(B,T(k,y+.03+bh/2,0)),.6,bh,.7,['#b98a57','#c99a64','#a77a48'][Math.abs(R()*3|0)%3],.012);}
+ solidR(X,x,z,len+.1,.95,r);}
+const EXP={
+ post:{doors:{back:[[5.5,1.5]]},annex:[{x0:.6,x1:7.6,d:9,door:[5.5],floor:'vinyl',wall:'#cfd3d8',staff:1,name:'WORKROOM',sign:'EMPLOYEES ONLY',
+  build(X,a0,a1,b0,b1){const g=X.g;
+   for(let x=a0+1.2;x<a1-.8;x+=2.1){g.box(T(x,1.1,b0+.45),1.9,2.2,.7,'#c9c2b0',.02);for(let r=0;r<6;r++)for(let c=0;c<6;c++)g.box(T(x-.8+c*.32,.3+r*.33,b0+.81),.28,.28,.02,(r+c)%3?'#e9e4da':'#b9a170',0);X.solids.push([x-.95,x+.95,b0,b0+.85]);}
+   for(const[x,z]of[[a0+1.2,b0+3.4],[a0+2.4,b0+3.9],[a1-1.1,b1-2.6]]){g.box(T(x,.55,z),.9,.7,1.2,'#5a6b80',.02);g.box(T(x,.93,z),.8,.1,1.1,'#d9d2c2',.01);X.solids.push([x-.5,x+.5,z-.65,z+.65]);}
+   table(X,(a0+a1)/2+.4,b0+5.6,3.2,1.1,'#9aa0a8');for(let i=0;i<5;i++)g.box(T((a0+a1)/2-.8+i*.6,1.08,b0+5.6),.42,.22,.32,i%2?'#e9e4da':'#b98a57',.01);
+   g.box(T((a0+a1)/2,2.9,b0+.06),3,.4,.04,'#e2a03b',.01);text3D(g,'SAFETY FIRST',T((a0+a1)/2,2.87,b0+.09),.045,[.15,.15,.15]);
+   g.box(T(a0+.06,1.4,b1-2.2),.1,.32,.26,'#3a3d42',.01);wallSign(g,a0+.04,1.85,b1-2.2,'TIME CLOCK','#3a3d42',null,'l');}}]},
+ cityhall:{doors:{back:[[-5.4,1.5],[5,1.6]]},annex:[
+  {x0:-8.8,x1:-1.8,d:7,door:[-5.4],floor:'marble',wall:'#e3dccb',wains:'#5a3a26',name:'RECORDS OFFICE',signC:'#5a3a26',
+   build(X,a0,a1,b0,b1){const g=X.g;counter(X,(a0+a1)/2-.6,b0+2.3,a1-a0-1.4,{body:'#5a3a26',top:'#d9d4c7'});register(g,(a0+a1)/2-1.4,b0+2.15);
+    for(let x=a0+.7;x<a1-.5;x+=.75){g.box(T(x,.7,b0+.35),.62,1.4,.6,'#7d8187',.02);for(let k=0;k<3;k++)g.box(T(x,.32+k*.42,b0+.66),.5,.03,.02,'#c9ccd1',0);}
+    table(X,a1-1.3,b1-1.6,1.2,.7,'#d7cdb9');for(let i=0;i<4;i++)g.box(T(a1-1.6+i*.2,.99,b1-1.6),.16,.01,.24,'#f6f4ee',0);
+    wallSign(g,a1-.04,2.2,b1-1.6,'PUBLIC RECORDS REQUESTS','#5a3a26',[.95,.85,.55],'r');plant(X,a0+.5,b1-.6);}},
+  {x0:1,x1:9,d:11,door:[5],floor:'carpet',wall:'#e3dccb',wains:'#5a3a26',name:'COUNCIL CHAMBERS',signC:'#5a3a26',
+   build(X,a0,a1,b0,b1){const g=X.g,cx=(a0+a1)/2;g.box(T(cx,.15,b0+1.5),a1-a0-.6,.3,2.4,'#5a3a26',.02);
+    g.box(T(cx,.75,b0+2.5),a1-a0-1.8,.9,.5,'#6e4428',.025);g.box(T(cx,1.22,b0+2.5),a1-a0-1.7,.06,.6,'#d9d4c7',.015);
+    for(let i=0;i<5;i++){const x=a0+1.6+i*(a1-a0-3.2)/4;g.box(T(x,1.3,b0+1.6),.55,1.1,.5,'#2a2420',.015);g.box(T(x,1.32,b0+2.78),.5,.12,.04,'#e9e4da',.006);}
+    X.solids.push([a0+.3,a1-.3,b0,b0+2.8]);
+    g.cyl(mm(T(cx,2.6,b0+.04),M4.RX(Math.PI/2)),.6,.6,.05,'#2f4f8f',24,.02);g.cyl(mm(T(cx,2.6,b0+.07),M4.RX(Math.PI/2)),.45,.45,.02,'#c9a04a',24,0);flag(X,a0+.6,b0+.6);flag(X,a1-.6,b0+.6);
+    g.box(T(cx,.6,b0+5),.6,1.2,.45,'#6e4428',.02);g.cyl(mm(T(cx,1.35,b0+4.85),M4.RX(-.5)),.012,.012,.35,'#222',6,0);X.solids.push([cx-.35,cx+.35,b0+4.75,b0+5.25]);
+    for(let j=0;j<3;j++){chairs(X,a0+1.9,b0+6.6+j*1.2,4,Math.PI,'#5a3a26');chairs(X,a1-1.9,b0+6.6+j*1.2,4,Math.PI,'#5a3a26');}
+    g.cyl(T(a1-.6,.7,b1-1),.03,.03,1.4,'#222',6,0);g.box(T(a1-.6,1.5,b1-1),.3,.25,.45,'#1f1f22',.01);X.circles.push([a1-.6,b1-1,.3]);
+    wallSign(g,a0+.04,2.3,b0+5,'PUBLIC COMMENT: 3 MINUTES','#5a3a26',[.95,.85,.55],'l');}}]},
+ library:{doors:{back:[[1.5,1.5]]},annex:[{x0:-2.6,x1:7.4,d:8,door:[1.5],floor:'carpet',wall:'#e6dcc6',wains:'#7a5236',name:'COMMUNITY ROOM',signC:'#3f7a45',
+  build(X,a0,a1,b0,b1){const g=X.g,cx=(a0+a1)/2;g.box(T(cx+1,1.9,b0+.05),3.4,1.9,.04,'#f4f1e8',.015);g.box(T(cx+1,2.9,b0+.08),3.6,.12,.1,'#3a3d42',.01);
+   for(let j=0;j<3;j++)chairs(X,cx+1,b0+2.6+j*1.15,6,Math.PI,'#3f7a45');
+   for(let k=0;k<3;k++){table(X,a0+.8,b0+1.4+k*2,1,1.8,'#c9a777',Math.PI/2);for(let i=0;i<6;i++)g.box(mm(T(a0+.75,1.05,b0+.7+k*2+i*.27),M4.RY((i%3-1)*.2)),.2,.06,.15,BOOKC[(i+k*2)%9],.006);}
+   g.box(T(a0+.05,2.6,b0+3.4),.04,.5,3,'#3f7a45',.01);text3D(g,'BOOK SALE',mm(T(a0+.08,2.55,b0+3.4),RYH),.05,[1,1,1]);
+   g.cyl(T(a1-1.6,.012,b1-1.8),1.2,1.2,.02,'#e2a03b',20,0);for(const[x,z,c]of[[a1-2.2,b1-1.4,'#d06a8a'],[a1-1.1,b1-2.3,'#3d7bd9']])g.sph(T(x,.25,z),.4,.28,.4,c,10,.02);
+   wallSign(g,a1-.04,2.3,b1-1.8,'STORY TIME 10AM','#d06a8a',null,'r');}}]},
+ dmv:{doors:{back:[[7.9,1.4]]},annex:[{x0:2.2,x1:8.8,d:8,door:[7.9],floor:'vinyl',wall:'#c9d3dc',wains:'#5a6b80',name:'PHOTO & TESTING',signC:'#2f5597',
+  build(X,a0,a1,b0,b1){const g=X.g;g.box(T(a0+1.6,1.6,b0+.05),1.6,2.2,.03,'#6a8fb0',0);g.box(T(a0+1.6,.25,b0+.9),.4,.5,.4,'#3a3d42',.015);X.solids.push([a0+1.35,a0+1.85,b0+.65,b0+1.15]);
+   g.cyl(T(a0+1.6,.7,b0+3),.03,.03,1.4,'#222',6,0);g.box(T(a0+1.6,1.45,b0+3),.25,.2,.3,'#1f1f22',.01);X.circles.push([a0+1.6,b0+3,.3]);
+   for(let k=0;k<4;k++)desk(X,a1-.7,b0+1+k*1.6,-Math.PI/2,1);
+   counter(X,(a0+a1)/2-.4,b1-1.4,2.4,{guard:false,body:'#5a6b80',top:'#d9d4c7'});for(const s of[-1,1])g.box(T((a0+a1)/2-.4+s*.6,1.25,b1-1.4),.35,.4,.3,'#3a3d42',.012);
+   wallSign(g,(a0+a1)/2,2.6,b0+.06,'NO PHONES DURING TESTING','#b3261e');wallSign(g,a0+.04,2.2,b0+4,'VISION TEST','#2f5597',null,'l');}}]},
+ police:{doors:{back:[[.75,1.5]]},annex:[{x0:-1.8,x1:6.8,d:7,door:[.75],floor:'terrazzo',wall:'#d6cfbf',wains:'#2a3570',name:'COMMUNITY ROOM',signC:'#2a3570',
+  build(X,a0,a1,b0,b1){const g=X.g,cx=(a0+a1)/2;g.box(T(cx,.6,b0+1),.7,1.2,.5,'#3a3d42',.02);X.solids.push([cx-.4,cx+.4,b0+.75,b0+1.25]);
+   for(let j=0;j<3;j++)chairs(X,cx,b0+2.6+j*1.15,6,Math.PI,'#2a3570');
+   g.box(T(a1-.05,1.5,b0+2),.06,1.2,1.4,'#b08a5a',.02);for(let i=0;i<4;i++)g.box(T(a1-.09,1.3+(i%2)*.42,b0+1.6+(i>>1)*.7),.01,.34,.28,'#f4f1e8',.008);wallSign(g,a1-.04,2.35,b0+2,'WANTED','#2a3570',null,'r');
+   g.box(T(a0+.12,1.2,b1-1.6),.2,.9,.8,'#7d8187',.015);for(let i=0;i<3;i++)g.box(T(a0+.24,1.0+i*.25,b1-1.6),.04,.2,.6,'#f4f1e8',.006);wallSign(g,a0+.04,2.1,b1-1.6,'COMPLAINT FORMS','#2a3570',null,'l');
+   table(X,a0+1.2,b0+1,1.4,.7,'#9a9ea5');g.cyl(T(a0+1,1.1,b0+1),.12,.12,.3,'#3a3d42',10,.01);}}]},
+ court:{doors:{back:[[-4,2.0]]},annex:[{x0:-10,x1:1.2,d:12,door:[-4],floor:'carpet',wall:'#e2dccd',wains:'#6e4428',name:'COURTROOM 2',noSign:1,
+  build(X,a0,a1,b0,b1){const g=X.g,cx=(a0+a1)/2;g.box(T(cx,.25,b0+1.4),4.2,.5,2.2,'#5a3a26',.02);g.box(T(cx,1.15,b0+2.3),4,1.3,.5,'#6e4428',.025);g.box(T(cx,1.82,b0+2.3),4.1,.06,.62,'#d9d4c7',.015);
+   g.box(T(cx,1.8,b0+1.2),.7,1.5,.6,'#2a2420',.015);X.solids.push([cx-2.2,cx+2.2,b0,b0+2.6]);g.cyl(mm(T(cx,2.9,b0+.04),M4.RX(Math.PI/2)),.55,.55,.05,'#c9a04a',24,.02);flag(X,cx-2.6,b0+.6);flag(X,cx+2.6,b0+.6);
+   g.box(T(cx+3.2,.6,b0+2.6),1.2,1.2,1.2,'#6e4428',.02);X.solids.push([cx+2.6,cx+3.8,b0+2,b0+3.2]);
+   for(let r=0;r<2;r++)chairs(X,a0+1+r*.9,b0+4.4,6,Math.PI/2,'#6e4428');g.box(T(a0+2.3,.5,b0+4.4),.1,1,3.4,'#6e4428',.015);
+   for(const s of[-1,1]){table(X,cx+s*2.3,b0+5.6,2.2,.8,'#7a5236');chairs(X,cx+s*2.3,b0+6.4,3,Math.PI,'#2a2420');}
+   for(const s of[-1,1]){const a=s<0?a0:cx+.8,b=s<0?cx-.8:a1;g.box(T((a+b)/2,.5,b0+7.3),b-a,1,.1,'#6e4428',.015);X.solids.push([a,b,b0+7.2,b0+7.4]);}
+   for(let j=0;j<3;j++){bench(X,(a0+cx-.8)/2,b0+8.4+j*1.15,3.4,Math.PI,'#6e4428');bench(X,(cx+.8+a1)/2,b0+8.4+j*1.15,3,Math.PI,'#6e4428');}
+   wallSign(g,a1-.04,2.4,b1-2,'NO RECORDING IN SESSION','#7a1f2b',null,'r');}}]},
+ transit:{doors:{back:[[-10,1.5],[10,1.5]]},annex:[{x0:-11,x1:11,d:9,door:[10],floor:'terrazzo',wall:'#4b5058',name:'PLATFORM',signC:'#2a6f6f',
+  build(X,a0,a1,b0,b1){const g=X.g,zt=b0+2.4;g.box(T(0,.012,zt),a1-a0,.02,4.2,'#55524c',0);
+   for(let x=a0+.3;x<a1;x+=.7)g.box(T(x,.03,zt),.18,.03,2.6,'#5a3d28',0);for(const s of[-1,1])g.box(T(0,.07,zt+s*.72),a1-a0,.06,.08,'#9a9ea5',.01);
+   g.box(T(0,.008,b0+4.75),a1-a0,.012,.45,'#e2c13b',0);for(let x=a0+1;x<a1-.5;x+=2.2)g.cyl(T(x,.5,b0+4.6),.05,.05,1,'#e2c13b',6,.01);
+   X.solids.push([a0,a1,b0-1,b0+4.55]);X.street2={kind:'train',z:zt,xa:a0-20,xb:a1+20};
+   for(const x of[-7,-2.5,2.5,7])bench(X,x,b1-2.2,2.4,Math.PI,'#3a3d42');
+   wallSign(g,0,2.9,b0+.06,'BLUE LINE  >  AIRPORT','#2a6f6f');wallSign(g,-6,2.9,b0+.06,'MIND THE GAP','#e2c13b',[.15,.15,.15]);
+   g.cyl(mm(T(6,2.9,b0+.05),M4.RX(Math.PI/2)),.3,.3,.05,'#f2efe6',16,.02);}}]},
+ megamart:{doors:{back:[[10.5,1.5]]},annex:[{x0:4.6,x1:11.8,d:9,door:[10.5],floor:'vinyl',wall:'#cfd3d8',staff:1,name:'STOCKROOM',sign:'EMPLOYEES ONLY',
+  build(X,a0,a1,b0,b1){const g=X.g;rack(X,(a0+a1)/2-.4,b0+.6,a1-a0-1.4,0);rack(X,a0+.6,b0+4.2,3.6,Math.PI/2);rack(X,(a0+a1)/2+.3,b0+4,3,0);
+   g.box(T(a1-1.2,.07,b1-1.4),1.2,.14,1,'#b98a57',.01);g.box(T(a1-1.2,.5,b1-1.4),1,.7,.8,'#c99a64',.012);X.solids.push([a1-1.8,a1-.6,b1-1.9,b1-.9]);
+   table(X,a0+1.6,b1-1.4,1.4,.8,'#9aa0a8');chairs(X,a0+1.6,b1-.7,2,Math.PI,'#3a3d42');
+   for(let i=0;i<4;i++)g.box(T(a1-.3,1,b0+6.2+i*.45),.5,2,.42,'#5a6b80',.012);X.solids.push([a1-.55,a1,b0+5.95,b0+7.85]);
+   wallSign(g,a0+.04,2.4,b1-1.4,'BREAK ROOM','#d93a2a',null,'l');}}]},
+ federal:{extra(X){X.bounds[0]=-30;X.bounds[1]=30;bigStreet(X,3.55,-30,30,{cw:-3,bus:6});const g=X.g;postSign(X,-3.4,-2.5,0,'#2a3f5f',['FEDERAL PROPERTY','RULES POSTED']);
+  for(const s of[-1,1]){const W=new Geo();X.walls.push({nx:0,nz:1,cx:s*22,cz:-6,g:W});W.box(T(s*22,4,-8),17,8,4,s<0?'#bdb7ab':'#a9a39a',.04);
+   for(let x=-6;x<=6;x+=2.4)for(const y of[1.8,4.2,6.4])W.box(T(s*22+x,y,-5.98),1.4,1.2,.04,[.35,.45,.55],.015,0);X.solids.push([s<0?-31:13.6,s<0?-13.6:31,-7,-3.9]);
+   for(let x=15;x<29;x+=4.5)tree(X,s*x,-2.4,.75);bench(X,s*17,-2.9,2,0,'#5a5d62');bench(X,s*25,-2.9,2,0,'#5a5d62');}
+  g.box(T(19,1.3,4.9),4.6,2.4,2.1,'#f2f0ea',.03);g.box(T(19,1.5,3.86),2.2,.9,.04,[.4,.5,.55],.01,0);g.box(T(19,2.7,4.9),4.8,.15,2.3,'#e2a03b',.02);text3D(g,'TACO TRUCK',mm(T(19,2.25,3.82),RYP),.05,[.8,.2,.1]);X.solids.push([16.6,21.4,3.8,6]);}},
+ plaza:{extra(X){const g=X.g;X.bounds[0]=-26;X.bounds[1]=26;X.exitRect=[-27,27,6.75,9];
+  for(const s of[-1,1]){g.box(T(s*20.3,2.6,-8.5),11.4,5.2,6,'#c4b49a',.04);
+   [['DONUTS','#e2a03b'],['THRIFT','#3f7a45']].forEach(([n,c],i)=>{const x=s*(16.9+i*5.4);g.box(T(x-.6,1.35,-5.48),2.6,1.9,.03,[.7,.82,.88],.012,0);g.box(T(x+1.4,1.15,-5.48),1,2.3,.03,[.55,.68,.75],.012,0);
+    g.box(mm(T(x,2.9,-5.05),M4.RX(.35)),4.6,.08,1.3,c,.02);g.box(T(x,3.75,-5.44),3.8,.72,.08,'#2b2b2b',.02);text3D(g,n,T(x,3.73,-5.39),.07,C(c).map(v=>Math.min(1,v+.35)));});
+   tiles(X.floor,s<0?-26:14,s<0?-14:26,-5.6,-3.05,1,1,()=>vary('#c9c4ba',.04));ground(X.floor,s<0?-26:14.2,s<0?-14.2:26,-3,6.4,'#3f4248',-.002);
+   for(let x=15.6;x<25;x+=2.6){X.floor.box(T(s*x,.004,-1),.1,.008,3.6,'#e8e8e8',0);X.floor.box(T(s*x,.004,4.4),.1,.008,3.6,'#e8e8e8',0);}
+   car(X,s*16.9,-1,0,CARC[s<0?3:5]);car(X,s*22.1,4.4,Math.PI,CARC[s<0?6:0]);lamp(X,s*19,1.7);planter(X,s*20,-3.6,1.6,.6);bench(X,s*17.5,-4.2,1.8,0,'#6e4428');}
+  X.solids.push([-27,27,-9,-5.45]);}},
+ park:{extra(X){const g=X.g,f=X.floor;tiles(f,-28,-16.5,-1.2,1.2,1.2,1.2,()=>vary('#d8cfb8',.05));tiles(f,16.5,28,-1.2,1.2,1.2,1.2,()=>vary('#d8cfb8',.05));
+  for(const[x,z,s]of[[-19,-6,.9],[-23,-3.5,1.1],[-26,-7.5,.8],[-20,3.6,.9],[20,-6.5,1],[24,-3,.85],[26,3.5,1],[19.5,3.8,.8],[-25,4,.7]])tree(X,x,z,s);
+  for(const[x,z]of[[-22,-7.6],[22.5,-7.8]]){table(X,x,z,1.8,.8,'#7a5236');for(const s of[-1,1])g.box(T(x,.45,z+s*.75),1.8,.06,.3,'#7a5236',.015);}
+  for(const x of[-21,-26,21,26])bench(X,x,-1.9,2,0,'#6e4428');
+  g.cyl(T(-18.5,.4,-3),.6,.7,.8,'#9a958c',12,.02);g.box(T(-18.5,1.4,-3),.4,1.2,.4,'#7d8187',.02);text3D(g,'1912',T(-18.5,.55,-2.38),.04,[.3,.3,.3]);X.circles.push([-18.5,-3,.75]);}},
+ campus:{extra(X){const g=X.g;for(const[xa,xb,col,nm]of[[-28,-17,'#b9a48a','SCIENCE HALL'],[11.5,22,'#a89480','STUDENT UNION']]){const cx=(xa+xb)/2,W=new Geo();X.walls.push({nx:0,nz:1,cx,cz:-9,g:W});
+   W.box(T(cx,4,-11),xb-xa,8,4,col,.04);for(let x=xa+1.5;x<xb-1;x+=2.2)for(const y of[1.8,4.2,6.3])W.box(T(x,y,-8.98),1.3,1.2,.04,[.35,.45,.55],.015,0);
+   W.box(T(cx,1.3,-8.96),1.8,2.6,.05,'#3a3d42',.015);W.box(T(cx,3,-8.9),nm.length*.28+.6,.42,.06,'#2a2420',.012);text3D(W,nm,T(cx,2.95,-8.86),.055,[.95,.85,.55]);X.solids.push([xa,xb,-13,-8.8]);
+   tiles(X.floor,cx-1.2,cx+1.2,-8.8,5.4,1.2,1.2,()=>vary('#cdbfa4',.05));}
+  tiles(X.floor,-28,-16,-1,1,1.2,1.2,()=>vary('#cdbfa4',.05));tiles(X.floor,11,22,-1,1,1.2,1.2,()=>vary('#cdbfa4',.05));
+  for(const[x,z]of[[-20,-5],[-25,2.5],[14,-5],[19,2.8],[-19,3.4]])tree(X,x,z,.85);for(const x of[-21,-25,15,19])bench(X,x,-1.8,2,0,'#6e4428');
+  for(let i=0;i<5;i++)g.box(T(13.4+i*.5,.45,3.4),.05,.9,.6,'#7d8187',.01);X.solids.push([13.2,15.6,3.05,3.75]);}},
+ fire:{extra(X){const g=X.g;for(const s of[-1,1]){const W=new Geo(),cx=s*20;X.walls.push({nx:0,nz:1,cx,cz:-2.5,g:W});W.box(T(cx,3,-4.5),15,6,4,s<0?'#b9a58a':'#9aa58a',.04);
+   for(let x=-5.5;x<=5.5;x+=2.2)W.box(T(cx+x,1.6,-2.48),1.4,1.6,.04,[.4,.52,.6],.015,0);W.box(T(cx,3.4,-2.4),4,.45,.06,'#1f1f22',.012);text3D(W,s<0?'HARDWARE':'LAUNDROMAT',T(cx,3.36,-2.36),.055,[.95,.9,.75]);
+   X.solids.push([s<0?-28:12.5,s<0?-12.5:28,-6.6,-2.3]);tiles(X.floor,s<0?-28:12,s<0?-12:28,-2.3,5.4,1.2,1.2,()=>vary('#c9c4ba',.04));
+   bench(X,cx-3,-1.6,2,0,'#5a5d62');bin(X,cx+3.5,-1.7);tree(X,cx+6,3.6,.7);}}},
+};
+
+/* =====================================================================
+   CROWDS: pedestrians, visitors and workers who walk on a navigation grid,
+   cross at crosswalks, wait in line, sit, react to your camera, and can be
+   talked to (short street interviews). They are WORLD.npcs with crowd:1.
+   ===================================================================== */
+Object.assign(ENC,{
+ iv_curious:{loc:'any',arch:'bystander',temper:'calm',name:'Passerby',clip:'A passerby asks what I\'m filming',start:'a',nodes:{
+  a:{say:"What are you filming? Did something happen?",opts:[
+   {tone:'polite',text:"Nothing happened. I document how public offices treat people with cameras.",fx:{cred:3},next:'b'},
+   {tone:'cite',text:"It's a First Amendment audit. Filming in public is protected activity.",acc:'correct',why:'Courts broadly recognize a right to record in public places, especially public officials doing their jobs.',fx:{cred:3},next:'b',codex:'record'},
+   {tone:'sarcastic',text:"Aliens. Big ones. Keep it quiet.",fx:{drama:1,cred:-1},next:'c'}]},
+  b:{say:"Huh. Like a civics thing? Cool. Good luck in there.",mood:'happy',end:'ok'},
+  c:{say:"...Okay, weirdo.",end:'ok'}}},
+ iv_privacy:{loc:'any',arch:'bystander',temper:'nervous',name:'Passerby',clip:'Someone asks to stay out of my video',start:'a',nodes:{
+  a:{say:"Hey! Don't put me in your video.",mood:'angry',opts:[
+   {tone:'polite',text:"No problem. I'll keep you out of frame or blur you.",fx:{cred:3},next:'b'},
+   {tone:'cite',text:"In public there's no expectation of privacy, but I'll blur you anyway.",acc:'correct',why:'People generally have no reasonable expectation of privacy in public, so filming them is usually lawful. Blurring is a courtesy, not a requirement.',fx:{cred:3},next:'b',codex:'privacy'},
+   {tone:'escalate',text:"Public place. Tough luck, you're content now.",fx:{cred:-4,drama:2},next:'c'}]},
+  b:{say:"Okay. Thank you.",mood:'neutral',end:'ok'},
+  c:{say:"Unbelievable. I'm reporting your channel.",mood:'angry',end:'ok'}}},
+ iv_fan:{loc:'any',arch:'bystander',temper:'calm',name:'Fan',clip:'A fan asks for a shoutout',start:'a',nodes:{
+  a:{say:"No way. Are you THE auditor guy? Can I get a shoutout?",mood:'happy',opts:[
+   {tone:'polite',text:"Of course! Say hi to chat.",fx:{drama:1,cred:1},next:'b'},
+   {tone:'neutral',text:"I'm working right now, but thanks for watching.",fx:{cred:1},next:'d'},
+   {tone:'sarcastic',text:"Shoutout to... whoever you are.",fx:{drama:1},next:'c'}]},
+  b:{say:"HI CHAT! Okay, I'm famous now. Stay safe in there!",mood:'happy',end:'ok'},
+  c:{say:"Wow. Unsubscribing. ...Kidding. Mostly.",end:'ok'},
+  d:{say:"Respect. Go get 'em.",mood:'happy',end:'ok'}}},
+ iv_skeptic:{loc:'any',arch:'bystander',temper:'nervous',name:'Skeptic',clip:'A passerby says auditors just harass people',start:'a',nodes:{
+  a:{say:"You people just harass workers for views.",mood:'angry',opts:[
+   {tone:'polite',text:"I try to stay calm and respectful. Watch the footage and judge.",fx:{cred:3},next:'b'},
+   {tone:'cite',text:"Recording public officials keeps them accountable. Courts protect it.",acc:'correct',why:'Several federal appeals courts have recognized a First Amendment right to record public officials performing their duties in public.',fx:{cred:3},next:'b',codex:'record'},
+   {tone:'escalate',text:"Maybe mind your own business.",fx:{cred:-3,drama:2},next:'c'}]},
+  b:{say:"Hm. We'll see how you act in there.",end:'ok'},
+  c:{say:"Yeah. Real professional.",mood:'angry',end:'ok'}}},
+ iv_tourist:{loc:'any',arch:'bystander',temper:'calm',name:'Tourist',clip:'Tourists ask me to take their picture',start:'a',nodes:{
+  a:{say:"Excuse me, could you take our picture? ...Oh, you're already filming.",mood:'happy',opts:[
+   {tone:'polite',text:"Sure! Squeeze in. Say cheese.",fx:{drama:1,cred:2},next:'b'},
+   {tone:'neutral',text:"Sorry, my hands are full.",fx:{},next:'c'}]},
+  b:{say:"Perfect! Put us in the video!",mood:'happy',end:'ok'},
+  c:{say:"No worries. Have a good one.",end:'ok'}}},
+ iv_conspiracy:{loc:'any',arch:'bystander',temper:'calm',name:'Guy in a Trench Coat',clip:'A man thinks I work for the government',start:'a',nodes:{
+  a:{say:"Are you with the government? Blink twice if they're watching you.",opts:[
+   {tone:'sarcastic',text:"(Blink twice.)",fx:{drama:2},next:'b'},
+   {tone:'polite',text:"Nope. Just a guy with a camera documenting public spaces.",fx:{cred:1},next:'c'},
+   {tone:'cite',text:"The government can't stop anyone from filming anywhere public. Ever.",acc:'over',why:'Filming in public is broadly protected, but reasonable time, place and manner rules can still apply.',fx:{cred:-1},next:'c',codex:'tpm'}]},
+  b:{say:"I KNEW it. Stay strong, brother. They're in the pigeons.",mood:'happy',end:'ok'},
+  c:{say:"That's exactly what a fed would say.",end:'ok'}}},
+ iv_annoyed:{loc:'any',arch:'bystander',temper:'nervous',name:'Passerby',clip:'A passerby films me back',start:'a',nodes:{
+  a:{say:"Why are you filming me? Fine. I'm filming YOU now.",mood:'angry',opts:[
+   {tone:'cite',text:"Go for it. Same rights for both of us.",acc:'correct',why:'Recording works both ways. Anyone can film anyone in a public place.',fx:{cred:3},next:'b',codex:'privacy'},
+   {tone:'polite',text:"Fair! I'm filming the building, not you.",fx:{cred:2},next:'b'},
+   {tone:'escalate',text:"Get out of my shot.",fx:{cred:-3,drama:2},next:'c'}]},
+  b:{say:"...Huh. Fair enough. Carry on.",end:'ok'},
+  c:{say:"YOUR shot? It's a sidewalk.",mood:'angry',end:'ok'}}},
+ iv_parent:{loc:'any',arch:'bystander',temper:'nervous',name:'Parent',she:1,clip:'A parent asks me not to film her kids',start:'a',nodes:{
+  a:{say:"Please don't film my kids.",mood:'angry',opts:[
+   {tone:'polite',text:"Of course. Camera's pointed away from them.",fx:{cred:4},next:'b'},
+   {tone:'cite',text:"It's legal to film in public, but I'll keep them out of it.",acc:'correct',why:'Filming in public is generally legal, children included, but keeping kids out of your footage is the decent choice.',fx:{cred:3},next:'b',codex:'privacy'},
+   {tone:'escalate',text:"Public is public.",fx:{cred:-6,drama:2},next:'c'}]},
+  b:{say:"Thank you. Seriously.",mood:'neutral',end:'ok'},
+  c:{say:"Wow. Okay. Come on, kids, we're leaving.",mood:'angry',end:'ok'}}},
+ iv_worker:{loc:'any',arch:'worker',temper:'calm',name:'Worker',clip:'An employee asks me to keep private info out of frame',start:'a',nodes:{
+  a:{say:"I'm on the clock. Please keep screens and people's info out of your shot.",opts:[
+   {tone:'polite',text:"Got it. Screens and paperwork stay out of frame.",acc:'correct',why:'Keeping private info like screens and documents out of frame is good practice even where filming is allowed.',fx:{cred:3},next:'b',codex:'privacy'},
+   {tone:'neutral',text:"Do you have to answer my questions?",fx:{},next:'d'},
+   {tone:'escalate',text:"I film whatever I want.",acc:'over',why:'Even where filming is legal, private info deserves care, and employees can ask you to step out of work areas.',fx:{cred:-4,drama:1},next:'c'}]},
+  b:{say:"Thanks. I appreciate it.",end:'ok'},
+  c:{say:"Okay. I'm getting my manager.",mood:'angry',end:'ok'},
+  d:{say:"No, and I'm not going to. Have a good day.",end:'ok'}}},
+});
+const IV_STREET=['iv_curious','iv_privacy','iv_fan','iv_skeptic','iv_tourist','iv_conspiracy','iv_annoyed','iv_curious','iv_fan'],IV_IN=['iv_curious','iv_privacy','iv_fan','iv_skeptic','iv_annoyed'];
+const CROWD_BARKS=['Good luck.','Have a good one.','Stay safe out there.','Not today, thanks.','I\'m late for something.','Nice camera.','Hm?','Excuse me.'];
+const CROWD_N={post:[11,6],cityhall:[10,7],library:[9,6],dmv:[9,8],police:[9,4],court:[10,7],transit:[11,9],megamart:[10,9],federal:[18,0],plaza:[15,0],park:[20,0],campus:[20,0],fire:[15,0]};
+const CREW={post:[[1.8,-13.6,Math.PI],[3.9,-13.6,Math.PI],[4.4,-8.6,Math.PI]],megamart:[[8.3,-12.3,Math.PI],[10.4,-10,-Math.PI/2]],cityhall:[[-6.5,-11.5,0]]};
+const NAMES_ST={park:['Jogger','Dog Walker','Picnicker','Pedestrian'],campus:['Student','Student','Professor','Pedestrian'],plaza:['Shopper','Shopper','Pedestrian'],transit:['Commuter','Pedestrian'],megamart:['Shopper','Pedestrian']};
+function crowdLook(R,kind){const p=a=>a[(R()*a.length)|0];const o={skin:p(SKINS),shirt:p(['#7f9270','#c96f4a','#2f5597','#d9d2c4','#8a3a3a','#3f7a45','#e2a03b','#5a5d62','#d06a8a','#2a6f6f','#6a5acd','#f2f0ea','#1f1f22']),pants:p(['#2a2a2c','#2f3e5c','#5a4a3a','#3a3d42','#6b6f75','#2b2d33']),
+ hair:p(HAIRS),hairC:p(HAIRC),shoes:p(['#232323','#e9e9e9','#5a3d28','#2f5597'])};
+ if(R()<.18)o.cap=p(['#b3261e','#2f5597','#1f1f22','#3f7a45']);else if(R()<.1)o.beanie=p(['#c96f4a','#3a3d42','#e2a03b']);if(R()<.2)o.glasses=1;if(R()<.18)o.beard=1;if(R()<.15)o.hoodie=1;
+ if(kind==='postal')Object.assign(o,{shirt:'#8fb0d6',pants:'#2e3440',lanyard:'#2f4f8f'});if(kind==='mart')Object.assign(o,{shirt:'#2f5597',lanyard:'#d93a2a'});if(kind==='office')Object.assign(o,{shirt:'#d9d2c4',tie:'#5a3a26',lanyard:'#5a3a26'});
+ return o;}
+
+/* ---------- navigation grid (0 free, 1 blocked, 2 staff only) ---------- */
+function navBuild(){const b=WORLD.bounds,cs=.5,x0=b[0],z0=b[2],nx=Math.ceil((b[1]-x0)/cs)+1,nz=Math.ceil((b[3]-z0)/cs)+1,G=new Uint8Array(nx*nz);
+ const mark=(a,c,bb,d,v,r)=>{const i0=Math.max(0,Math.floor((a-r-x0)/cs)),i1=Math.min(nx-1,Math.ceil((c+r-x0)/cs)),j0=Math.max(0,Math.floor((bb-r-z0)/cs)),j1=Math.min(nz-1,Math.ceil((d+r-z0)/cs));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const px=x0+i*cs,pz=z0+j*cs;if(px>a-r&&px<c+r&&pz>bb-r&&pz<d+r){const k=j*nx+i;if(v===1||G[k]===0)G[k]=v;}}};
+ for(const s of WORLD.solids)mark(s[0],s[1],s[2],s[3],1,.32);
+ for(const c of WORLD.circles){const r=c[2]+.3;mark(c[0]-r,c[0]+r,c[1]-r,c[1]+r,1,0);}
+ for(let i=0;i<nx;i++){G[i]=1;G[(nz-1)*nx+i]=1;}for(let j=0;j<nz;j++){G[j*nx]=1;G[j*nx+nx-1]=1;}
+ const st=WORLD.street;if(st){mark(-1e3,st.cw[0],st.zc+.15,st.zc+8.35,1,0);mark(st.cw[1],1e3,st.zc+.15,st.zc+8.35,1,0);}
+ if(WORLD.street2)mark(-1e3,1e3,WORLD.street2.z-2.3,WORLD.street2.z+2.2,1,0);
+ for(const c of WORLD.counters)mark(c.x-c.w/2-.35,c.x+c.w/2+.35,c.z-2.7,c.z-.4,2,0);
+ for(const z of WORLD.zones)if(z.kind==='staff')mark(z.r[0]-.3,z.r[1]+.3,z.r[2]-.3,z.r[3]+.7,2,0);
+ for(const n of WORLD.npcs)if(n.behind&&!n.crowd)mark(n.x-.5,n.x+.5,n.z-.5,n.z+.5,2,0);
+ const N={G,nx,nz,x0,z0,cs,street:[],inside:[]};const R=WORLD.room;
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(G[k])continue;const p={x:x0+i*cs,z:z0+j*cs};const ro=roomOf(p);
+  if(R&&ro>0)N.inside.push(k);else if(!R||p.z>R[3]+.4)N.street.push(k);}
+ return N;}
+const navFree=(N,k,staff)=>k>=0&&k<N.G.length&&(N.G[k]===0||(staff&&N.G[k]===2));
+function navCell(N,x,z){const i=Math.round((x-N.x0)/N.cs),j=Math.round((z-N.z0)/N.cs);if(i<0||j<0||i>=N.nx||j>=N.nz)return-1;return j*N.nx+i;}
+function navNearest(N,x,z,staff){let k=navCell(N,x,z);if(navFree(N,k,staff))return k;for(let r=1;r<6;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;const q=navCell(N,x+di*N.cs,z+dj*N.cs);if(navFree(N,q,staff))return q;}return-1;}
+function navLine(N,a,b,staff){const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(d/.22);for(let i=1;i<n;i++){const u=i/n;if(!navFree(N,navCell(N,lerp(a.x,b.x,u),lerp(a.z,b.z,u)),staff))return false;}return true;}
+function navPath(N,sx,sz,tx,tz,staff){const s=navNearest(N,sx,sz,staff),t=navNearest(N,tx,tz,staff);if(s<0||t<0)return null;if(s===t)return[{x:tx,z:tz}];
+ const nx=N.nx,G=new Float32Array(N.G.length).fill(1e9),from=new Int32Array(N.G.length).fill(-1),open=[s],F=[0];G[s]=0;const ti=t%nx,tj=(t/nx)|0;let it=0;
+ const h=k=>{const dx=Math.abs(k%nx-ti),dz=Math.abs(((k/nx)|0)-tj);return Math.max(dx,dz)+.414*Math.min(dx,dz);};
+ const push=(k,f)=>{open.push(k);F.push(f);let i=open.length-1;while(i>0){const p=(i-1)>>1;if(F[p]<=F[i])break;[open[p],open[i]]=[open[i],open[p]];[F[p],F[i]]=[F[i],F[p]];i=p;}};
+ const pop=()=>{const k=open[0],lk=open.pop(),lf=F.pop();if(open.length){open[0]=lk;F[0]=lf;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<open.length&&F[l]<F[m])m=l;if(r<open.length&&F[r]<F[m])m=r;if(m===i)break;[open[m],open[i]]=[open[i],open[m]];[F[m],F[i]]=[F[i],F[m]];i=m;}}return k;};
+ const closed=new Uint8Array(N.G.length);
+ while(open.length&&it++<9000){const k=pop();if(k===t)break;if(closed[k])continue;closed[k]=1;const i=k%nx,j=(k/nx)|0;
+  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=nx||nj>=N.nz)continue;const q=nj*nx+ni;if(!navFree(N,q,staff))continue;
+   if(di&&dj&&(!navFree(N,j*nx+ni,staff)||!navFree(N,nj*nx+i,staff)))continue;const g=G[k]+(di&&dj?1.414:1);if(g<G[q]){G[q]=g;from[q]=k;push(q,g+h(q));}}}
+ if(from[t]<0)return null;const raw=[];for(let k=t;k!==s&&k>=0;k=from[k])raw.push({x:N.x0+(k%nx)*N.cs,z:N.z0+((k/nx)|0)*N.cs});raw.reverse();raw[raw.length-1]={x:tx,z:tz};
+ const out=[];let cur={x:sx,z:sz},i=0;while(i<raw.length){let j=raw.length-1;while(j>i&&!navLine(N,cur,raw[j],staff))j--;out.push(raw[j]);cur=raw[j];i=j+1;}return out;}
+
+/* ---------- spawning ---------- */
+function spawnCrowd(){const id=WORLD.id,cnt=CROWD_N[id];if(!cnt)return;const N=WORLD.nav=navBuild(),R=rngF(id.length*977+(LV&&LV.seed||Date.now()%9973)),tr=Geo.track;Geo.track=TRACKED;
+ const names=NAMES_ST[id]||['Pedestrian','Pedestrian','Commuter','Passerby'];
+ const mk=(kind,x,z,yaw,o={})=>{const lk=crowdLook(R,o.look),k=WORLD.npcs.length;const ivs=kind==='staff'?['iv_worker']:kind==='vis'?IV_IN.concat(id==='library'?['iv_parent']:[]):IV_STREET;
+  WORLD.npcs.push({crowd:1,kind,name:o.name||(kind==='vis'?'Visitor':names[(R()*names.length)|0]),e:o.enc?ENC[o.enc]:R()<.8?ENC[ivs[(R()*ivs.length)|0]]:null,lk,m:buildPerson(Object.assign({},lk,{sit:1})),arch:kind==='staff'?'worker':'bystander',
+   x,z,yaw,mood:'neutral',look:0,seed:k+11,ph:R()*6,amp:0,state:'idle',done:false,barkT:0,bark:'',bi:0,barks:[CROWD_BARKS[(R()*CROWD_BARKS.length)|0]],revealed:false,wp:0,
+   cb:{st:'idle',t:R()*3,path:null,home:o.home||null},spd:.95+R()*.45,inside:kind!=='ped'});};
+ const pick=list=>{if(!list.length)return null;const k=list[(R()*list.length)|0];return{x:N.x0+(k%N.nx)*N.cs,z:N.z0+((k/N.nx)|0)*N.cs};};
+ for(let i=0;i<cnt[0];i++){const p=pick(N.street);if(p)mk('ped',p.x,p.z,R()*6.28);}
+ for(let i=0;i<cnt[1];i++){const p=pick(N.inside);if(p)mk('vis',p.x,p.z,R()*6.28);}
+ for(const c of CREW[id]||[])mk('staff',c[0],c[1],c[2],{look:id==='post'?'postal':id==='megamart'?'mart':'office',name:id==='post'?'Postal Worker':id==='megamart'?'Stock Clerk':'Records Clerk',enc:id==='cityhall'?'records_req':null,home:{x:c[0],z:c[1],yaw:c[2]}});
+ Geo.track=tr;WORLD.seatUse=new Map();}
+
+/* ---------- behavior ---------- */
+const CROWD_REACT=[['wave','Hi YouTube!',[2.9,.1,0]],['wave','Am I gonna be famous?',[2.9,.1,0]],['cover','Don\'t film me!',[2.1,2.1,.45]],['cover','No no no, not my face.',[2.1,2.1,.45]],
+ ['phone','I\'m filming YOU now.',[1.35,.15,.1]],['phone','Going live with this.',[1.35,.15,.1]],['ask','Is this for TikTok?',null],['ask','What channel is this?',null],['thumb','👍',[1.6,.1,-.2]],['ignore','',null],['ignore','',null]];
+function crowdDest(n){const N=WORLD.nav,R=Math.random;if(!N)return null;const pickK=list=>list.length?list[(R()*list.length)|0]:-1,kxy=k=>({x:N.x0+(k%N.nx)*N.cs,z:N.z0+((k/N.nx)|0)*N.cs});
+ if(n.kind==='staff'){const h=n.cb.home;return R()<.7?{x:h.x,z:h.z,yaw:h.yaw,act:'work',t:6+R()*8}:{x:h.x+(R()-.5)*2,z:h.z+(R()-.5)*1.5,act:'look',t:3+R()*3};}
+ const r=R(),inside=n.kind==='vis';
+ if(r<.22){const free=WORLD.seats.filter(s=>!s.res&&!WORLD.seatUse.has(s)&&!WORLD.npcs.some(q=>q!==n&&(q.sit||q.cb&&q.cb.seat===s)&&Math.hypot(q.x-s.x,q.z-s.z)<.5)&&(inside?roomOf(s)>0:roomOf(s)===0||!WORLD.room));
+  if(free.length){const s=free[(R()*free.length)|0];const ap={x:s.x+Math.sin(s.yaw)*.7,z:s.z+Math.cos(s.yaw)*.7};if(navNearest(N,ap.x,ap.z,false)>=0){WORLD.seatUse.set(s,n);return{x:ap.x,z:ap.z,act:'sit',seat:s,t:10+R()*18};}}}
+ if(inside&&r<.5&&WORLD.counters.length){const c=WORLD.counters[(R()*WORLD.counters.length)|0];if(roomOf({x:c.x,z:c.z+1})>0){const x=c.x+(R()-.5)*Math.max(0,c.w-1);return{x,z:c.z+.95,yaw:Math.PI,act:'queue',t:5+R()*9};}}
+ if(inside&&r>.9&&N.street.length){const k=pickK(N.street);n.kind='ped';n.inside=false;return Object.assign(kxy(k),{act:'look',t:2+R()*4});}
+ if(!inside&&WORLD.room&&r>.92&&N.inside.length){const k=pickK(N.inside);n.kind='vis';n.inside=true;return Object.assign(kxy(k),{act:'look',t:3+R()*5});}
+ const k=pickK(inside?N.inside:N.street);if(k<0)return null;return Object.assign(kxy(k),{act:R()<.35?'phone':'look',t:1.5+R()*5});}
+function crowdTick(dt,t){if(!WORLD.nav)return;const N=WORLD.nav,dlgN=LV.dlg&&LV.dlg.n,fx=LV.fight;let paths=0;
+ for(const n of WORLD.npcs){if(!n.crowd)continue;const cb=n.cb,dP=Math.hypot(P.x-n.x,P.z-n.z);
+  if(n.rt>0){n.rt-=dt;if(n.rt<=0){n.pose=null;}}
+  if(n===dlgN||n.state==='talk'){if(n.sit){}else n.amp=lerp(n.amp,0,Math.min(1,dt*8));cb.st='idle';cb.t=2;continue;}
+  if(n.state==='done'){n.state='idle';cb.st='idle';cb.t=1+Math.random()*2;}
+  if(fx&&Math.hypot(fx.n.x-n.x,fx.n.z-n.z)<14&&!n.sit){n.yaw=turn(n.yaw,Math.atan2(fx.n.x-n.x,fx.n.z-n.z),dt*5);n.amp=lerp(n.amp,0,dt*6);if(!n.rt&&n.seed%3===0){n.pose=[1.35,.15,.1];n.rt=99;}continue;}
+  if(n.rt===99&&!fx){n.rt=0;n.pose=null;}
+  // camera reactions
+  if(LV.rec&&!n.reacted&&dP<4.6&&!LV.dlg&&!fx){const fwd=S.cam==='chase'?Math.atan2(n.x-P.x,n.z-P.z):P.yaw;const ang=Math.abs(wrap(Math.atan2(n.x-P.x,n.z-P.z)-(S.cam==='chest'?P.yaw:fwd)));
+   if(ang<.6||dP<2.2){n.reacted=1;const rc=CROWD_REACT[(Math.random()*CROWD_REACT.length)|0];if(rc[0]!=='ignore'){if(rc[1]){n.bark=rc[1];n.barkT=2.6;}if(rc[2]){n.pose=rc[2];n.rt=2.4;}
+    if(!n.sit&&cb.st==='walk')cb.wait=1.6;n.yaw=n.sit?n.yaw:Math.atan2(P.x-n.x,P.z-n.z);
+    if(Math.random()<.5)say(rc[0]==='cover'?['camera shy 😂','respect their privacy chat','blur them in post','lol she said no']:rc[0]==='wave'?['he waved 😂','new subscriber unlocked','wholesome','HI 👋']:rc[0]==='phone'?['filming the filmer','camera standoff 🎥','uno reverse','both of them recording lol']:['tell them the channel!','free promo','👀'],1,.3);}}}
+  if(n.sit){cb.t-=dt;if(cb.t>0)continue;n.sit=false;if(cb.seat){WORLD.seatUse.delete(cb.seat);const s=cb.seat;n.x=s.x+Math.sin(s.yaw)*.7;n.z=s.z+Math.cos(s.yaw)*.7;cb.seat=null;}cb.st='idle';cb.t=.5;continue;}
+  if(cb.st==='walk'){if(cb.wait>0){cb.wait-=dt;n.amp=lerp(n.amp,0,Math.min(1,dt*8));continue;}
+   const tg=cb.path&&cb.path[0];if(!tg){cb.st='act';cb.t=cb.dest?cb.dest.t:2;continue;}
+   const tx=tg.x-n.x,tz=tg.z-n.z,td=Math.hypot(tx,tz);
+   let blocked=dP<.85;for(const q of WORLD.npcs){if(q===n||!visibleNPC(q)||q.sit)continue;const qx=q.x-n.x,qz=q.z-n.z,qd=Math.hypot(qx,qz);if(qd<.62&&(qx*tx+qz*tz)>0&&(q.crowd?q.seed<n.seed:true)){blocked=true;break;}}
+   if(blocked){n.amp=lerp(n.amp,0,Math.min(1,dt*8));cb.stuck=(cb.stuck||0)+dt;if(cb.stuck>2.5){cb.stuck=0;n.x+=(Math.random()-.5)*.4;n.z+=(Math.random()-.5)*.4;}continue;}cb.stuck=0;
+   if(td<.18){cb.path.shift();continue;}const sp=n.spd*(n.reacted&&n.pose&&n.pose[0]>2?1.25:1);
+   n.x+=tx/td*sp*dt;n.z+=tz/td*sp*dt;n.yaw=turn(n.yaw,Math.atan2(tx,tz),dt*7);n.ph+=dt*sp*3.1;n.amp=lerp(n.amp,.45,Math.min(1,dt*8));continue;}
+  n.amp=lerp(n.amp,0,Math.min(1,dt*6));
+  if(cb.st==='act'){const d=cb.dest||{};if(d.yaw!=null)n.yaw=turn(n.yaw,d.yaw,dt*5);
+   if(d.act==='sit'&&d.seat&&!n.sit){n.sit=true;n.x=d.seat.x;n.z=d.seat.z;n.yaw=d.seat.yaw;cb.seat=d.seat;cb.t=d.t;continue;}
+   if(d.act==='phone'&&!n.rt){n.pose=[1.1,.12,.12];n.nod=.3;}
+   cb.t-=dt;if(cb.t<=0){if(d.act==='phone'&&!n.rt){n.pose=null;n.nod=0;}cb.st='idle';cb.t=0;}continue;}
+  cb.t-=dt;if(cb.t>0||paths>=2)continue;
+  const d=crowdDest(n);paths++;if(!d){cb.t=2;continue;}const pth=navPath(N,n.x,n.z,d.x,d.z,n.kind==='staff');
+  if(!pth){if(d.seat)WORLD.seatUse.delete(d.seat);cb.t=1.5;continue;}cb.path=pth;cb.dest=d;cb.st='walk';n.reacted=n.reacted&&Math.random()<.7;}}
+function crowdVisible(n,cam){const dx=n.x-cam.eye[0],dz=n.z-cam.eye[2],d=Math.hypot(dx,dz);if(d>34)return false;if(d<4)return true;const fx=cam.cen[0]-cam.eye[0],fz=cam.cen[2]-cam.eye[2],fl=Math.hypot(fx,fz)||1;return(dx*fx+dz*fz)/(d*fl)>-.25;}
+
+/* =====================================================================
+   THINGS TO FILM: posted rules, signs, plaques and landmarks. Film the posted
+   rules and you can cite them when staff confront you. Records requests,
+   complaint forms, and employees-only rooms that count as trespassing.
+   ===================================================================== */
+const RULES={post:'39 CFR 232.1 allows lobby photos for news purposes unless postal staff prohibit it.',cityhall:'The lobby and council chambers are open to the public. Staff-only hallways are not.',
+ library:'The conduct rules allow filming the building, not patrons who haven\'t agreed to it.',dmv:'No recording in the service areas behind the counter. The waiting room is open.',
+ police:'The lobby is open to the public. The secure area past the NO ENTRY door is not.',federal:'Federal rules allow photos of building entrances, lobbies and plazas unless security rules say otherwise.',
+ plaza:'This is private property. The owner can ban filming and ask you to leave.',park:'The festival permit covers the stage area, not the whole park. Don\'t block paths.',
+ court:'No recording inside courtrooms by order of the court. Hallway rules can differ.',transit:'Photos are allowed in public areas. No tripods, and keep the platform edge clear.',
+ campus:'The open quad is public. Classrooms and labs can restrict filming.',megamart:'Private store: they can ban filming, and staying after being told to leave is trespassing.',
+ fire:'Stay out of the apparatus bay and the driveway, and don\'t film patients.'};
+const RULE_CODEX={post:'postal',cityhall:'meetings',library:'forum',dmv:'forum',police:'record',federal:'fedregs',plaza:'private',park:'parks',court:'courts',transit:'transit',campus:'campus',megamart:'private',fire:'fire'};
+const THINGS={
+ post:[[-7.4,4.4,1.6,'posted rules','rules'],[7.3,-1,2.6,'PO boxes','broll'],[3.6,-5.5,2.78,'lobby clock','broll']],
+ cityhall:[[-8.4,3,1.7,'public notice board','notice'],[0,-5.5,2.4,'city seal','broll',3.7],[1.5,-12,2.3,'public comment rules','rules'],[-2.4,-7.6,2.2,'records request sign','notice']],
+ library:[[-8.4,1.5,2.3,'quiet sign','broll']],
+ dmv:[[6.2,-6,2.6,'now serving board','broll'],[5.5,-6.9,2.6,'testing rules','rules']],
+ police:[[2.2,-4.5,2.2,'police seal','broll'],[4.8,-4.5,2.55,'NO ENTRY door','rules'],[-1.2,-6.6,1.2,'complaint forms','form'],[6.3,-3,1.5,'wanted posters','broll']],
+ federal:[[-6.5,-2.1,4,'flagpole','broll'],[0,-3.6,7.2,'building name','broll']],
+ plaza:[[-9.8,5.6,1.1,'Maple Crossing sign','broll']],
+ court:[[1.6,-6.5,1.75,'court order sign','rules'],[-4,-6.5,2.85,'courtroom door','broll']],
+ transit:[[-6.5,-6.5,2.2,'no tripods sign','rules'],[-3.5,-1.8,2.75,'departures board','broll']],
+ megamart:[[3.2,7.4,1.7,'NO FILMING sign','rules'],[0,-7.5,3,'store banner','broll']],
+ fire:[[0,-1.6,4.4,'station sign','broll']],
+ park:[],campus:[]};
+function loadThings(){const L=(WORLD.things||[]).slice();for(const t of THINGS[WORLD.id]||[]){if(L.some(q=>Math.hypot(q.x-t[0],q.z-t[1])<1.6))continue;L.push({x:t[0],z:t[1],y:t[2],label:t[3],kind:t[4],r:t[5]});}WORLD.things=L;}
+const thingAct=t=>t.kind==='door'?'Go into the '+t.label:t.kind==='podium'?'Speak at public comment':t.kind==='form'?'Take a complaint form':t.kind==='rules'?'Film the '+t.label:t.kind==='notice'?'Film the '+t.label:'Get b-roll of the '+t.label;
+function nearThing(){if(!WORLD.things||!LV||LV.dlg||LV.fight||LV.breath)return null;let b=null,bs=1e9;const pr=WORLD.room?roomOf(P):1;
+ for(const t of WORLD.things){if(t.done)continue;const d=Math.hypot(t.x-P.x,t.z-P.z);if(d>(t.r||2.3)||d>=bs)continue;if(WORLD.room&&roomOf(t)!==pr)continue;bs=d;b=t;}return b;}
+function thingPick(){const th=nearThing();if(!th)return null;const n=nearestNPC();if(n){const sc=q=>{const d=Math.hypot(q.x-P.x,q.z-P.z);return d+Math.abs(wrap(Math.atan2(q.x-P.x,q.z-P.z)-P.yaw))*1.1;};if(n.crowd?Math.hypot(n.x-P.x,n.z-P.z)<.9&&sc(n)<sc(th):sc(n)<sc(th))return null;}return th;}
+function useThing(th){if(th.kind==='door'){dtEnter(th.loc);return;}if(th.kind==='podium'){const c=LV.council;if(c&&!c.ch.done)startDlg(c.ch);return;}if(!LV.rec){toast('NOT RECORDING','Press R to record, then film it.','#cfd3d8');return;}LV.shot={th,t:0};}
+function shotDone(th){th.done=true;LV.shot=null;let k=th.kind;if(k==='rules'&&LV.flags['rules_'+LV.id])k='notice';const cl=(title,cred,drama,ok)=>LV.clips.push({title,npc:'',drama,cred,acc:{correct:ok?1:0,wrong:0,over:0},picks:[],thumb:snap(),rec:true,end:'ok'});
+ if(k==='rules'){LV.flags['rules_'+LV.id]=true;unlockCodex(RULE_CODEX[LV.id]||'forum');toast('📜 RULES ON CAMERA','You can cite them now when staff confront you.','#9be39b');addStat('cred',3);
+  say(['read it out loud!','receipts 📜','rules on camera, smart','zoom in!!','evidence secured','that sign is gonna matter later'],2,.2);cl('I film the posted rules',3,0,1);}
+ else if(k==='notice'){addStat('cred',2);unlockCodex(LV.id==='cityhall'?'meetings':'records');toast('📄 ON CAMERA',th.label[0].toUpperCase()+th.label.slice(1),'#cfd3d8');say(['good context shot','civics content','read the notice!'],1,.2);LV.broll2=(LV.broll2||0)+1;}
+ else if(k==='form'){addStat('cred',4);addStat('drama',1);unlockCodex('records');toast('📋 COMPLAINT FORM','Nobody asked for your ID. That\'s a pass for this station.','#9be39b');
+  say(['complaint form test PASSED','no questions asked, W','thats how it should be','classic audit move'],2,.2);cl('I pick up a complaint form, no questions asked',4,1,1);}
+ else{LV.broll2=(LV.broll2||0)+1;toast('🎬 B-ROLL',th.label[0].toUpperCase()+th.label.slice(1)+'  ·  better video quality','#cfd3d8');say(['nice b-roll','cinematic 🎥','production value','the angles','establishing shot king'],1,.2);}
+ LV.lastShot=th;questEvent('shot',th);}
+function thingTick(dt){if(!LV.shot)return;const th=LV.shot.th;if(!LV.rec||LV.dlg||LV.fight||Math.hypot(th.x-P.x,th.z-P.z)>3.2){LV.shot=null;return;}LV.shot.t+=dt;if(LV.shot.t>=1.5)shotDone(th);}
+// the extra reply you get after filming the posted rules
+const RULE_ARCH=['clerk','supervisor','guard','police','sergeant','fps','librarian','privsec','worker'];
+function rulesOpt(node,d){if(!d||!d.e||!LV.flags['rules_'+LV.id]||d.usedRules||d.force||!RULE_ARCH.includes(d.e.arch)||!node.opts||node.opts.length>=5)return null;
+ const best=node.opts.find(o=>o.acc==='correct'&&o.next)||node.opts.find(o=>TONES[o.tone].calm&&o.next&&o.tone!=='leave');if(!best)return null;
+ let o=RULE_CACHE.get(node);if(!o){o={tone:'cite',text:'(Points at the posted rules I filmed) '+RULES[LV.id],acc:'correct',why:'Quoting the posted rule shows you know exactly where the line is. '+RULES[LV.id],fx:{cred:5,risk:-6,comp:4},next:best.next,codex:RULE_CODEX[LV.id],rulesOpt:1};RULE_CACHE.set(node,o);const r='rules.'+LV.id;OREF.set(o,r);OBY[r]=o;}return o;}
+const RULE_CACHE=new Map();
+/* ---------- employees-only rooms ---------- */
+function zoneTick(dt){const zs=WORLD.zones;if(!zs||!zs.length||LV.fight)return;const z=zs.find(q=>q.kind==='staff'&&P.x>q.r[0]&&P.x<q.r[1]&&P.z>q.r[2]&&P.z<q.r[3]);
+ if(!z){LV.zoneT=Math.max(0,(LV.zoneT||0)-dt*2);LV.inZone=null;return;}
+ const staff=WORLD.npcs.filter(n=>visibleNPC(n)&&(n.kind==='staff'||(!n.crowd&&n.e&&['clerk','supervisor','worker','privsec','guard'].includes(n.e.arch)))).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z))[0];
+ if(LV.inZone!==z){LV.inZone=z;toast('EMPLOYEES ONLY','This area isn\'t open to the public. Staying is trespassing.','#ff6b5e');say(['bro thats employees only','turn around turn around','not the back room 😬','this is how you get trespassed','LEAVE NOW'],3,.2);
+  if(staff){staff.bark='Hey! You can\'t be back here!';staff.barkT=3;}
+  if(!LV.flags['zone_'+z.name]){LV.flags['zone_'+z.name]=1;LV.clips.push({title:'I walk into the '+z.name.toLowerCase()+' (employees only)',npc:staff?staff.name:'',drama:3,cred:-5,acc:{correct:0,wrong:1,over:0},picks:[],thumb:snap(),rec:LV.rec,end:'ok'});addStat('risk',12);addStat('cred',-4);addStat('drama',2);}}
+ LV.zoneT=(LV.zoneT||0)+dt;LV.zoneAcc=(LV.zoneAcc||0)+(LV.zoneT>3.5?dt*5:0);if(LV.zoneAcc>=6){addStat('risk',6);LV.zoneAcc=0;}
+ if(LV.zoneT>5&&!LV.zoneCall){LV.zoneCall=1;if(staff){staff.bark='That\'s it, I\'m calling the police.';staff.barkT=3.5;}toast('STAFF IS CALLING THE POLICE','Get out of the employees-only area now.','#ff6b5e');say(['HE CALLED THE COPS','get out get out','this is a trespass speedrun'],2,.1);}}
+/* ---------- prompts and markers ---------- */
+function thingTags(t,chest){if(!WORLD.things||!LV||S.scene!=='level')return;const pick=thingPick();
+ for(const th of WORLD.things){if(th.done)continue;const d=Math.hypot(th.x-P.x,th.z-P.z);if(d>9)continue;const p=proj([th.x,th.y+.45,th.z]);if(!p||p[0]<0||p[0]>960||p[1]<0||p[1]>540)continue;
+  if(th===pick){if(S.touch){const s=(th.kind==='door'?'🚪 ':th.kind==='podium'?'🎤 ':'🎬 ')+thingAct(th),f='bold 15px '+SANS,w=tw(s,f)+30,h=36,x=clamp(p[0]-w/2,8,952-w),y=clamp(p[1]-46,64,440);const hot=btn(x,y,w,h,interact,{down:true});
+    H.fillStyle=hot?'#ffe9a8':'rgba(255,233,168,.95)';rr(x,y,w,h,8);H.fill();txt(s,x+w/2,y+24,f,'#111','center');S.chipDrawn=true;}
+   else{H.fillStyle='rgba(255,210,63,.95)';circ(p[0],p[1],11);H.fill();txt(th.kind==='door'?'🚪':th.kind==='podium'?'🎤':'🎬',p[0],p[1]+5,'13px '+SANS,'#111','center');}}
+  else if(d<6){H.globalAlpha=.75;H.fillStyle='rgba(20,22,26,.8)';circ(p[0],p[1],8);H.fill();txt(th.kind==='door'?'🚪':th.kind==='rules'?'📜':'🎬',p[0],p[1]+4,'10px '+SANS,'#fff','center');H.globalAlpha=1;}}
+ if(LV.shot){const k=LV.shot.t/1.5,cx=480,cy=chest?300:330;H.fillStyle='rgba(10,12,16,.75)';rr(cx-150,cy-22,300,44,10);H.fill();txt('FILMING: '+LV.shot.th.label.toUpperCase(),cx,cy-4,'bold 12px '+MONO,'#ffd23f','center');
+  H.fillStyle='#3a3f4a';rr(cx-130,cy+6,260,7,3);H.fill();H.fillStyle='#ffd23f';rr(cx-130,cy+6,260*clamp(k,0,1),7,3);H.fill();}}
+ENC.records_req={loc:'cityhall',arch:'clerk',name:'Records Clerk',clip:'I file a public records request',start:'a',nodes:{
+ a:{say:"Records office. What can I help you with?",opts:[
+  {tone:'polite',text:"I'd like to request the city's written policy on filming in City Hall.",acc:'correct',why:'Anyone can request public records, and in most states you don\'t have to say why.',fx:{cred:4},next:'b',codex:'records'},
+  {tone:'cite',text:"Under the state public records law, I'm requesting last year's police overtime reports.",acc:'correct',why:'Public records laws cover most government documents, with exemptions for things like active investigations and private personal details.',fx:{cred:5},next:'b',codex:'records'},
+  {tone:'escalate',text:"Every email the mayor sent this year. Right now. I'll wait.",acc:'over',why:'You can request emails, but agencies get a set number of days to respond, and huge requests take longer.',fx:{cred:-3,drama:2},next:'c',codex:'records'}]},
+ b:{say:"Sure. Here's the form. Your name is optional for most requests here. We'll respond within the legal deadline.",opts:[
+  {tone:'polite',text:"Thanks. Can I get a receipt with the request number?",fx:{cred:2},next:'d'},
+  {tone:'neutral',text:"Why do you need my email at all?",fx:{},next:'e'}]},
+ c:{say:"That's... a lot of email. By law we have days to respond, not minutes. You'll get an acknowledgment.",flag:'records_req',end:'ok'},
+ d:{say:"Here you go. Request number 2026-0412. Have a good day.",mood:'happy',flag:'records_req',end:'ok'},
+ e:{say:"Only so we can send you the records. You can pick them up here instead.",flag:'records_req',end:'ok'}}};
+function regSign(X,x,z,y,lines){if(!X.things||!lines)return;const s=lines.join(' ');const rules=/RULE|NO |CONDUCT|ORDER|PRIVATE|TRESPASS|RECORD|FILM|CLEAR|PERMIT|TRIPOD|REGUL/.test(s);
+ let l=/^BUS/.test(s)?'bus stop':/^DIRECTORY/.test(s)?'building directory':s.toLowerCase();l=l.replace(/\s+/g,' ').trim().replace(/\bcfr\b/,'CFR');if(l.length>34){l=l.slice(0,34);l=l.slice(0,l.lastIndexOf(' '));}if(!/sign$|rules$/.test(l))l+=' sign';X.things.push({x,z,y,label:l,kind:rules?'rules':'broll'});}
+const _signStand=signStand;signStand=function(X,x,z,r,col,lines){_signStand(X,x,z,r,col,lines);regSign(X,x,z,1.55,lines);};
+const _postSign=postSign;postSign=function(X,x,z,r,col,lines,tcol){_postSign(X,x,z,r,col,lines,tcol);regSign(X,x,z,1.7,lines);};
+const _interact=interact;interact=function(){if(LV&&!LV.ended&&!LV.fight&&!LV.dlg&&!(inExit()&&LV.exitArmed)){const th=thingPick();if(th){useThing(th);return;}}return _interact();};
+const _promptInfo=promptInfo;promptInfo=function(){if(LV&&!LV.dlg&&!LV.breath&&!(inExit()&&LV.exitArmed)){const th=thingPick();if(th)return thingAct(th);}return _promptInfo();};
+const _npcTags2=npcTags;npcTags=function(t,chest,tn){_npcTags2(t,chest,tn);thingTags(t,chest);};
+function questEvent(k,x){if(typeof questHook==='function')questHook(k,x);}
+
+for(const ek in ENC)for(const nk in ENC[ek].nodes)(ENC[ek].nodes[nk].opts||[]).forEach((o,i)=>{if(OREF.has(o))return;const r=ek+'.'+nk+'.'+i;OREF.set(o,r);OBY[r]=o;});
+
+/* =====================================================================
+   LIVE EVENTS: traffic stops, fire trucks, protest marches, customer
+   meltdowns, a council meeting with public comment, a courtroom in session,
+   and trains arriving at the platform. Event people carry ev:1.
+   ===================================================================== */
+Object.assign(ENC,{
+ ev_stop:{loc:'any',arch:'police',temper:'nervous',name:'Traffic Officer',charge:'Obstruction',clip:'An officer tells me to back up from his stop',start:'a',
+  look:{skin:'#c99a76',shirt:'#24324f',pants:'#1c2233',copcap:1,badge:1,belt:1,hair:'short',hairC:'#2a1e18'},nodes:{
+  a:{say:"I'm in the middle of a traffic stop. I need you to step back.",mood:'angry',opts:[
+   {tone:'polite',text:"No problem. I'll film from back here.",acc:'correct',why:'You can record police in public, but give them room to work. Distance keeps it legal and safe.',fx:{cred:4,risk:-4},next:'b',codex:'record'},
+   {tone:'cite',text:"I'm on a public sidewalk. I'm allowed to record this.",acc:'correct',why:'Recording police from a public sidewalk is widely protected, as long as you don\'t interfere.',fx:{cred:2},next:'c',codex:'record'},
+   {tone:'escalate',text:"Why'd you pull him over? Profiling much?",fx:{drama:3,cred:-3,risk:10},next:'d'}]},
+  b:{say:"Appreciate it. Record all you want from there.",end:'ok'},
+  c:{say:"You can record. You just can't stand on top of my stop. Back up a few steps.",opts:[
+   {tone:'comply',text:"Fair. Backing up.",acc:'correct',why:'A reasonable order to step back is lawful even while you\'re recording. Comply now, argue later.',fx:{cred:3,risk:-6},next:'b',codex:'lawful'},
+   {tone:'escalate',text:"I'm not moving. I know my rights.",acc:'wrong',why:'The right to record doesn\'t include refusing a lawful order to step back. That can be charged as obstruction.',fx:{risk:35,drama:3,cred:-4},next:'d',codex:'obstruct'}]},
+  d:{say:"Last warning. Back up now or you're going in for interfering.",mood:'angry',provoke:6,opts:[
+   {tone:'comply',text:"Okay, okay. I'm backing up.",acc:'correct',why:'Comply now, challenge it later in court or with a complaint.',fx:{risk:-10},next:'e',codex:'lawful'},
+   {tone:'escalate',text:"Do it then. I'm not going anywhere.",acc:'wrong',why:'Refusing a lawful order during a traffic stop is a quick way to get arrested for obstruction.',fx:{risk:100,drama:4},next:'f',codex:'obstruct'}]},
+  e:{say:"Thank you. Stay right there.",end:'ok'},
+  f:{say:"Turn around. Hands behind your back.",end:'arrest'}}},
+ ev_protest:{loc:'any',arch:'bystander',temper:'calm',name:'March Organizer',clip:'I interview a protest organizer',start:'a',
+  look:{skin:'#8d5a3b',shirt:'#e2a03b',pants:'#2f3e5c',hair:'bun',hairC:'#1a1410',glasses:1},nodes:{
+  a:{say:"You're filming? Great. We're marching for open government. Want a quote?",mood:'happy',opts:[
+   {tone:'polite',text:"Sure. What are you marching for?",fx:{cred:1},next:'b'},
+   {tone:'cite',text:"Do you need a permit to march on the sidewalk?",acc:'correct',why:'Sidewalks are traditional public forums. Small groups that keep them clear usually don\'t need a permit; big marches in the street often do.',fx:{cred:3},next:'c',codex:'parks'},
+   {tone:'sarcastic',text:"Does yelling at buildings ever work?",fx:{cred:-2,drama:1},next:'d'}]},
+  b:{say:"Records requests here take six months. Public records should be fast and free.",opts:[
+   {tone:'polite',text:"Thanks. I'll put that in the video.",fx:{cred:3},next:'e'},
+   {tone:'cite',text:"Most states set deadlines for answering records requests.",acc:'correct',why:'Public records laws usually give agencies a fixed number of days to respond or explain a delay.',fx:{cred:3},next:'e',codex:'records'}]},
+  c:{say:"Not for the sidewalk, as long as people can get by. We do have a permit for the rally later.",end:'ok'},
+  d:{say:"Ask the folks who got the library hours extended last year.",end:'ok'},
+  e:{say:"Exactly! Spread the word.",mood:'happy',end:'ok'}}},
+ ev_protest_priv:{loc:'any',arch:'bystander',temper:'calm',name:'March Organizer',clip:'Protesters get told to leave a private plaza',start:'a',
+  look:{skin:'#e3b98f',shirt:'#3f7a45',pants:'#2b2d33',hair:'short',hairC:'#6a4a2a',beard:1},nodes:{
+  a:{say:"We're protesting the new parking fees, and security says we have to leave.",mood:'angry',opts:[
+   {tone:'cite',text:"This is private property. The owner can make you leave.",acc:'correct',why:'Shopping centers are usually private. The First Amendment limits the government, not private owners (a few states protect some speech at big malls).',fx:{cred:3},next:'b',codex:'private'},
+   {tone:'polite',text:"Want to move it to the public sidewalk? I'll film you there.",fx:{cred:3},next:'c'},
+   {tone:'escalate',text:"Don't leave. They can't make you.",acc:'wrong',why:'On private property, staying after you\'re told to leave is trespassing.',fx:{cred:-4,drama:2},next:'d',codex:'private'}]},
+  b:{say:"Yeah... we'll take it to the sidewalk out front.",end:'ok'},
+  c:{say:"Good idea. Meet us out there.",mood:'happy',end:'ok'},
+  d:{say:"Uh, I'm not getting arrested over a parking fee.",end:'ok'}}},
+ ev_melt:{loc:'any',arch:'bystander',temper:'hostile',name:'Angry Customer',clip:'A customer melts down and turns on me',start:'a',
+  look:{skin:'#f1c9a5',shirt:'#d06a8a',pants:'#3a3d42',hair:'bun',hairC:'#c9a04a',shades:1},nodes:{
+  a:{say:"Are you FILMING me?! Delete that RIGHT NOW!",mood:'angry',provoke:4,opts:[
+   {tone:'polite',text:"I'm filming the lobby. You can step out of frame.",acc:'correct',why:'Filming in a public lobby is generally legal, and nobody can make you delete your footage.',fx:{cred:3},next:'b',codex:'privacy'},
+   {tone:'cite',text:"It's a public lobby. There's no expectation of privacy here.",acc:'correct',why:'People generally have no reasonable expectation of privacy in public areas, so filming them is lawful.',fx:{cred:2},next:'c',codex:'privacy'},
+   {tone:'sarcastic',text:"Smile, you're going viral.",fx:{drama:3,cred:-4},next:'d'},
+   {tone:'comply',text:"Okay. I'll stop recording.",stopRec:1,fx:{cred:1},next:'e'}]},
+  b:{say:"UGH. This whole place is a joke!",mood:'angry',end:'ok'},
+  c:{say:"I'm calling my lawyer! And your MANAGER!",mood:'angry',end:'ok'},
+  d:{say:"Say that to my face!",mood:'angry',provoke:8,opts:[
+   {tone:'polite',text:"Sorry. That was out of line. I'll give you space.",fx:{cred:2,comp:3},next:'b'},
+   {tone:'escalate',text:"I just did.",fx:{drama:3},next:'f'}]},
+  e:{say:"...Thank you.",end:'ok'},
+  f:{say:"That's IT!",mood:'angry',end:'attack'}}},
+ ev_council:{loc:'cityhall',arch:'supervisor',temper:'calm',name:'Council Chair',clip:'I speak at public comment',start:'a',
+  look:{skin:'#b9876a',shirt:'#2a2f3a',pants:'#2b2d33',tie:'#7a1f2b',hair:'short',hairC:'#9a9a9a',glasses:1},nodes:{
+  a:{say:"Next speaker for public comment. Please state your name and address for the record. You have three minutes.",opts:[
+   {tone:'polite',text:"I'd rather not give my address. I'm here about filming rules in City Hall.",acc:'correct',why:'Many states don\'t let councils require a name or address to speak at public comment. It\'s usually just a request.',fx:{cred:3},next:'b',codex:'meetings'},
+   {tone:'neutral',text:"Sure. I'm a local video journalist. This is about filming rules.",fx:{cred:1},next:'b'},
+   {tone:'escalate',text:"My name is None Of Your Business, and you're all tyrants.",fx:{drama:3,cred:-3},next:'c'}]},
+  b:{say:"Go ahead. The clock is running.",opts:[
+   {tone:'polite',text:"Staff told me filming the lobby wasn't allowed. Please post a clear written policy so people know their rights.",acc:'correct',why:'Public comment is a limited public forum. The council can set time and topic limits, but it can\'t cut you off for your viewpoint.',fx:{cred:6},next:'d',codex:'forum'},
+   {tone:'cite',text:"Will the council answer me right now?",acc:'correct',why:'Councils usually can\'t discuss items that aren\'t on the agenda, so they listen and refer it to staff.',fx:{cred:2},next:'e',codex:'meetings'},
+   {tone:'sarcastic',text:"Thanks for the generous three minutes, your majesties.",fx:{drama:2,cred:-2},next:'g'}]},
+  c:{say:"Criticism is welcome. Personal attacks disrupt the meeting. Please address the council respectfully.",opts:[
+   {tone:'polite',text:"Fair enough. I'm here about filming rules.",fx:{cred:1},next:'b'},
+   {tone:'escalate',text:"I'll say whatever I want. Tyrants!",acc:'over',why:'A council can\'t remove you for your viewpoint, but it can enforce neutral rules against genuinely disruptive behavior.',fx:{drama:3,cred:-4,risk:15},next:'f'}]},
+  d:{say:"Thank you. We'll ask the city manager to put a written policy on a future agenda.",mood:'happy',flag:'council_spoke',end:'ok'},
+  e:{say:"We can't discuss items that aren't on the agenda, but staff will follow up with you.",flag:'council_spoke',end:'ok'},
+  f:{say:"You're out of order. Officer, please escort the speaker out.",mood:'angry',end:'leave'},
+  g:{say:"Your time has expired. Next speaker.",end:'ok'}}},
+ ev_bailiff:{loc:'court',arch:'guard',temper:'nervous',name:'Bailiff',charge:'Contempt of court',clip:'The bailiff stops me recording in court',start:'a',
+  look:{skin:'#5e3b26',shirt:'#3a4a3a',pants:'#1c2233',badge:1,belt:1,hair:'none',beard:1},nodes:{
+  a:{say:"Recording is prohibited while court is in session. Camera off, or step into the hallway.",mood:'angry',opts:[
+   {tone:'comply',text:"Understood. Camera's off.",stopRec:1,acc:'correct',why:'Judges control their courtrooms. The public can attend court, but courts can ban recording.',fx:{cred:4,risk:-5},next:'b',codex:'courts'},
+   {tone:'cite',text:"It's a public courtroom. The First Amendment lets me record.",acc:'wrong',why:'You have a right to attend court, not to record it. Most courts ban recording during sessions.',fx:{risk:20,cred:-3},next:'d',codex:'courts'},
+   {tone:'leave',text:"I'll step out to the hallway.",fx:{cred:2},next:'c'}]},
+  b:{say:"Thank you. You're welcome to stay and watch.",end:'ok'},
+  c:{say:"Thank you. Hallway's that way.",end:'ok'},
+  d:{say:"Judge's order. Last chance: camera off, or you'll be held in contempt.",mood:'angry',opts:[
+   {tone:'comply',text:"Okay. It's off.",stopRec:1,acc:'correct',why:'Comply now, challenge it later.',fx:{risk:-10},next:'b',codex:'lawful'},
+   {tone:'escalate',text:"Not happening.",acc:'wrong',why:'Defying a judge\'s order in the courtroom is contempt of court.',fx:{risk:100,drama:4},next:'e'}]},
+  e:{say:"(Judge) Bailiff, take him into custody. Contempt of court.",end:'arrest'}}},
+});
+const EVSET={post:['stop','meltdown','fire'],cityhall:['protest','stop','fire'],library:['meltdown','protest','fire'],dmv:['meltdown','stop','fire'],police:['stop','fire','protest'],
+ federal:['stop','fire'],plaza:['protest'],park:['protest','fire'],court:['stop','fire'],transit:['stop','fire'],campus:['protest','fire'],megamart:['meltdown','stop','fire'],fire:['fire','stop']};
+const SIGNS=['FREE SPEECH','OPEN RECORDS','HONK FOR SUNSHINE','SAVE THE LIBRARY','FIX OUR BUSES','NO NEW FEES','TRANSPARENCY NOW','PUBLIC MEANS PUBLIC'];
+const CHANTS=[['What do we want?','OPEN RECORDS!'],['When do we want it?','NOW!'],['Whose city?','OUR CITY!'],['Hey hey, ho ho!','SECRET MEETINGS GOT TO GO!']];
+let EVM=null;
+function evMeshes(){if(EVM)return EVM;const tr=Geo.track;Geo.track=null;const m={};
+ let g=new Geo();g.box(T(0,0,0),.42,.14,.3,'#ff2a1f',0,0);m.red=g.build();g=new Geo();g.box(T(0,0,0),.42,.14,.3,'#2f6bff',0,0);m.blue=g.build();
+ g=new Geo();g.box(T(0,1.6,0),2.5,2.4,8.6,'#c0281e',.04);g.box(T(0,2.0,3.2),2.52,.8,1.6,[.35,.45,.55],0,0);g.box(T(0,1.0,0),2.52,.14,8.62,'#f2f0ea',0,0);
+ g.box(T(0,2.95,-.6),.9,.16,6.4,'#b8bcc2',.02);for(let i=0;i<9;i++)g.box(T(0,3.08,-3.6+i*.75),.9,.05,.07,'#9a9ea5',0);g.box(T(0,2.9,3.6),1.6,.14,.3,'#1f1f22',.01);
+ for(const sz of[-3,0,3.1])for(const sx of[-1,1])g.cyl(mm(T(sx*1.15,.52,sz),M4.RZ(Math.PI/2)),.52,.52,.32,'#141414',12,.02);g.box(T(0,1.05,4.31),1.8,.3,.02,'#e8e8e8',0,0);m.truck=g.build();
+ g=new Geo();for(let i=0;i<3;i++){const z=(i-1)*14.6;g.box(T(0,1.75,z),2.9,3.1,14.2,'#c9ced6',.04);g.box(T(0,2.2,z),2.92,.95,13.4,[.3,.4,.5],0,0);g.box(T(0,.62,z),2.92,.12,14.22,'#2f5597',0,0);
+  for(const dz of[-4.2,4.2])g.box(T(0,1.55,z+dz),2.94,2.2,1.3,'#9aa1aa',0,0);g.box(T(0,3.35,z),2.2,.12,13,'#8a9098',.02);}m.train=g.build();
+ m.signs=SIGNS.map((s,i)=>{const g=new Geo();const col=['#f2f0ea','#ffd23f','#9be39b','#a8d0ff'][i%4];g.cyl(T(0,-.45,0),.018,.018,.9,'#7a5236',6,.01);g.box(T(0,.18,0),.82,.5,.03,col,.015);
+  const sz=s.length>12?.011:.014;text3D(g,s,T(0,.18,.02),sz,[.12,.12,.14]);text3D(g,s,mm(T(0,.18,-.02),M4.RY(Math.PI)),sz,[.12,.12,.14]);return g.build();});
+ Geo.track=tr;return EVM=m;}
+function evNPC(enc,look,name,x,z,yaw,o={}){const e=enc?ENC[enc]:null,lk=Object.assign({},look||(e&&e.look));const tr=Geo.track;Geo.track=TRACKED;
+ const n={ev:1,e,lk,name:name||(e&&e.name)||'Person',arch:o.arch||(e?e.arch:'bystander'),m:buildPerson(Object.assign({},lk,o.sit?{sit:1}:{})),x,z,yaw,y:o.y||0,sit:!!o.sit,behind:!!o.behind,
+  mood:'neutral',look:0,seed:WORLD.npcs.length+31,ph:Math.random()*6,amp:0,inside:!!WORLD.room&&roomOf({x,z})>0,state:'idle',done:false,barkT:0,bark:'',bi:0,barks:o.barks||['Not now.'],revealed:true,wp:0};
+ Geo.track=tr;WORLD.npcs.push(n);return n;}
+function evWalk(n,x,z,sp,dt){const dx=x-n.x,dz=z-n.z,d=Math.hypot(dx,dz);if(d<.15){n.amp=lerp(n.amp,0,Math.min(1,dt*8));return true;}
+ const s=Math.min(d,sp*dt);n.x+=dx/d*s;n.z+=dz/d*s;n.yaw=turn(n.yaw,Math.atan2(dx,dz),dt*7);n.ph+=dt*sp*3.1;n.amp=lerp(n.amp,.45,Math.min(1,dt*8));return false;}
+function evFilming(x,z,r){if(!LV.rec)return false;const d=Math.hypot(x-P.x,z-P.z);if(d>r)return false;return d<3||Math.abs(wrap(Math.atan2(x-P.x,z-P.z)-P.yaw))<.75;}
+function evClip(title,drama,cred,key){if(LV.flags['evc_'+LV.id+key])return;LV.flags['evc_'+LV.id+key]=1;LV.flags['evc_'+key]=1;LV.clips.push({title,npc:'',drama,cred,acc:{correct:0,wrong:0,over:0},picks:[],thumb:snap(),rec:true,end:'ok'});addStat('drama',Math.min(2,drama));if(cred)addStat('cred',cred);}
+const evBub=(x,y,z,s,c,t=1.6)=>WORLD.bub.push({x,y,z,s,t,c:c||'#ffd23f'});
+const roomByX=(a,b)=>(WORLD.rooms||[]).find(r=>Math.abs(r[0]-a)<.6&&Math.abs(r[1]-b)<.6);
+const seatNear=(x,z)=>{let b=null,bd=1e9;for(const s of WORLD.seats){const d=Math.hypot(s.x-x,s.z-z);if(d<bd){bd=d;b=s;}}if(b)b.res=1;return b;};
+
+/* ---------- setup per level ---------- */
+function spawnEvents(){const id=WORLD.id;LV.ev={list:[],t:25+Math.random()*15,used:new Set(),trainT:18};evMeshes();const R=Math.random;
+ if(id==='cityhall'){const r=roomByX(1,9);if(r){const b0=r[2],cx=(r[0]+r[1])/2,xs=[0,1,2,3,4].map(i=>r[0]+1.6+i*(r[1]-r[0]-3.2)/4);const looks=[0,1,2,3,4].map(i=>({skin:SKINS[(i*2+1)%6],shirt:['#2a2f3a','#5a3a26','#2f4f8f','#3a3d42','#7a1f2b'][i],pants:'#2b2d33',hair:['side','bun','short','none','bun'][i],hairC:HAIRC[i%HAIRC.length],glasses:i%2,tie:i%2?null:'#c9a04a'}));
+  const cn=xs.map((x,i)=>evNPC(i===2?'ev_council':null,i===2?null:looks[i],i===2?null:'Council Member',x,b0+1.95,0,{sit:1,y:.3,behind:1,arch:'supervisor',barks:['We\'re in session.']}));
+  const ch=cn[2];ch.chair=1;for(const s of WORLD.seats)if(s.z<b0+3)s.res=1;
+  const sp=evNPC(null,{skin:SKINS[2],shirt:'#7f9270',pants:'#3a3d42',hair:'short',hairC:'#2a1e18'},'Speaker',cx-.2,b0+5.7,Math.PI,{barks:['Wait your turn.']});
+  LV.council={cn,ch,sp,b0,cx,t:4,i:0};WORLD.things.push({x:cx,z:b0+5.6,y:1.6,label:'podium',kind:'podium',r:1.6});}}
+ if(id==='court'){const r=roomByX(-10,1.2);if(r){const b0=r[2],cx=(r[0]+r[1])/2;
+  const judge=evNPC(null,{skin:'#e3b98f',shirt:'#111214',pants:'#111214',hair:'side',hairC:'#d8d8d8',glasses:1},'Judge',cx,b0+1.55,0,{sit:1,y:.5,behind:1,barks:['Order in the court.']});
+  const s1=seatNear(cx-2.3,b0+6.4),s2=seatNear(cx+2.3,b0+6.4);const law=[];for(const s of[s1,s2])if(s)law.push(evNPC(null,{skin:SKINS[(law.length*3+1)%6],shirt:'#2a2f3a',pants:'#2a2f3a',tie:law.length?'#7a1f2b':'#2f4f8f',hair:law.length?'bun':'short',hairC:'#2a1e18'},law.length?'Prosecutor':'Defense Attorney',s.x,s.z,s.yaw,{sit:1,barks:['Not now, we\'re in session.']}));
+  const bf=evNPC('ev_bailiff',null,null,r[1]-1,b0+8.2,-Math.PI/2);for(const s of WORLD.seats)if(s.x<r[0]+2.5&&s.z>b0+2&&s.z<b0+7)s.res=1;
+  LV.court={judge,law,bf,r,t:5,i:0};}}
+ if(id==='transit'&&WORLD.street2)LV.train={x:WORLD.street2.xa-30,v:0,st:'away',t:14};}
+
+/* ---------- timed events ---------- */
+function evStart(kind){const st=WORLD.street,R=Math.random,TR=WORLD.traffic;
+ if(kind==='stop'){if(!st||!TR)return false;const lane0=st.lanes[0],dir=lane0[1],pz=st.park;
+  const B=WORLD.bounds,cand=[];for(let x=Math.max(st.xa+16,B[0]+9);x<=Math.min(st.xb-16,B[1]-3);x+=.5)cand.push(x);cand.sort((a,b)=>Math.abs(a-P.x-4)-Math.abs(b-P.x-4));
+  for(const x of cand){if(x>st.cw[0]-9&&x<st.cw[1]+9)continue;
+   const clear=xx=>!WORLD.solids.some(s=>s[0]<xx+2.6&&s[1]>xx-2.6&&s[2]<pz+1&&s[3]>pz-1)&&!WORLD.circles.some(c=>Math.abs(c[0]-xx)<2.8&&Math.abs(c[1]-pz)<1.2);
+   const xp=x-dir*6.4;if(!clear(x)||!clear(xp))continue;
+   const sx=dir>0?st.xa+2:st.xb-2;const car={lane:0,z:lane0[0],dir,x:sx,v0:9,v:8,m:carMeshPick(),half:2.15,ev:'stop',tgt:x,pz};
+   const cop={lane:0,z:lane0[0],dir,x:sx-dir*7,v0:9,v:8,m:carMesh('#f2f0ea','police'),half:2.15,ev:'stop',tgt:xp,pz,lights:1};TRACKED.push(cop.m);
+   TR.cars=TR.cars.filter(c=>!(c.lane===0&&Math.abs(c.x-sx)<14));TR.cars.push(car,cop);LV.stop={car,cop,ph:'drive',t:0,x,xp,dir,pz};return true;}return false;}
+ if(kind==='fire'){if(!st||!TR)return false;const L=st.lanes[1],dir=L[1],sx=dir>0?st.xa+2:st.xb-2;TR.cars=TR.cars.filter(c=>!(c.lane===1&&Math.abs(c.x-sx)<14));
+  const tk={lane:1,z:L[0],dir,x:sx,v0:12,v:10,m:evMeshes().truck,half:4.4,ev:'fire',lights:1,siren:0};TR.cars.push(tk);LV.fire={tk,t:0};
+  toast('🚒 SIREN','A fire truck is coming. Stay out of the street.','#ffb08a');say(['SIREN 🚒','fire truck incoming','everybody pull over','WEE-OOO','hope everyone is ok'],2,.4);return true;}
+ if(kind==='protest'){const N=WORLD.nav;if(!N)return false;let zl,xa,xb;if(st){zl=st.zc-1.3;xa=st.xa+16;xb=st.xb-16;}else{const b=WORLD.bounds;zl=WORLD.spawn.z;xa=b[0]+5;xb=b[1]-5;}
+  const ka=navNearest(N,xa,zl,false),kb=navNearest(N,xb,zl,false);if(ka<0||kb<0)return false;const A={x:N.x0+(ka%N.nx)*N.cs,z:N.z0+((ka/N.nx)|0)*N.cs},B={x:N.x0+(kb%N.nx)*N.cs,z:N.z0+((kb/N.nx)|0)*N.cs};
+  const fromA=Math.abs(P.x-A.x)>Math.abs(P.x-B.x),S0=fromA?A:B,S1=fromA?B:A;const path=navPath(N,S0.x,S0.z,S1.x,S1.z,false);if(!path)return false;
+  const priv=WORLD.id==='plaza',ms=[];const lead=evNPC(priv?'ev_protest_priv':'ev_protest',null,null,S0.x,S0.z,0,{barks:['Join us!']});lead.sign=(R()*SIGNS.length)|0;ms.push(lead);
+  for(let i=0;i<6;i++){const lk=crowdLook(Math.random,'');const n=evNPC(null,lk,'Marcher',S0.x-(S1.x-S0.x>0?1:-1)*(i+1)*.9,S0.z+(i%2?.5:-.5),0,{barks:['Open records now!','Join us!','Honk if you agree!']});n.sign=(lead.sign+1+i)%SIGNS.length;ms.push(n);}
+  LV.prot={ms,path,back:[S1,S0],trail:[{x:S0.x,z:S0.z}],t:0,ct:2,ci:0,laps:0,priv};toast('📣 PROTEST MARCH','A march is coming down the sidewalk.','#ffd27f');say(['protest incoming 📣','ooh a march','film the signs!','this is peak first amendment content'],2,.4);return true;}
+ if(kind==='meltdown'){const cs=WORLD.counters.filter(c=>roomOf({x:c.x,z:c.z+1})>0);if(!cs.length)return false;const c=cs[(R()*cs.length)|0],x=c.x+(R()-.5)*Math.max(0,c.w-1.2),z=c.z+.95;
+  const door=WORLD.room?{x:clamp(P.x,WORLD.room[0]+1,WORLD.room[1]-1),z:WORLD.room[3]+3}:{x:x,z:z+8};const N=WORLD.nav;
+  const n=evNPC('ev_melt',null,null,x,z,Math.PI,{barks:['Don\'t talk to me.']});n.mood='angry';
+  const clerk=WORLD.npcs.filter(q=>!q.crowd&&!q.ev&&q.behind&&visibleNPC(q)).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
+  LV.melt={n,clerk,t:0,ph:'yell',bt:0,bi:0,door};return true;}
+ return false;}
+const MELT=['I have been in line for FORTY minutes!','I want to speak to a MANAGER!','This is RIDICULOUS!','Do you know how long I\'ve waited?!','I pay your SALARY!','Unbelievable. UNBELIEVABLE!'];
+const MELT_CLERK=['Please lower your voice.','I\'m doing my best here.','The manager is on break.','Next... oh no.'];
+function evTick(dt,t){if(!LV.ev)return;const E=LV.ev,TR=WORLD.traffic,R=Math.random;
+ // scheduler
+ if(!LV.fight&&!LV.dlg){E.t-=dt;if(E.t<=0){const opts=(EVSET[WORLD.id]||[]).filter(k=>!E.used.has(k));if(opts.length){const k=opts[(R()*opts.length)|0];E.used.add(k);if(!evStart(k)){E.t=5;E.fail=(E.fail||0)+1;if(E.fail<8)E.used.delete(k);}else E.t=50+R()*35;}else E.t=1e9;}}
+ // traffic stop
+ const S1=LV.stop;if(S1){S1.t+=dt;
+  for(const c of[S1.car,S1.cop]){if(c.lane===0&&Math.abs(c.x-c.tgt)<14){c.z=lerp(c.z,c.pz,Math.min(1,dt*1.6));}if(S1.ph==='drive'&&c.lane===0){const d=(c.tgt-c.x)*c.dir;if(d<22)c.v0=clamp(d*.85,.6,9);}if(S1.ph==='drive'&&Math.abs(c.x-c.tgt)<.4){c.v=0;c.hold=1;c.lane=-1;c.z=c.pz;}}
+  if(S1.ph==='drive'&&S1.car.lane===-1&&S1.cop.lane===-1){S1.ph='walk';S1.t=0;const dz=S1.pz-1.15;
+   S1.off=evNPC('ev_stop',Object.assign({},ENC.ev_stop.look,{skin:SKINS[(R()*6)|0]}),null,S1.xp,dz,0,{barks:['Stay back, please.']});S1.dz=dz;
+   say(['TRAFFIC STOP 🚨','film it film it','keep your distance bro','what did he do??','lights are on 👀'],3,.2);toast('🚨 TRAFFIC STOP','Officers pulled a car over. You can film from a safe distance.','#9fc2ff');}
+  const o=S1.off;if(o&&S1.ph==='walk'&&o.state!=='talk'){if(evWalk(o,S1.x+S1.dir*.4,S1.dz,1.3,dt)){S1.ph='talk';S1.t=0;o.yaw=Math.PI;}}
+  if(o&&S1.ph==='talk'&&o.state!=='talk'){if(((S1.t*10)|0)%45===0&&o.barkT<=0){o.bark=['License and registration, please.','Do you know why I stopped you?','You were going 45 in a 25.','Sit tight, I\'ll be right back.'][S1.bi=(S1.bi||0)%4];S1.bi++;o.barkT=3;}
+   if(!o.done&&Math.hypot(o.x-P.x,o.z-P.z)<3.2&&LV.rec&&!LV.dlg&&S1.t>2)startDlg(o);if(S1.t>38&&!LV.dlg){S1.ph='back';}}
+  if(o&&evFilming(S1.x,S1.pz,14)&&S1.ph!=='drive')evClip('I film a traffic stop',2,1,'stop');
+  if(o&&S1.ph==='back'&&o.state!=='talk'){if(evWalk(o,S1.xp,S1.dz,1.3,dt)){o.state='off';S1.ph='leave';for(const c of[S1.car,S1.cop]){c.hold=0;c.lane=0;c.v0=9;c.tz=S1.lz=WORLD.street.lanes[0][0];}}}
+  if(S1.ph==='leave'){for(const c of[S1.car,S1.cop])c.z=lerp(c.z,WORLD.street.lanes[0][0],Math.min(1,dt*1.2));}}
+ // fire truck
+ const F=LV.fire;if(F){F.t+=dt;const tk=F.tk;tk.siren-=dt;if(tk.siren<=0){tk.siren=1.1;evBub(tk.x,3.6,tk.z,(F.t*2|0)%2?'WEE-OOO':'WOO-WOO','#ff8a7a',1);}
+  if(evFilming(tk.x,tk.z,22))evClip('A fire truck races by with sirens on',1,0,'fire');
+  if(Math.abs(P.z-tk.z)<1.6&&(P.x-tk.x)*tk.dir>0&&(P.x-tk.x)*tk.dir<10&&tk.v<1){F.blk=(F.blk||0)+dt;if(F.blk>1.2&&!F.warned){F.warned=1;evBub(tk.x+tk.dir*4.4,2.4,tk.z,'AIR HORN!','#ff5a4a',2);addStat('cred',-3);say(['MOVE for the fire truck!!','bro is blocking an emergency vehicle','get out of the road 😭'],3,.1);}}
+  if(tk.done){TR.cars=TR.cars.filter(c=>c!==tk);LV.fire=null;}}
+ // protest march
+ const M=LV.prot;if(M){M.t+=dt;const L=M.ms[0];
+  if(L.state!=='talk'&&!LV.dlg){const tg=M.path[0];if(tg){if(evWalk(L,tg.x,tg.z,.9,dt))M.path.shift();}else{M.laps++;if(M.laps>=2){M.done=1;}else{const b=M.back[M.laps%2];M.path=navPath(WORLD.nav,L.x,L.z,b.x,b.z,false)||[];}}
+   const last=M.trail[M.trail.length-1];if(Math.hypot(L.x-last.x,L.z-last.z)>.25){M.trail.push({x:L.x,z:L.z});if(M.trail.length>80)M.trail.shift();}
+   M.ms.forEach((n,i)=>{if(!i)return;const k=Math.max(0,M.trail.length-1-i*4),q=M.trail[k],off=(i%2?.45:-.45);const tx=q.x+off*Math.cos(L.yaw),tz=q.z-off*Math.sin(L.yaw);if(Math.hypot(tx-n.x,tz-n.z)>.2)evWalk(n,tx,tz,1.1,dt);else n.amp=lerp(n.amp,0,dt*6);});}
+  else for(const n of M.ms)n.amp=lerp(n.amp,0,dt*6);
+  for(const n of M.ms)if(n.state!=='talk')n.pose=[2.7,2.7,.05];
+  M.ct-=dt;if(M.ct<=0){const c=CHANTS[(M.ci>>1)%CHANTS.length];if(M.ci%2===0){L.bark=c[0];L.barkT=1.6;}else{for(const n of M.ms.slice(1))if(R()<.5){n.bark=c[1];n.barkT=1.5;}}M.ci++;M.ct=1.8;}
+  if(TR&&R()<dt*.25){const c=TR.cars.find(c=>!c.ev&&Math.abs(c.x-L.x)<12);if(c)evBub(c.x,1.7,c.z,'HONK! 👍','#9be39b',1.4);}
+  if(evFilming(L.x,L.z,12))evClip(M.priv?'Protesters march through a private plaza':'I film a protest march',2,1,'prot');
+  if(M.done&&!LV.dlg){for(const n of M.ms){n.pose=null;n.state='off';}LV.prot=null;}}
+ // customer meltdown
+ const ML=LV.melt;if(ML){ML.t+=dt;const n=ML.n;
+  if(ML.ph==='yell'&&n.state!=='talk'){n.yaw=turn(n.yaw,Math.PI,dt*4);n.pose=((t*2.4)|0)%2?[2.2,.4,.25]:[.4,2.2,-.25];ML.bt-=dt;
+   if(ML.bt<=0){ML.bt=2.6;if(ML.bi%2===0){n.bark=MELT[(ML.bi>>1)%MELT.length];n.barkT=2.4;}else if(ML.clerk){ML.clerk.bark=MELT_CLERK[(ML.bi>>1)%MELT_CLERK.length];ML.clerk.barkT=2.2;}ML.bi++;if(ML.bi===1)say(['UH OH 😳','karen arc begins','customer meltdown speedrun','grab the popcorn 🍿'],3,.2);}
+   if(evFilming(n.x,n.z,7))evClip('A customer screams at the clerk',3,0,'melt');
+   if(!n.done&&LV.rec&&!LV.dlg&&Math.hypot(n.x-P.x,n.z-P.z)<4&&ML.t>6&&evFilming(n.x,n.z,4)){n.pose=null;startDlg(n);}
+   if(ML.t>40||n.done){ML.ph='leave';n.pose=null;n.bark=n.done?'':'I\'m NEVER coming back here!';n.barkT=2.5;ML.path=navPath(WORLD.nav,n.x,n.z,ML.door.x,ML.door.z,false)||[];}}
+  if(ML.ph==='leave'&&n.state!=='talk'&&n.state!=='fight'&&!LV.fight){const tg=ML.path[0];if(tg){if(evWalk(n,tg.x,tg.z,1.6,dt))ML.path.shift();}else{n.state='off';LV.melt=null;}}}
+ // council meeting
+ const C=LV.council;if(C){C.t-=dt;if(C.t<=0&&!(LV.dlg&&LV.dlg.n===C.ch)){C.t=4.5;const lines=[[2,'The meeting will come to order.'],[0,'Motion to approve the minutes.'],[4,'Second.'],[2,'All in favor?'],[1,'Aye.'],[2,'Item four: the parking fee study.'],[3,'I have concerns about the budget.'],[2,'We\'ll now hear public comment.']];
+   const L=lines[C.i++%lines.length];const who=C.cn[L[0]];who.bark=L[1];who.barkT=3;if(C.i%3===0&&C.sp.state!=='off'){C.sp.bark=['I\'ve lived here thirty years...','The potholes on Fifth Street!','Thank you for your time.'][(C.i/3|0)%3];C.sp.barkT=3;}}
+  if(C.ch.done)for(const th of WORLD.things)if(th.kind==='podium')th.done=true;
+  if(C.sp.state!=='off'&&C.i>4){if(evWalk(C.sp,C.cx-3.4,C.b0+8.6,1.1,dt)){C.sp.state='off';}}
+  if(evFilming(C.cx,C.b0+2,13)&&roomOf(P)===roomOf({x:C.cx,z:C.b0+5}))evClip('I film the city council meeting',1,2,'council');}
+ // courtroom
+ const CT=LV.court;if(CT){CT.t-=dt;if(CT.t<=0){CT.t=5;const L=[[CT.judge,'Counsel, you may proceed.'],[CT.law[1],'The state calls its next witness.'],[CT.law[0],'Objection, Your Honor!'],[CT.judge,'Overruled.'],[CT.law[0],'Nothing further.'],[CT.judge,'We\'ll take a short recess after this.']][CT.i++%6];if(L[0]){L[0].bark=L[1];L[0].barkT=3;}}
+  const inC=P.x>CT.r[0]&&P.x<CT.r[1]&&P.z>CT.r[2]&&P.z<CT.r[3],bf=CT.bf;
+  if(inC&&LV.rec&&!bf.done&&bf.state==='idle'&&!LV.dlg){bf.state='approach';bf.wp=0;bf.via=[];say(['bailiff spotted you','camera off in court bro','courtroom = no recording','this is how you get contempt'],2,.2);}
+  if(inC&&LV.rec&&bf.done){CT.rt=(CT.rt||0)+dt;if(CT.rt>3){addStat('risk',dt*10);if(!CT.warn){CT.warn=1;toast('RECORDING IN SESSION','The judge banned recording. Turn it off (R) or leave the courtroom.','#ff6b5e');bf.bark='Camera OFF. Now.';bf.barkT=3;}}}else CT.rt=0;
+  if(LV.risk>=100&&inC&&!LV.dlg){LV.chargeX='Contempt of court';}}
+ // trains
+ const TN=LV.train;if(TN){const s2=WORLD.street2,mid=0,stopX=mid,L=44;TN.t-=dt;
+  if(TN.st==='away'&&TN.t<=0){TN.st='in';TN.x=s2.xa-L/2;TN.v=16;evBub(stopX,3.2,s2.z+3,'DING DING DING','#ffd23f',2);say(['train incoming 🚆','mind the gap','choo choo','stand behind the yellow line'],1,.3);}
+  if(TN.st==='in'){const d=stopX-TN.x;TN.v=Math.max(1.2,Math.min(16,Math.sqrt(Math.max(0,d)*2*2.4)));TN.x+=TN.v*dt;if(d<.1){TN.x=stopX;TN.st='stop';TN.t=9;evBub(stopX,3.4,s2.z+2,'Doors opening.','#cfd3d8',2);}}
+  if(TN.st==='stop'){if(TN.t<=0){TN.st='out';TN.v=0;evBub(stopX,3.4,s2.z+2,'Doors closing!','#ffd23f',2);}}
+  if(TN.st==='out'){TN.v=Math.min(18,TN.v+2.6*dt);TN.x+=TN.v*dt;if(TN.x>s2.xb+L/2){TN.st='away';TN.t=34+R()*16;}}
+  if(TN.st!=='away'&&evFilming(TN.x,s2.z,24))evClip('A train pulls into the station',1,0,'train'),LV.broll2=(LV.broll2||0)+(LV.flags.evc_trainb?0:(LV.flags.evc_trainb=1));}}
+// emergency vehicles: others pull over; event cars leave instead of wrapping
+const _trafficTick=trafficTick;trafficTick=function(dt){const TR=WORLD.traffic;if(TR&&LV){const tk=TR.cars.find(c=>c.ev==='fire');
+  for(const c of TR.cars){if(c.ev)continue;const base=WORLD.street.lanes[c.lane]?WORLD.street.lanes[c.lane][0]:c.z;
+   const yield_=tk&&c.lane===tk.lane&&(c.x-tk.x)*tk.dir>-2&&(c.x-tk.x)*tk.dir<40;const side=c.dir>0?-1.5:1.4;
+   if(yield_){c.pull=1;c.z=lerp(c.z,base+side,Math.min(1,dt*2));c.hold=1;}else if(c.pull){c.z=lerp(c.z,base,Math.min(1,dt*1.5));if(Math.abs(c.z-base)<.05){c.z=base;c.pull=0;}c.hold=0;}}
+  const keep=[];for(const c of TR.cars){if(c.pull)c._l=c.lane,c.lane=-2;keep.push(c);}
+  _trafficTick(dt);for(const c of TR.cars)if(c.lane===-2)c.lane=c._l;
+  for(const c of TR.cars)if(c.ev&&c.lane>=0&&(c.dir>0?c.x>TR.xb-3:c.x<TR.xa+3)&&(c.ev==='fire'||LV.stop&&LV.stop.ph==='leave')){c.done=1;}
+  TR.cars=TR.cars.filter(c=>!(c.done&&c.ev==='stop'));if(LV.stop&&LV.stop.ph==='leave'&&!TR.cars.includes(LV.stop.car)&&!TR.cars.includes(LV.stop.cop))LV.stop=null;
+  for(const c of TR.cars)if(c.ev==='fire'&&c.done&&LV.fire)LV.fire.tk.done=1;}else _trafficTick(dt);};
+function drawEvents(t){const m=evMeshes(),TR=WORLD.traffic,fl=((performance.now()/220)|0)%2;
+ if(TR)for(const c of TR.cars)if(c.lights){const B=mm(T(c.x,0,c.z),M4.RY(c.dir>0?Math.PI/2:-Math.PI/2));const zz=c.ev==='fire'?3.6:-.2,yy=c.ev==='fire'?3.02:1.47;
+  draw(fl?m.red:m.blue,mm(B,T(-.3,yy,zz)));draw(fl?m.blue:m.red,mm(B,T(.3,yy,zz)));}
+ for(const n of WORLD.npcs)if(n.sign!=null&&visibleNPC(n)){const fx=Math.sin(n.yaw),fz=Math.cos(n.yaw);draw(m.signs[n.sign],mm(T(n.x+fx*.12,2.05+Math.sin(performance.now()/300+n.seed)*.04,n.z+fz*.12),M4.RY(n.yaw+Math.PI/2)));}
+ const TN=LV&&LV.train;if(TN&&TN.st!=='away')draw(m.train,mm(T(TN.x,0,WORLD.street2.z),M4.RY(Math.PI/2)));}
+const _drawTraffic=drawTraffic;drawTraffic=function(){_drawTraffic();if(LV)drawEvents();};
+
+/* =====================================================================
+   SIDE QUESTS: three bonus goals per location, viewer requests from chat
+   (with tips), a records request that pays off on a later visit, and a
+   rival auditor who shows up to crash your video.
+   ===================================================================== */
+const RIVAL_LOOK={skin:'#e3b98f',shirt:'#1f1f22',pants:'#2b2d33',hoodie:1,cap:'#d93a2a',shades:1,beard:1,hair:'short',hairC:'#3a2a1a',shoes:'#e9e9e9'};
+const RIVAL_NODES={
+ b:{say:"Calm doesn't get views, bro. Watch and learn.",end:'ok'},
+ c:{say:"Whatever, Mr. Polite. Enjoy your twelve views.",mood:'angry',end:'ok'},
+ d:{say:"Oh, it's ON. I'm gonna out-audit you so hard.",mood:'angry',end:'ok'},
+ e:{say:"Bet. Film me while I go yell at the staff.",mood:'happy',opts:[
+  {tone:'polite',text:"Actually, I'll pass. That's not how I do audits.",fx:{cred:3},next:'b'},
+  {tone:'escalate',text:"Let's go! Content!",acc:'over',why:'Yelling at employees isn\'t a First Amendment audit. It wrecks your credibility and can turn into disorderly conduct.',fx:{risk:15,drama:4,cred:-5},next:'f',codex:'obstruct'}]},
+ f:{say:"TYRANTS! ...Okay, they're calling the cops. I'm out. You're on your own, bro.",mood:'happy',end:'ok'}};
+const RIVAL_OPTS=[
+ {tone:'polite',text:"Plenty of room for both of us. Just keep it calm in there.",fx:{cred:2},next:'b'},
+ {tone:'cite',text:"Screaming 'tyrant' at clerks isn't an audit. Filming is protected. Harassing people isn't.",acc:'correct',why:'Recording in public is protected. Following and screaming at people can cross into harassment or disorderly conduct.',fx:{cred:4},next:'c',codex:'record'},
+ {tone:'sarcastic',text:"All those subs and you still can't read the posted rules?",fx:{drama:2,cred:-1},next:'d'},
+ {tone:'neutral',text:"Want to do a collab?",fx:{drama:2},next:'e'}];
+Object.assign(ENC,{
+ ev_rival:{loc:'any',arch:'auditor',temper:'hostile',name:'AuditKing (rival)',clip:'A rival auditor crashes my video',start:'a',look:RIVAL_LOOK,nodes:Object.assign({
+  a:{say:"Yo, this is MY spot. I've got 400K subs. You're just a little channel.",mood:'angry',opts:RIVAL_OPTS}},RIVAL_NODES)},
+ ev_rival2:{loc:'any',arch:'auditor',temper:'hostile',name:'AuditKing (rival)',clip:'AuditKing shows up again',start:'a',look:RIVAL_LOOK,nodes:Object.assign({
+  a:{say:"YOU again? Stop following me around and copying my content!",mood:'angry',opts:RIVAL_OPTS}},RIVAL_NODES)}});
+const RIVAL_YELL=['Am I being detained?!','I don\'t answer questions!','This is a PUBLIC building!','You work for ME!','Smash that subscribe button!','Tyrant alert! TYRANT ALERT!'];
+for(const k in EVSET)if(!['plaza'].includes(k))EVSET[k].push('rival');
+
+/* ---------- bonus goals ---------- */
+const GOALS={
+ rules:{t:'Film the posted rules',ok:()=>LV.flags['rules_'+LV.id],when:()=>WORLD.things.some(t=>t.kind==='rules')},
+ broll:{t:'Get 3 b-roll shots',ok:()=>(LV.broll2||0)>=3,when:()=>WORLD.things.filter(t=>t.kind==='broll').length>=3},
+ iv2:{t:'Interview 2 passersby',ok:()=>WORLD.npcs.filter(n=>n.crowd&&n.done).length>=2,when:()=>WORLD.npcs.some(n=>n.crowd&&n.e)},
+ event:{t:'Film a live event',ok:()=>['stop','fire','prot','melt','train','council'].some(k=>LV.flags['evc_'+k]),when:()=>true},
+ form:{t:'Pick up a complaint form',ok:()=>WORLD.things.some(t=>t.kind==='form'&&t.done),when:()=>WORLD.things.some(t=>t.kind==='form')},
+ comment:{t:'Speak at public comment',ok:()=>LV.flags.council_spoke,when:()=>!!LV.council},
+ records:{t:'File a public records request',ok:()=>LV.flags.records_req,when:()=>WORLD.npcs.some(n=>n.e===ENC.records_req)},
+ court:{t:'Watch court for 10s with the camera off',ok:()=>(LV.courtOff||0)>=10,when:()=>!!LV.court},
+ rival:{t:'Deal with the rival auditor',ok:()=>WORLD.npcs.some(n=>n.rival&&n.done),when:()=>false}};
+function pickGoals(){const id=LV.id,pref=['comment','records','court','form','rules','event','iv2','broll'];const g=[];for(const k of pref){if(g.length>=3)break;if(GOALS[k].when())g.push(k);}LV.goals=g;}
+function goalTick(dt){if(!LV.goals)return;if(LV.court){const r=LV.court.r;if(!LV.rec&&P.x>r[0]&&P.x<r[1]&&P.z>r[2]&&P.z<r[3])LV.courtOff=(LV.courtOff||0)+dt;}
+ for(const k of LV.goals){if(LV.flags['goal_'+LV.id+k]||!GOALS[k].ok())continue;LV.flags['goal_'+LV.id+k]=1;addStat('cred',2);addStat('drama',1);const n=LV.goals.filter(q=>LV.flags['goal_'+LV.id+q]).length;
+  toast('★ BONUS GOAL '+n+'/'+LV.goals.length,GOALS[k].t,'#ffd23f');say(['W','goal unlocked 🏆','completionist arc','another one','sheesh'],2,.2);}}
+const goalsDone=()=>LV&&LV.goals?LV.goals.filter(k=>LV.flags['goal_'+LV.id+k]).length:0;
+
+/* ---------- viewer requests ---------- */
+function reqMake(){const R=Math.random,L=[];
+ for(const th of WORLD.things)if(!th.done&&th.kind!=='podium'&&th.kind!=='door')L.push({t:'film the '+th.label,ok:()=>th.done,w:2});
+ for(const n of WORLD.npcs)if(!n.crowd&&!n.ev&&n.e&&!n.done&&n.state==='idle'&&!n.e.approach&&!n.e.requires)L.push({t:'go talk to '+n.name,ok:()=>n.done||n.state==='talk',w:2});
+ const iv=WORLD.npcs.filter(n=>n.crowd&&n.done).length;if(WORLD.npcs.some(n=>n.crowd&&n.e&&!n.done))L.push({t:'interview a random passerby',ok:()=>WORLD.npcs.filter(n=>n.crowd&&n.done).length>iv,w:2});
+ const c0=LV.tally.correct;L.push({t:'cite the law correctly',ok:()=>LV.tally.correct>c0,w:1});
+ const h0=LV.tally.hostile;L.push({t:'stay calm for 45 seconds, no sarcasm',ok:r=>r.age>45&&LV.tally.hostile===h0,fail:()=>LV.tally.hostile>h0,w:1});
+ if(LV.prot)L.push({t:'get closer to the protest',ok:()=>LV.flags.evc_prot,w:3});if(LV.stop)L.push({t:'film the traffic stop',ok:()=>LV.flags.evc_stop,w:3});if(LV.melt)L.push({t:'film the angry customer',ok:()=>LV.flags.evc_melt,w:3});
+ if(LV.council&&!LV.flags.council_spoke)L.push({t:'speak at public comment',ok:()=>LV.flags.council_spoke,w:2});
+ const pool=L.filter(q=>!q.ok({age:0}));if(!pool.length)return null;let tot=0;for(const q of pool)tot+=q.w;let r=R()*tot;let q=pool[0];for(const x of pool){r-=x.w;if(r<=0){q=x;break;}}
+ const u=CHATTERS[(R()*CHATTERS.length)|0],amt=[5,5,10,10,20][(R()*5)|0];return Object.assign(q,{u,amt,age:0,lim:75});}
+function reqTick(dt){if(LV.fight)return;LV.reqT=(LV.reqT==null?30:LV.reqT)-dt;const q=LV.req;
+ if(q){q.age+=dt;if(q.ok(q)){LV.req=null;LV.reqT=45+Math.random()*30;const amt=Math.round(q.amt*(1+SAVE.subs/4000));LV.tips+=amt;LV.chat.push([q.u[0],'#ffd23f','💵 $'+amt+' — request done! '+['legend','W streamer','you actually did it','ty king','based'][(Math.random()*5)|0]]);LV.chatAt=LV.t;
+   LV.fl.push({k:'tip',v:amt,t:0});addStat('drama',1);LV.reqDone=(LV.reqDone||0)+1;toast('✅ VIEWER REQUEST DONE','+$'+amt+' from '+q.u[0],'#9be39b');}
+  else if(q.age>q.lim||(q.fail&&q.fail())||!LV.rec){LV.req=null;LV.reqT=40+Math.random()*30;if(LV.rec){LV.chat.push([q.u[0],q.u[1],['too slow 😒','nvm','ok ignore me then','request expired lol'][(Math.random()*4)|0]]);LV.chatAt=LV.t;}}return;}
+ if(LV.reqT<=0&&LV.rec&&!LV.dlg){const r=reqMake();LV.reqT=20;if(r){LV.req=r;LV.chat.push([r.u[0],'#ffd23f','💰 $'+r.amt+' if you '+r.t+'!']);LV.chatAt=LV.t;toast('💰 VIEWER REQUEST',r.u[0]+': '+r.t,'#ffd23f');}}}
+function questPanel(chest){if(!LV||S.scene!=='level'||LV.ended)return;const q=LV.req,g=LV.goals||[];const x=S.touch?600:744,y=S.touch?64:(chest?128:182),w=200;
+ const next=g.find(k=>!LV.flags['goal_'+LV.id+k]);let h=q?44:24;if(!q&&!g.length)return;H.fillStyle='rgba(10,12,16,.55)';rr(x,y,w,h,8);H.fill();
+ if(q){H.fillStyle='rgba(255,210,63,.18)';rr(x,y,w,40,8);H.fill();txt('💰 $'+q.amt+' REQUEST',x+10,y+14,'bold 9px '+MONO,'#ffd23f');txt(Math.max(0,Math.ceil(q.lim-q.age))+'s',x+w-10,y+14,'bold 9px '+MONO,'#ffd23f','right');
+  const l=wrapL(q.t,'11px '+SANS,w-20)[0];txt(l,x+10,y+31,'bold 11px '+SANS,'#fff');}
+ else txt('★ GOALS '+goalsDone()+'/'+g.length+(next?'  ·  '+GOALS[next].t:'  ·  all done!'),x+10,y+16,'bold 9.5px '+SANS,'#ffd23f');}
+const _npcTags3=npcTags;npcTags=function(t,chest,tn){_npcTags3(t,chest,tn);questPanel(chest);};
+
+/* ---------- the rival auditor ---------- */
+const _evStart=evStart;evStart=function(kind){if(kind!=='rival')return _evStart(kind);const N=WORLD.nav;if(!N||!N.street.length)return false;
+ let best=null,bd=-1;for(let i=0;i<40;i++){const k=N.street[(Math.random()*N.street.length)|0],p={x:N.x0+(k%N.nx)*N.cs,z:N.z0+((k/N.nx)|0)*N.cs},d=Math.hypot(p.x-P.x,p.z-P.z);if(d>bd&&d<30){bd=d;best=p;}}if(!best)return false;
+ SAVE.rival=(SAVE.rival||0);const n=evNPC(SAVE.rival?'ev_rival2':'ev_rival',null,null,best.x,best.z,0,{barks:['Subscribe to AuditKing!','Not now, I\'m filming.']});n.rival=1;n.pose=[1.35,.15,.1];
+ LV.rivalE={n,ph:'come',t:0,rp:0,path:null};if(LV.goals&&!LV.goals.includes('rival')&&LV.goals.length<4)LV.goals.push('rival');
+ toast('👑 RIVAL SPOTTED','AuditKing is here and he wants your views.','#ff9e9e');say(['IS THAT AUDITKING??','the beef is real 🥩','two auditors one lobby','ratio him','oh no not this guy','AuditKing fans are invading chat'],3,.3);return true;};
+function rivalTick(dt,t){const E=LV.rivalE;if(!E)return;const n=E.n,N=WORLD.nav;E.t+=dt;if(n.state==='talk'||LV.fight)return;if(!n.done)n.pose=[1.35,.15,.1];
+ if(E.ph==='come'){if(n.done){E.ph='go';E.t=0;SAVE.rival=(SAVE.rival||0)+1;E.path=null;}
+  else{E.rp-=dt;if(E.rp<=0||!E.path){E.rp=1.5;E.path=navPath(N,n.x,n.z,P.x,P.z,false)||[];}const tg=E.path[0];if(Math.hypot(P.x-n.x,P.z-n.z)<1.7&&!LV.dlg){n.amp=0;n.yaw=Math.atan2(P.x-n.x,P.z-n.z);startDlg(n);return;}
+   if(tg&&evWalk(n,tg.x,tg.z,1.9,dt))E.path.shift();if(E.t>60){E.ph='go';E.t=0;}}}
+ if(E.ph==='go'){if(!E.path){const st=WORLD.npcs.filter(q=>!q.crowd&&!q.ev&&q.e&&visibleNPC(q)).sort((a,b)=>Math.hypot(a.x-n.x,a.z-n.z)-Math.hypot(b.x-n.x,b.z-n.z))[0];E.vic=st;
+   const tx=st?(st.behind?st.x:st.x+Math.sin(st.yaw)*1.4):n.x+3,tz=st?(st.behind?st.z+1.5:st.z+Math.cos(st.yaw)*1.4):n.z;E.path=navPath(N,n.x,n.z,tx,tz,false)||[];}
+  const tg=E.path[0];if(tg){if(evWalk(n,tg.x,tg.z,1.7,dt))E.path.shift();}else{E.ph='yell';E.t=0;}}
+ if(E.ph==='yell'){const v=E.vic;if(v)n.yaw=turn(n.yaw,Math.atan2(v.x-n.x,v.z-n.z),dt*5);n.amp=lerp(n.amp,0,dt*6);E.bt=(E.bt||0)-dt;
+  if(E.bt<=0){E.bt=2.8;E.bi=(E.bi||0)+1;if(E.bi%2){n.bark=RIVAL_YELL[(E.bi>>1)%RIVAL_YELL.length];n.barkT=2.5;n.mood='angry';}else if(v&&v.state!=='talk'){v.bark=['Sir, please lower your voice.','I\'m calling security.','You need to leave.','Please stop yelling at me.'][(E.bi>>1)%4];v.barkT=2.4;}}
+  if(evFilming(n.x,n.z,8))evClip('AuditKing screams at the staff',2,-1,'rival');
+  if(E.t>26){E.ph='leave';E.t=0;n.bark='I\'m leaving! But I\'ll be BACK!';n.barkT=3;const k=N.street[(Math.random()*N.street.length)|0];E.path=navPath(N,n.x,n.z,N.x0+(k%N.nx)*N.cs,N.z0+((k/N.nx)|0)*N.cs,false)||[];}}
+ if(E.ph==='leave'){const tg=E.path[0];if(tg){if(evWalk(n,tg.x,tg.z,1.9,dt))E.path.shift();}else{n.state='off';n.pose=null;LV.rivalE=null;}}}
+
+/* ---------- a records request that comes back later ---------- */
+function questStart(){SAVE.quest=SAVE.quest||{};const Q=SAVE.quest;
+ if(Q.rr!=null&&!Q.rrDone&&SAVE.videos>=Q.rr+2){Q.rrDone=1;SAVE.cred=clamp(SAVE.cred+4,0,100);SAVE.subs+=60;store();
+  setTimeout(()=>{if(LV){toast('📬 RECORDS REQUEST FILLED','City Hall sent its filming policy: the lobby is open to cameras. +4 credibility, +60 subs','#9be39b');say(['THE RECORDS CAME BACK','paper trail W 📬','receipts secured','FOIA king'],3,.2);}},2500);}}
+const _tick2=evTick;evTick=function(dt,t){_tick2(dt,t);rivalTick(dt,t);goalTick(dt);reqTick(dt);};
+const _spawnEv=spawnEvents;spawnEvents=function(){_spawnEv();pickGoals();questStart();};
+
+/* =====================================================================
+   DOWNTOWN BELLMONT: one long Main Street with eight buildings you can walk
+   into. Your recording, stats, clips and chat carry from building to
+   building, and the video ends when you return to the bus stop.
+   ===================================================================== */
+LOCS.push({id:'downtown',name:'Downtown Bellmont',forum:'traditional',map:[420,262],diff:2,charge:'Obstructing a sidewalk',
+ desc:'Main Street, with City Hall, the courthouse, the library and more. Walk into any building. It all goes into one long video.'});LOCMAP.downtown=LOCS[LOCS.length-1];
+const DT_B=[
+ {id:'post',x:-63,name:'UNITED STATES POST OFFICE',style:'civic',col:'#d9cfbf',trim:'#2f4f8f'},
+ {id:'library',x:-45,name:'PUBLIC LIBRARY',style:'civic',col:'#c9b48f',trim:'#5a3a26'},
+ {id:'dmv',x:-27,name:'MOTOR VEHICLES',style:'modern',col:'#b9bdc2',trim:'#2f5597'},
+ {id:'cityhall',x:-9,name:'CITY HALL',style:'civic',col:'#e8e2d4',trim:'#7a1f2b',h:10},
+ {id:'court',x:9,name:'COUNTY COURTHOUSE',style:'civic',col:'#d4cbb8',trim:'#3a3d42',h:10},
+ {id:'police',x:27,name:'POLICE DEPARTMENT',style:'modern',col:'#a9adb3',trim:'#24324f'},
+ {id:'transit',x:45,name:'TRANSIT CENTER',style:'modern',col:'#8fa3a8',trim:'#2a6f6f'},
+ {id:'megamart',x:63,name:'MEGAMART',style:'store',col:'#e9e4da',trim:'#d93a2a'}];
+const DT_Z=-5,DT_DW=2.4,DT_DD=1.4;
+function dtBuilding(X,b){const g=X.g,cx=b.x,w=15,h=b.h||8,d=12,z0=DT_Z,x0=cx-w/2,x1=cx+w/2,dl=cx-DT_DW/2,dr=cx+DT_DW/2,zr=z0-DT_DD;
+ g.box(T(cx,h/2,(z0-d+zr)/2),w,h,zr-(z0-d),b.col,.04);
+ g.box(T((x0+dl)/2,h/2,(zr+z0)/2),dl-x0,h,DT_DD,b.col,.04);g.box(T((dr+x1)/2,h/2,(zr+z0)/2),x1-dr,h,DT_DD,b.col,.04);g.box(T(cx,(h+2.9)/2,(zr+z0)/2),DT_DW,h-2.9,DT_DD,b.col,.04);
+ X.solids.push([x0,x1,z0-d,zr],[x0,dl,zr,z0],[dr,x1,zr,z0]);
+ g.box(T(cx,1.4,zr+.04),DT_DW-.2,2.8,.06,[.22,.3,.38],.012);g.box(T(cx,1.4,zr+.08),.06,2.8,.04,'#c9ced6',0,0);g.box(T(cx,2.95,z0+.02),DT_DW+.4,.2,.08,b.trim,.012);
+ X.floor.box(T(cx,.004,(zr+z0)/2),DT_DW,.008,DT_DD,'#55585d',0);
+ const ts=Math.min(.085,(w-2.4)/(b.name.length*4));
+ if(b.style==='civic'){g.box(T(cx,h+.35,z0-d/2+.6),w+.6,.7,d+.2,shade(b.col,.9),.03);g.box(T(cx,h-1.1,z0+.08),w-.6,1.1,.12,shade(b.col,.94),.02);text3D(g,b.name,T(cx,h-1.1,z0+.15),ts,[.18,.18,.2]);
+  for(const s of[-1,1])for(let i=0;i<2;i++){const x=cx+s*(2.3+i*2.6);g.cyl(T(x,(h-1.65)/2,z0+.45),.3,.3,h-1.65,'#f2efe6',14,.02);X.circles.push([x,z0+.45,.36]);}
+  for(const s of[-1,1])for(let r=0;r<2;r++)g.box(T(cx+s*5.6,2+r*2.6,z0+.03),1.1,1.7,.05,[.25,.33,.42],.01);
+  X.floor.box(T(cx,.03,z0+.9),w-1,.06,1.6,'#cfc9bd',.01);flag(X,x1-.6,z0+1.1);}
+ else if(b.style==='modern'){for(let r=0;r<3;r++)g.box(T(cx,2.2+r*2.1,z0+.04),w-.8,1,.06,[.22,.32,.42],.01);g.box(T(cx,3.45,z0+.25),DT_DW+2.4,.15,1.1,b.trim,.015);
+  g.box(T(cx,h-.7,z0+.06),Math.min(w-1,b.name.length*4*ts+.8),.8,.08,b.trim,.015);text3D(g,b.name,T(cx,h-.7,z0+.12),ts,[1,1,1]);}
+ else{g.box(T(cx,h-1.2,z0+.12),w,1.8,.2,b.trim,.02);text3D(g,b.name,T(cx,h-1.2,z0+.25),.14,[1,1,1]);for(const s of[-1,1])g.box(T(cx+s*4.6,1.5,z0+.04),4.6,2.4,.05,[.3,.42,.52],.01);
+  for(let i=0;i<4;i++)g.box(T(cx+5.2-i*.75,.45,z0+1.1),.6,.9,.9,'#c0281e',.015);X.solids.push([cx+2.4,cx+5.6,z0+.6,z0+1.6]);}
+ X.things.push({x:cx,z:z0+.2,y:1.8,label:LOCMAP[b.id].name,kind:'door',loc:b.id,r:2.6});}
+SCENES.downtown={build(X){X.outdoor=true;X.camYaw=0;const f=X.floor,g=X.g;X.bounds=[-84,84,-6.3,10];
+ ground(f,-130,130,-40,-5,'#2f3236',-.004);tiles(f,-86,86,-5,0,1.2,1.2,()=>vary('#c9c4ba',.04));g.box(T(0,.07,0),220,.14,.22,'#b9b5ad',0);ground(f,-130,130,.05,12.6,'#3a3d42',-.002);
+ for(const b of DT_B)dtBuilding(X,b);
+ for(let i=0;i<7;i++){const x=-54+i*18;X.solids.push([x-1.5,x+1.5,-40,-5.2]);g.box(T(x,.3,-5.6),3,.6,.8,'#8a8f96',.02);tree(X,x,-5.6,.75);}
+ for(const x of[-81,81]){g.box(T(x,4,-11),6,8,12,'#7d6b5a',.04);X.solids.push([x-3,x+3,-17,-5]);}
+ for(let x=-76;x<=76;x+=12)lamp(X,x,-.5);
+ bigStreet(X,0,-84,84,{cw:0,bus:-60});X.bounds[2]=-6.3;
+ X.spawn={x:-77,z:-2.5,yaw:Math.PI};X.exit={x:-77,z:-2.5,r:1.45};f.cyl(T(-77,.012,-2.5),1.3,1.3,.01,'#e2b03b',24,0);f.cyl(T(-77,.016,-2.5),1.12,1.12,.01,'#a9a59c',24,0);
+ postSign(X,-79.5,-4.4,0,'#2a6f6f',['DOWNTOWN','BELLMONT']);bench(X,-74,-4.3,2.2,0,'#3a3d42');bench(X,-20,-4.3,2.2,0,'#6e4428');bench(X,36,-4.3,2.2,0,'#6e4428');
+ bin(X,-71,-.9,'#3a5a3a');bin(X,-3,-.9,'#3a5a3a');bin(X,30,-.9,'#3a5a3a');
+ g.box(T(-4.5,.9,-2.2),1.6,1,.8,'#d9d4c7',.02);g.cyl(T(-4.5,1.85,-2.2),.05,.05,.9,'#7d8187',6,.01);g.cyl(T(-4.5,2.35,-2.2),1,1,.05,'#d93a2a',16,.015);
+ for(const x of[-5.3,-3.7])g.cyl(mm(T(x,.3,-1.8),M4.RZ(Math.PI/2)),.3,.3,.1,'#1f1f22',10,.01);X.solids.push([-5.4,-3.6,-2.7,-1.7]);
+ g.box(mm(T(20.6,.45,-3.4),M4.RZ(.12)),.06,.9,.6,'#2a2420',.01);g.box(mm(T(21.0,.45,-3.4),M4.RZ(-.12)),.06,.9,.6,'#2a2420',.01);g.box(T(20.8,.6,-3.4),.02,.5,.5,'#f2f0ea',.01);
+},npcs:[
+ {enc:'dt_busker',x:-54,z:-3.6,yaw:0},
+ {enc:'dt_code',x:21.9,z:-3.1,yaw:-1.2},
+ {enc:'dt_guard',x:60.2,z:-4,yaw:0},
+ {name:'Hot Dog Vendor',look:{skin:'#c99a76',shirt:'#f2f0ea',pants:'#3a3d42',cap:'#d93a2a',hair:'short',hairC:'#2a1e18',beard:1},x:-4.5,z:-3.1,yaw:0,barks:['Hot dogs! Two bucks!','Extra mustard? Sure.','You gonna put me in your video? Mention the hot dogs.']},
+]};
+Object.assign(ENC,{
+ dt_busker:{loc:'downtown',arch:'bystander',temper:'calm',name:'Busker Theo',clip:'A street musician asks for a tip',start:'a',look:{skin:'#8d5a3b',shirt:'#c96f4a',pants:'#2f3e5c',beanie:'#3f7a45',hair:'short',hairC:'#1a1410',beard:1},nodes:{
+  a:{say:"You filming me? Cool. If my song ends up in your video, toss a dollar in the case.",mood:'happy',opts:[
+   {tone:'polite',text:"Deal. (Drops a dollar in the case.)",fx:{cred:2},next:'b'},
+   {tone:'cite',text:"Do you need a permit to play on the sidewalk?",acc:'correct',why:'Street performance is protected expression. Cities can set neutral rules, like permits for amplified sound, but can\'t ban it outright on public sidewalks.',fx:{cred:3},next:'c',codex:'tpm'},
+   {tone:'sarcastic',text:"Your guitar's out of tune.",fx:{drama:1,cred:-1},next:'d'}]},
+  b:{say:"Legend. This one's for your viewers.",mood:'happy',end:'ok'},
+  c:{say:"Not for acoustic. The amp needs a permit. Cops checked last week. I'm legit.",end:'ok'},
+  d:{say:"Everybody's a critic.",end:'ok'}}},
+ dt_guard:{loc:'downtown',arch:'privsec',temper:'nervous',name:'Store Security',clip:'Store security says I can\'t film from the sidewalk',start:'a',look:{skin:'#e3b98f',shirt:'#1f1f22',pants:'#2b2d33',badge:1,hair:'short',hairC:'#6a4a2a'},nodes:{
+  a:{say:"Hey! No filming the store. Turn that off.",mood:'angry',opts:[
+   {tone:'cite',text:"I'm on the public sidewalk. I can film anything visible from here.",acc:'correct',why:'From a public place you can generally film whatever is in plain view, including the outside of private buildings.',fx:{cred:4},next:'b',codex:'private'},
+   {tone:'polite',text:"I'll keep the camera on the street. I'm not coming inside.",fx:{cred:3},next:'c'},
+   {tone:'escalate',text:"Make me.",fx:{drama:3,cred:-4,risk:5},next:'d'}]},
+  b:{say:"...Fine. But the second you step inside, the store's rules apply.",end:'ok'},
+  c:{say:"Appreciate it.",end:'ok'},
+  d:{say:"I'm not putting a hand on you. I'm calling the police.",mood:'angry',end:'ok'}}},
+ dt_code:{loc:'downtown',arch:'worker',temper:'calm',name:'Code Officer',clip:'A code officer tickets a sidewalk sign',start:'a',look:{skin:'#b9876a',shirt:'#e2c13b',pants:'#2f3e5c',hair:'bun',hairC:'#2a1e18',lanyard:'#2f4f8f',glasses:1},nodes:{
+  a:{say:"Writing a ticket, nothing to see. This sandwich board is blocking the sidewalk.",opts:[
+   {tone:'polite',text:"Mind if I film? I'm documenting city services.",fx:{cred:2},next:'b'},
+   {tone:'cite',text:"Sidewalks have to stay passable. Is that the rule?",acc:'correct',why:'Cities can require sidewalks to stay clear for walkers and wheelchairs. That rule is content-neutral: it doesn\'t matter what the sign says.',fx:{cred:3},next:'c',codex:'tpm'},
+   {tone:'sarcastic',text:"Wow. Crime of the century.",fx:{drama:1,cred:-1},next:'d'}]},
+  b:{say:"Go ahead. Public work on a public sidewalk.",end:'ok'},
+  c:{say:"Exactly. Four feet clear for wheelchairs, no matter what the sign says.",end:'ok'},
+  d:{say:"Tell that to the guy in the wheelchair who couldn't get past it.",end:'ok'}}}});
+CROWD_N.downtown=[32,0];EVSET.downtown=['stop','protest','fire','rival'];RULES.downtown=RULES.federal;RULE_CODEX.downtown='forum';
+/* ---------- carrying one video between buildings ---------- */
+const DT_KEEP=['rec','recT','comp','risk','credD','drama','views','flags','clips','picks','tally','codexNew','chat','chatI','batt','battWarn','tips','broll','broll2','reqDone','dt','sgt'];
+const dtCarry=()=>{const o={};for(const k of DT_KEEP)o[k]=LV[k];return o;};
+const dtSnap=()=>({npcs:WORLD.npcs.filter(n=>!n.crowd&&!n.ev).map(n=>[npcKey(n),n.x,n.z,n.yaw,n.state==='talk'||n.state==='approach'?(n.done?'done':'idle'):n.state,n.done,n.mood,n.revealed,n.wp,n.bi]),things:(WORLD.things||[]).filter(t=>t.done).map(t=>t.label)});
+function dtRestore(id){const s=LV.dt&&LV.dt.snaps[id];if(!s)return;const used=new Set();
+ for(const a of s.npcs){const n=WORLD.npcs.find(q=>!q.crowd&&!q.ev&&!used.has(q)&&npcKey(q)===a[0]);if(!n)continue;used.add(n);[,n.x,n.z,n.yaw,n.state,n.done,n.mood,n.revealed,n.wp,n.bi]=a;}
+ for(const t of WORLD.things||[])if(s.things.includes(t.label))t.done=true;}
+function dtGo(id,setup){const keep=dtCarry(),dt=keep.dt;dt.snaps[LV.id]=dtSnap();const from=LV.id;startLevel(id);Object.assign(LV,keep);LV.dt=dt;dtRestore(id);LV.chatAt=0;if(setup)setup(from);S.tx=P.x;S.tz=P.z;S.toasts=[];midSave(true);}
+function dtEnter(id){if(!LV.dt)return;dtGo(id);LV.dt.door=id;toast(LOCMAP[id].name.toUpperCase(),'Walk back to the exit circle to return to Main Street.','#ffd27f');say(['going inside 👀','new location unlocked','round 2','here we go'],2,.6);}
+function dtLeave(){dtGo('downtown',from=>{const d=DT_B.find(b=>b.id===from);if(d){P.x=d.x;P.z=DT_Z+1;P.yaw=0;}S.camYaw=0;LV.exitArmed=true;});toast('MAIN STREET','You\'re back outside. The bus stop at the west end ends the video.','#cfd3d8');}
+const _spawnEv2=spawnEvents;spawnEvents=function(){_spawnEv2();if(LV.id==='downtown'&&!LV.dt)LV.dt={snaps:{}};};
+const _evTick3=evTick;evTick=function(dt,t){_evTick3(dt,t);if(LV.id==='downtown'&&LV.dt&&!LV.dlg&&!LV.fight&&P.z<DT_Z-DT_DD+.5){const b=DT_B.find(q=>Math.abs(P.x-q.x)<DT_DW/2);if(b)dtEnter(b.id);}};
+const _titlesFor=titlesFor;titlesFor=function(E){const r=_titlesFor(E);for(const t of r)if(t&&t.text)t.text=t.text.replace(/\b(the|The|THE) (Downtown Bellmont|DOWNTOWN BELLMONT)/g,'$2');return r;};
+
+/* =====================================================================
    SCREENS: title, town map, editor, results, fail. Input + main loop.
    ===================================================================== */
 function bigBtn(x,y,w,h,label,fn,col,font){const hot=btn(x,y,w,h,fn);H.fillStyle=hot?(col||'#e23b3b'):'#15181e';H.strokeStyle=col||'#e23b3b';H.lineWidth=2;rr(x,y,w,h,7);H.fill();H.stroke();txt(label,x+w/2,y+h/2+5,font||'bold 14px '+MONO,'#fff','center');return hot;}
@@ -3828,7 +4729,7 @@ function publish(){
  const drama=sel.reduce((s,c)=>s+c.drama,0),acc={correct:0,wrong:0,over:0};sel.forEach(c=>{for(const k in acc)acc[k]+=c.acc[k]||0;});
  const hostile=pk.filter(o=>o.tone==='sarcastic'||o.tone==='escalate').length,cred0=SAVE.cred,lawsuit=E.kind==='lawsuit';
  const cred1=clamp(cred0+lv.credD+(T.honest?3:0)-(T.clickbait&&drama<3?6:0)+(lawsuit?5:0),0,100);
- let views=((SAVE.subs*1.8+400)*(1+drama*.35+(T.clickbait?.5:0))*(.45+cred1/100)*(lawsuit?3:1)*(.85+Math.random()*.3)+lv.views*.4)*viewMult();
+ let views=((SAVE.subs*1.8+400)*(1+drama*.35+(T.clickbait?.5:0))*(.45+cred1/100)*(lawsuit?3:1)*(.85+Math.random()*.3)+lv.views*.4)*viewMult()*(1+Math.min(6,lv.broll2||0)*.03)*(1+Math.min(6,Object.keys(lv.flags||{}).filter(k=>k.startsWith('goal_')).length)*.05);
  if(!sel.length)views*=.15;views=Math.round(views);
  const g=E.failed?'F':grade(lv.tally),subsGain=Math.round(views*(.006+cred1/100*.025)*(g==='A'?1.3:1)*subMult()),gross=lawsuit?Math.round((9000+Math.random()*21000)/500)*500:0,settle=Math.round(gross*2/3),ad=Math.round(views*.03),tips=sel.length?Math.round(lv.tips||0):0,spon=sel.length?sponsorPay():0;
  const V={correct:acc.correct,wrong:acc.wrong,over:acc.over,hostile,comply:pk.filter(o=>o.tone==='comply'||o.tone==='leave').length,privacy:pk.filter(o=>o.codex==='privacy'&&TONES[o.tone].calm).length,
@@ -3839,7 +4740,7 @@ function publish(){
  const comments=pickComments(V);
  const bl=(drama>=4&&cred1<35)||(hostile>=2&&cred1<40)||(T.clickbait&&acc.wrong>=1);
  if(bl)SAVE.backlash={subs:Math.round(SAVE.subs*.1+subsGain*.5)+40,cred:6,reason:'A legal reaction channel broke down your '+lv.loc.name+' video line by line. The drama got clicks, but the law in it didn\'t hold up.'};
- SAVE.views+=views;SAVE.subs+=subsGain;SAVE.cred=cred1;SAVE.money+=settle+ad+tips+spon;SAVE.videos++;SAVE.best[lv.id]=betterGrade(SAVE.best[lv.id],g);SAVE.mid=null;store();note('✓ Saved');
+ SAVE.views+=views;SAVE.subs+=subsGain;SAVE.cred=cred1;SAVE.money+=settle+ad+tips+spon;SAVE.videos++;if(lv.flags&&lv.flags.records_req){SAVE.quest=SAVE.quest||{};if(SAVE.quest.rr==null)SAVE.quest.rr=SAVE.videos;}SAVE.best[lv.id]=betterGrade(SAVE.best[lv.id],g);SAVE.mid=null;store();note('✓ Saved');
  S.res={title:T.text,thumb:(sel.slice().sort((a,b)=>b.drama-a.drama)[0]||E.clips[0]||{thumb:snap()}).thumb,views,likes:Math.round(views*(.02+cred1/1500)),subsGain,cred0,cred1,comments,ccount:Math.max(comments.length,Math.round(views*.004)),grade:g,tally:lv.tally,settle,gross,ad,tips,spon,bl,t:0,loc:lv.loc,dur:clock(sel.length*95+40).slice(3),empty:!sel.length};
  LV=null;S.scene='results';
 }

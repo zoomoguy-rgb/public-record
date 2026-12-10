@@ -12,7 +12,8 @@ It plays on phones too. Hold the phone sideways. On iPhone, Share > Add to Home 
 
 ## How it works
 
-- Pick one of 13 locations on the town map: post office, city hall, public library, DMV, police station lobby, the sidewalk outside a federal building, a shopping plaza, a city park with a permitted festival, the county courthouse, a transit center, a public university quad, a big-box store and a fire station.
+- Pick one of 14 locations on the town map: post office, city hall, public library, DMV, police station lobby, the sidewalk outside a federal building, a shopping plaza, a city park with a permitted festival, the county courthouse, a transit center, a public university quad, a big-box store, a fire station, and Downtown Bellmont.
+- Downtown Bellmont is one long Main Street with eight buildings you can walk into. Everything you film goes into one video, which ends when you get back to the bus stop.
 - Start at your car, walk the street and head inside with the camera recording. Everyone has something to say, and most conversations run several back-and-forths. Each reply has a tone and a legal accuracy, and the game tells you which it was and why.
 - Watch four stats:
   - **Composure:** when it drops, the calm options lock.
@@ -22,6 +23,13 @@ It plays on phones too. Hold the phone sideways. On iPhone, Share > Add to Home 
 - Edit your footage. Pick your clips and a title, then publish and read the comments.
 - If you're wrongfully detained while doing everything right, you can win a settlement.
 - Unlock plain-language entries in the legal codex as you go.
+
+## A living town
+
+- **Streets and crowds:** every location has a busy street with traffic and a crosswalk, and pedestrians who notice your camera. Some wave, some cover their face, some film you back, and most will stop for a quick interview.
+- **Things to film:** posted rules, signs and landmarks. Film the posted rules and you can point to them when staff confront you. You can also pick up complaint forms, file a public records request, and wander into back rooms (employees-only areas count as trespassing).
+- **Live events:** traffic stops, fire trucks, protest marches, customer meltdowns, a city council meeting with public comment, a courtroom in session, and trains pulling into the station.
+- **Side quests:** three bonus goals per location, paid requests from your live chat, a records request that comes back a few videos later, and a rival auditor who shows up to steal your views.
 
 ## Getting attacked
 
