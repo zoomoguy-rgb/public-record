@@ -234,7 +234,7 @@ const COMMENTS=[
  [V=>V.privacy>=1,'@grandma_lurks','Thank you for not filming that little girl. Raised right.'],
  [V=>V.drama<2,'@FrameRateFan','Peaceful video. I fell asleep in a good way.'],
  [V=>V.drama>=5,'@BobaEnjoyer','The tension at 2:14 😳'],
- [V=>V.clickbait&&V.drama<3,'@civics_nerd','Title says "LOSES IT," and nobody lost anything. Clickbait.'],
+ [V=>V.clickbait&&V.drama<3,'@civics_nerd','The title promised chaos. Nobody lost anything. Clickbait.'],
  [V=>V.clickbait&&V.drama>=3,'@clout_goblin','TITLE DELIVERED 💯'],
  [V=>V.honest,'@lawstudent_jen','Love that the title tells you what actually happens.'],
  [V=>true,'@grandma_lurks','Proud of you. Call your mother.'],
@@ -2422,6 +2422,185 @@ fire_crew:{loc:'fire',arch:'firefighter',name:'Firefighter Dom',clip:'A firefigh
 });
 
 /* =====================================================================
+   DATA 6: a much bigger pool of video comments, picked with variety.
+   A comment's text can be a function of the video summary V.
+   The last ~45 comments shown are remembered so they don't repeat.
+   ===================================================================== */
+const ANY=V=>true;
+COMMENTS.forEach(c=>{if(String(c[0]).replace(/\s/g,'')==='V=>true')c[0]=ANY;});
+const AT=id=>V=>V.loc===id;
+COMMENTS.push(
+ // ---- places ----
+ [AT('post'),'@stamp_collector_88','The post office lobby is open to the public, but the counter area isn\'t. Good to see someone who knows the difference.'],
+ [AT('post'),'@mailroom_mike','I\'ve worked a counter for 11 years. The polite ones are honestly fine. It\'s the yellers.'],
+ [AT('post'),'@zip_code_zack','Federal property rules in a post office are wild. Never knew the regs were posted on the wall.'],
+ [AT('post'),'@bellmont_local','That\'s MY post office. The line is always that long. Always.'],
+ [AT('cityhall'),'@council_watcher','City hall lobbies are where these audits matter most. That\'s our building.'],
+ [AT('cityhall'),'@budget_hawk','Did anyone else notice the budget meeting flyer in the back? Somebody go to that.'],
+ [AT('cityhall'),'@clerk_of_nothing','Public records requests are free to make in most states. Make more of them.'],
+ [AT('cityhall'),'@bellmont_local','The receptionist at city hall is genuinely the nicest person in Bellmont.'],
+ [AT('library'),'@shh_librarian','Libraries can set quiet rules. Filming is usually fine; making noise isn\'t. You nailed it.'],
+ [AT('library'),'@bookworm_bea','Please don\'t film kids at story time. Thanks for keeping it pointed away.'],
+ [AT('library'),'@late_fee_larry','I owe that library $14 and now I\'m scared to go back.'],
+ [AT('library'),'@quiet_carl','The guard at the library has the most patient face I\'ve ever seen.'],
+ [AT('dmv'),'@take_a_number','The real crime here is the wait time at the DMV.'],
+ [AT('dmv'),'@license_lisa','Filming people\'s IDs on the counter is a privacy nightmare. Glad you blurred it.'],
+ [AT('dmv'),'@number_47','I was number 47 that day. Still waiting. Send help.'],
+ [AT('dmv'),'@roadtest_rita','You were calmer at the DMV than I\'ve ever been at the DMV.'],
+ [AT('police'),'@retired_sgt_bill','Thirty years on the job. Lobby filming is legal almost everywhere. Officers should know that.'],
+ [AT('police'),'@know_ur_rights','Not having to ID without suspicion is the whole lesson here. Good.'],
+ [AT('police'),'@bellmont_local','That police lobby hasn\'t been repainted since 1994.'],
+ [AT('police'),'@courtwatch_kim','Records clerks deal with this every day. Most of them would rather you file the form.'],
+ [AT('federal'),'@fed_regs_fred','Federal buildings have their own rules. Outside on the sidewalk is a different story.'],
+ [AT('federal'),'@protest_pam','The protesters out front were the nicest people in this whole video.'],
+ [AT('federal'),'@41cfr_guy','People don\'t realize the sidewalk out front is a traditional public forum. Great breakdown.'],
+ [AT('federal'),'@bus14_rider','The 14 bus was late in your video too? It\'s always late. It\'s a lifestyle.'],
+ [AT('plaza'),'@mall_walker_mae','I walk that plaza every morning. The security guard waves at me.'],
+ [AT('plaza'),'@property_law_pete','Private property owners can ask you to leave. Then it\'s trespass if you stay.'],
+ [AT('plaza'),'@latte_larry','That barista deserves a raise for putting up with all of us.'],
+ [AT('plaza'),'@kitten_fan','I came for the kittens. I stayed for the constitutional law.'],
+ [AT('park'),'@park_district_pat','Parks are about as public as public gets. Picture-perfect forum.'],
+ [AT('park'),'@taco_tuesday','Benny\'s tacos are the real star of this channel.'],
+ [AT('park'),'@festival_fran','I was at that festival! The band was actually decent.'],
+ [AT('park'),'@dog_mom_dee','Every audit should have a dog in it. That\'s my only feedback.'],
+ [AT('court'),'@court_reporter_ret','Judges control cameras in their courtrooms. You read that right.'],
+ [AT('court'),'@bailiff_bob','The metal detector line at a courthouse is the great equalizer.'],
+ [AT('court'),'@jury_duty_jeff','I had jury duty there last month. That posted order is real and they enforce it.'],
+ [AT('court'),'@pro_se_sue','Glad you asked about the media request instead of just walking in filming.'],
+ [AT('transit'),'@blue_line_ben','Transit stations are nonpublic forums, but photos in public areas are usually fine. Nice job.'],
+ [AT('transit'),'@commuter_cat','That station board said 8 minutes for 40 minutes. Accurate.'],
+ [AT('transit'),'@train_spotter_ty','Finally, a video with good train footage. Subscribed for the trains.'],
+ [AT('transit'),'@busker_fan','Leon\'s saxophone deserves its own channel.'],
+ [AT('campus'),'@ta_tired','Classrooms aren\'t open forums. The quad is. Somebody tell my students.'],
+ [AT('campus'),'@quad_squad','Chess club recruiting on camera is the content I didn\'t know I needed.'],
+ [AT('campus'),'@freshman_finn','I have a midterm in that building tomorrow. Why am I watching this.'],
+ [AT('campus'),'@tenure_track','Public universities are bound by the First Amendment. Their classrooms still have rules.'],
+ [AT('megamart'),'@retail_survivor','Worked retail 6 years. Store can ban filming, full stop. Respect for walking out.'],
+ [AT('megamart'),'@coupon_queen','The 49-cent batteries are real. I went and bought twelve.'],
+ [AT('megamart'),'@lp_lyfe','Loss prevention can\'t detain you just for filming. Asking you to leave is fair though.'],
+ [AT('megamart'),'@aisle_five_al','Have a MegaMart day 😂 they really make them say it'],
+ [AT('fire'),'@firefighter_mom','Thank you for staying out of the driveway. Seconds matter on a call.'],
+ [AT('fire'),'@engine3_fan','Station 3 keeps that engine cleaner than my kitchen.'],
+ [AT('fire'),'@emt_jordan','Not filming patients on their worst day = instant respect.'],
+ [AT('fire'),'@hydrant_harry','Firefighters working in public can be filmed. Just don\'t get in the way. Perfect.'],
+ // ---- forum types ----
+ [V=>V.forum==='traditional'&&V.correct>=1,'@forum_doctrine','Traditional public forum, correct calls, zero drama. This is the dream.'],
+ [V=>V.forum==='nonpublic'&&V.wrong===0,'@forum_doctrine','Nonpublic forum and you still kept it legal. That\'s hard to do.'],
+ [V=>V.forum==='limited'&&V.correct>=1,'@forum_doctrine','Limited public forums confuse everyone. You explained it better than my professor.'],
+ [V=>V.forum==='private'&&V.comply>=1,'@property_law_pete','Private property, you left when asked. That\'s the whole rule. 👏'],
+ // ---- how it went ----
+ [V=>V.lawful,'@selfdefense_sam','Didn\'t spray until he actually swung, stopped the second he backed off. Textbook.'],
+ [V=>V.lawful,'@clout_goblin','THE SLOW-MO 😭😭 best part of the video'],
+ [V=>V.lawful,'@retired_sgt_bill','Proportional force and you stopped when the threat ended. That\'s what holds up in court.'],
+ [V=>V.shove,'@selfdefense_sam','No spray, no problem. Fought him off and stopped the second he backed away.'],
+ [V=>V.shove,'@gym_rat_gus','Two clean hits, then you let him walk. That\'s restraint.'],
+ [V=>V.shove,'@know_ur_rights','You can defend yourself with your hands when someone swings first. You did exactly that.'],
+ [V=>V.calmed,'@deescalate_dana','Talking someone down is worth more than any comeback. Best part.'],
+ [V=>V.calmed,'@therapist_tess','Backing up and letting him cool off was a masterclass.'],
+ [V=>V.hit,'@worried_viewer','Are you okay?? That looked like it hurt.'],
+ [V=>V.hit,'@grandma_lurks','Please wear a helmet next time. I worry.'],
+ [V=>V.hit,'@know_ur_rights','You didn\'t swing back and it\'s all on camera. That\'s your evidence now.'],
+ [V=>V.correct>=3,'@lawstudent_jen','Three correct calls in one video?? Are you studying for the bar?'],
+ [V=>V.correct>=3,'@con_law_prof','I\'m showing this in class on Monday.'],
+ [V=>V.correct>=2&&V.wrong===0,'@calm_auditor_fan','No yelling, no wrong calls, still got the footage. Underrated channel.'],
+ [V=>V.wrong>=2,'@legal_eagle_eyes','At least two legal claims in this video are just wrong. Please read the codex.'],
+ [V=>V.wrong>=2,'@notarealattorney','Me, not a lawyer, knowing more than this video: 🧍'],
+ [V=>V.wrong>=1&&V.hostile>=1,'@reaction_rob','Reacting to this on my channel tomorrow. Not in a good way.'],
+ [V=>V.hostile>=3,'@unsub_ursula','Yelling at clerks isn\'t activism. Unsubscribed.'],
+ [V=>V.hostile>=3,'@clout_goblin','chaos merchant behavior 😈'],
+ [V=>V.hostile===0&&V.n>=2,'@wholesome_wendy','The most polite audit I\'ve ever watched. Cozy content.'],
+ [V=>V.comply>=2,'@sidewalk_sam','You complied twice and still made a good video. It\'s possible, people.'],
+ [V=>V.privacy>=1,'@privacy_first','Respecting bystanders\' privacy is how you keep the public on your side.'],
+ [V=>V.drama>=6,'@popcorn_pete','🍿🍿🍿 this one was intense'],
+ [V=>V.drama>=6,'@heart_rate_hal','My heart rate went up watching this and I\'m on my couch.'],
+ [V=>V.drama<2&&V.n>=2,'@chill_vibes_only','Nothing happened and I loved every minute.'],
+ [V=>V.drama<2,'@asmr_andy','Honestly this is ASMR for civics nerds.'],
+ [V=>V.lawsuit,'@settlement_steve','The city is going to pay for this one. Literally.'],
+ [V=>V.lawsuit,'@know_ur_rights','Wrongful detention on camera, with you staying calm the whole time. That\'s how you win.'],
+ [V=>V.failed,'@worried_viewer','Wait, did you get arrested? Is this posted from jail??'],
+ [V=>V.failed,'@legal_eagle_eyes','Posting your own arrest footage when you were in the wrong is a choice.'],
+ [V=>V.failed,'@clout_goblin','posting through it 💪'],
+ [V=>V.empty,'@where_footage','Where\'s the footage? This is just a title card.'],
+ [V=>V.empty,'@BobaEnjoyer','I watched 40 seconds of nothing. Liked anyway.'],
+ // ---- titles and grades ----
+ [V=>V.clickbait,'@title_police','The title is doing a lot of heavy lifting.'],
+ [V=>V.clickbait,'@thumbnail_tom','Thumbnail face 😱 video energy 😐'],
+ [V=>V.honest,'@honest_titles','Calm title, calm video. More channels should do this.'],
+ [V=>V.grade==='A','@BellmontCivics','A-grade audit. Frame this one.'],
+ [V=>V.grade==='A','@con_law_prof','If there were a grade for audits, this would be an A.'],
+ [V=>V.grade==='D'||V.grade==='F','@tough_love_tina','Rough one. Take a week, read up, come back stronger.'],
+ [V=>V.grade==='D'||V.grade==='F','@notarealattorney','The comments section has more legal knowledge than this video.'],
+ // ---- your gear and channel ----
+ [V=>V.cam===0,'@FrameRateFan','Is this filmed on a calculator? Please upgrade the camera 😭'],
+ [V=>V.cam===0,'@pixel_peeper','The crack in your screen is in every shot. It\'s kind of your brand now.'],
+ [V=>V.cam>=3,'@FrameRateFan','The image quality on this one is unreal. New camera?'],
+ [V=>V.cam>=3,'@gear_head_gina','Okay, that footage is crisp. Drop the rig specs.'],
+ [V=>V.mic===0,'@audio_annie','Love the content, but the audio sounds like it\'s inside a sock.'],
+ [V=>V.mic>=2,'@audio_annie','The audio is so clean now. Every word of the conversation is clear.'],
+ [V=>V.subs<300,'@early_supporter','Here before this channel blows up. Remember me.'],
+ [V=>V.subs<300,'@small_creator_love','Under 300 subs and this quality? Criminally underrated.'],
+ [V=>V.subs>=2000,'@og_viewer','Been here since you had 100 subs. Proud of how far you\'ve come.'],
+ [V=>V.subs>=5000,'@algorithm_ally','The algorithm finally found you. Welcome, new viewers.'],
+ // ---- about the people in your clips ----
+ [V=>!!V.npc,'@npc_fan_club',V=>V.npc+' deserves their own spin-off.'],
+ [V=>!!V.npc,'@bellmont_local',V=>'I know '+V.npc+' in real life. That is exactly how they talk.'],
+ [V=>!!V.npc,'@timestamp_tim',V=>'1:'+(10+V.seed%49)+' when '+V.npc+' starts talking 💀'],
+ [V=>!!V.npc2,'@shipper_sally',V=>V.npc+' and '+V.npc2+' in the same video. Crossover episode.'],
+ [V=>!!V.locName,'@bellmont_local',V=>'Wild seeing '+V.locName+' on my feed. I drive past it every day.'],
+ [V=>!!V.locName,'@road_trip_rae',V=>'Adding '+V.locName+' to my road trip. For research.'],
+ [V=>!!V.locName,'@map_nerd',V=>'Can you do a whole series at '+V.locName+'?'],
+ // ---- anybody ----
+ [ANY,'@first_or_bust','First! ...Okay, not first. Top ten.'],
+ [ANY,'@just_here_4_comments','I come to these videos for the comment section.'],
+ [ANY,'@lunch_break_lou','Watching this on my lunch break instead of eating.'],
+ [ANY,'@night_owl_nia','2 a.m. and I\'m learning about forum doctrine. Again.'],
+ [ANY,'@civics_teacher','Showed my students this. They actually paid attention.'],
+ [ANY,'@algorithm_victim','How did the algorithm know I needed this today.'],
+ [ANY,'@daily_viewer','Your uploads are the highlight of my week.'],
+ [ANY,'@quiet_lurker','I never comment, but this one deserved it.'],
+ [ANY,'@mom_of_three','My kids think you\'re a superhero. I think you need a haircut.'],
+ [ANY,'@retired_teacher','In my day we just wrote letters to the editor. This is better.'],
+ [ANY,'@bellmont_local','Bellmont really is the most auditable town in America.'],
+ [ANY,'@wholesome_wendy','Drink water. Stay calm. Know your rights. ❤️'],
+ [ANY,'@editing_ed','The editing on this is getting so much better.'],
+ [ANY,'@sub_count_sid','Subscribed. Do the courthouse next.'],
+ [ANY,'@BobaEnjoyer','Watched this with my boba. Perfect pairing.'],
+ [ANY,'@timezone_tara','Watching from Australia. Your public buildings look so tidy.'],
+ [ANY,'@uncle_rick','Your aunt says hi. She shares every video in the family group chat.'],
+ [ANY,'@dad_jokes_dan','I\'d tell you a joke about the First Amendment, but you have the right to remain unamused.'],
+ [ANY,'@notification_squad','Notification squad, where you at 🔔'],
+ [ANY,'@skeptical_sue','I came in ready to hate this. I don\'t hate this.'],
+ [ANY,'@podcast_pat','You should start a podcast. I\'d listen on my commute.'],
+ [ANY,'@merch_when','Merch when? I need a shirt that says "I\'M JUST STANDING HERE."'],
+ [ANY,'@poll_worker_pam','Civic engagement is so back.'],
+ [ANY,'@grandma_lurks','I don\'t understand the law parts but you seem like a nice young person.'],
+ [ANY,'@grandma_lurks','Did you eat today? You look thin on camera.'],
+ [ANY,'@law_school_dropout','This is why I dropped out of law school. YouTube is cheaper.'],
+ [ANY,'@nostalgia_ned','The town map music hits different at night.'],
+ [ANY,'@playback_speed','Watched at 1.5x and still caught every legal citation.'],
+ [ANY,'@comment_counter','Leaving a comment for the algorithm. You\'re welcome.'],
+ [ANY,'@ex_security','Used to work security. The ones who stay calm are the ones I didn\'t mind.'],
+ [ANY,'@librarian_lu','Library card holders unite.'],
+ [ANY,'@pizza_pete','Ordered pizza halfway through. No regrets.'],
+ [ANY,'@crossing_guard','I stand on a sidewalk all day too. Nobody films me.'],
+ [ANY,'@bilingual_bea','Can you add subtitles? I want to share this with my parents.'],
+ [ANY,'@new_here','Just found this channel. Binge-watching everything now.'],
+ [ANY,'@weekend_warrior','Saturday morning cartoons for adults.'],
+ [ANY,'@typo_tyler','Great vidoe. *video. I\'m leaving the typo.'],
+ [ANY,'@accountant_al','The receipts in this video are better than mine at tax time.']
+);
+// pick comments: the ones about this video first, then a few general ones, never the ones shown recently
+function pickComments(V){const recent=new Set(SAVE.rc||[]);
+ const m=COMMENTS.map((c,i)=>({c,i})).filter(x=>{try{return x.c[0](V);}catch(e){return false;}});
+ for(const x of m)x.s=(x.c[0]===ANY?0:2.2)+Math.random()*2-(recent.has(x.i)?8:0);
+ m.sort((a,b)=>b.s-a.s);
+ const seen=new Set(),out=[];let gen=0;
+ for(const x of m){if(seen.has(x.c[1]))continue;if(x.c[0]===ANY&&gen>=3)continue;seen.add(x.c[1]);if(x.c[0]===ANY)gen++;out.push(x);if(out.length>=6)break;}
+ out.sort(()=>Math.random()-.5);
+ SAVE.rc=(SAVE.rc||[]).concat(out.map(x=>x.i)).slice(-45);
+ return out.map(x=>[x.c[1],typeof x.c[2]==='function'?x.c[2](V):x.c[2]]);}
+
+/* =====================================================================
    GAME CORE: save, level runtime, movement, NPC AI, dialogue, stats
    ===================================================================== */
 const SAVE_KEY='publicRecord.v1',DEF_SAVE={subs:120,views:0,cred:40,money:0,codex:{},best:{},visited:{},backlash:null,videos:0,mid:null,savedAt:0,cam:0,mic:0,own:{},fit:null};
@@ -2440,9 +2619,9 @@ const PR=.32; // player radius
 
 function loadWorld(id){
  for(const m of TRACKED)freeMesh(m);TRACKED=[];Geo.track=TRACKED;
- const X=newX();SCENES[id].build(X);WORLD=finalizeX(X);WORLD.id=id;
+ const X=newX();SCENES[id].build(X);WORLD=finalizeX(X);WORLD.id=id;WORLD.los=losGrid(X);
  WORLD.npcs=SCENES[id].npcs.map((pl,i)=>{const e=pl.enc?ENC[pl.enc]:null;
-  return Object.assign({},pl,{e,name:e?e.name:pl.name,arch:e?e.arch:'bystander',m:buildPerson(Object.assign({},e?e.look:pl.look,pl.sit?{sit:1}:{})),
+  return Object.assign({},pl,{e,lk:Object.assign({},e?e.look:pl.look),name:e?e.name:pl.name,arch:e?e.arch:'bystander',m:buildPerson(Object.assign({},e?e.look:pl.look,pl.sit?{sit:1}:{})),
    mood:'neutral',look:0,seed:i+1,ph:0,amp:0,inside:!!WORLD.room&&inRoom(pl),state:(pl.off||(e&&e.requires))?'off':'idle',done:false,barkT:0,bark:'',bi:0,revealed:false,wp:0});});
  Geo.track=null;
 }
@@ -2461,15 +2640,15 @@ function addStat(k,v){if(!v)return;
  else if(k==='drama'){LV.drama+=v;LV.views+=Math.round((v*850+((Math.random()*300)|0))*viewMult());if(v>=3)S.shake=.6;}
  LV.fl.push({k,v,t:0});}
 function unlockCodex(id){if(!CODEX[id]||SAVE.codex[id])return;SAVE.codex[id]=true;LV.codexNew.push(id);store();toast('CODEX UNLOCKED',CODEX[id].t,'#9be39b');}
-function react(kind){tipMaybe(kind);const pool=CHAT_REACT[kind];if(!pool)return;for(let i=0;i<2;i++)LV.chat.push(chatPick(kind,(Math.random()*pool.length)|0));}
+function react(kind){tipMaybe(kind);if(CL[kind])say(CL[kind],2,.15);}
 function snap(){const c=document.createElement('canvas');c.width=384;c.height=216;const x=c.getContext('2d');x.drawImage(cv,0,0,384,216);x.setTransform(.4,0,0,.4,0,0);camFX(x,camT(),LV?LV.t:0,true);x.setTransform(1,0,0,1,0,0);return c;}
 const visibleNPC=n=>n.state!=='off';
 const inRoom=p=>{const r=WORLD&&WORLD.room;return!r||(p.x>r[0]&&p.x<r[1]&&p.z>r[2]&&p.z<r[3]);};
-function nearestNPC(r=2.4){let b=null,bs=1e9;for(const n of WORLD.npcs){if(!visibleNPC(n))continue;const d=Math.hypot(n.x-P.x,n.z-P.z);if(d>r)continue;const s=d-(n.e&&!n.done?1.2:0);if(s<bs){bs=s;b=n;}}return b;}
+function nearestNPC(r=2.4){let b=null,bs=1e9;const pin=!!WORLD.room&&inRoom(P);for(const n of WORLD.npcs){if(!visibleNPC(n))continue;if(WORLD.room&&inRoom(n)!==pin)continue;const d=Math.hypot(n.x-P.x,n.z-P.z);if(d>r)continue;const s=d-(n.e&&!n.done?1.2:0);if(s<bs){bs=s;b=n;}}return b;}
 function inExit(){if(WORLD.exitRect){const r=WORLD.exitRect;return P.x>r[0]&&P.x<r[1]&&P.z>r[2]&&P.z<r[3];}const e=WORLD.exit;return Math.hypot(P.x-e.x,P.z-e.z)<e.r;}
 
 /* ---------- dialogue ---------- */
-function startDlg(n){LV.dlg={n,e:n.e,node:null,id:null,verdict:null,picks:[],rec0:LV.rec,thumb:null,t:0,force:null};n.state='talk';gotoNode(n.e.start);}
+function startDlg(n){LV.dlg={n,e:n.e,node:null,id:null,verdict:null,picks:[],rec0:LV.rec,thumb:null,t:0,force:null};n.state='talk';gotoNode(n.e.start);chatTalk(n);}
 function gotoNode(id){const d=LV.dlg,node=d.e.nodes[id];d.node=node;d.id=id;d.t=0;
  if(node.mood)d.n.mood=node.mood;
  const tp=d.e.temper||ARCH[d.e.arch].temper,hit=(PROVOKE[tp]||0)+(node.provoke||0);if(hit)addStat('comp',-hit);
@@ -2511,7 +2690,7 @@ function failLevel(kind,why){
  LV.ended=kind;LV.fight=null;const mistakes=LV.picks.filter(p=>p.o.acc==='wrong'||p.o.acc==='over'||p.o.tone==='escalate');
  const hard=kind!=='detained',lostSubs=Math.floor(SAVE.subs*(hard?.08:.04));SAVE.subs-=lostSubs;SAVE.cred=clamp(SAVE.cred+Math.min(0,LV.credD)-(hard?6:3),0,100);
  for(const id of LV.codexNew)SAVE.codex[id]=true;SAVE.best[LV.id]=SAVE.best[LV.id]||'F';SAVE.mid=null;store();
- S.fail={kind,charge:kind==='assault'?'Assault (pepper spray)':LV.loc.charge,why,mistakes,lostSubs,loc:LV.loc,thumb:snap(),cloud:has('cloud')&&LV.clips.some(c=>c.rec)};S.scene='fail';
+ S.fail={kind,charge:kind==='assault'?(LV.assaultBy==='shove'?'Assault (punching)':'Assault (pepper spray)'):LV.loc.charge,by:LV.assaultBy,why,mistakes,lostSubs,loc:LV.loc,thumb:snap(),cloud:has('cloud')&&LV.clips.some(c=>c.rec)};S.scene='fail';
 }
 /* ---------- mid-level saves + save codes ---------- */
 const OREF=new Map(),OBY={};
@@ -2526,7 +2705,7 @@ function levelSnap(){const L=LV,d=L.dlg;return{id:L.id,t:L.t,rec:L.rec,recT:L.re
  clips:L.clips.map(c=>({title:c.title,npc:c.npc,drama:c.drama,cred:c.cred,acc:c.acc,picks:c.picks.map(oRef),thumb:imgU(c.thumb),rec:c.rec,end:c.end})),
  broll:L.broll?imgU(L.broll):null,P:[P.x,P.z,P.yaw],cam:S.cam,camYaw:S.camYaw,
  npcs:WORLD.npcs.map(n=>[npcKey(n),n.x,n.z,n.yaw,n.state,n.done,n.mood,n.revealed,n.wp,n.bi]),
- dlg:d?{n:WORLD.npcs.indexOf(d.n),k:npcKey(d.n),id:d.id,picks:d.picks.map(oRef),rec0:d.rec0,thumb:imgU(d.thumb),force:d.force,side:d.side}:null};}
+ dlg:d?{n:WORLD.npcs.indexOf(d.n),k:npcKey(d.n),id:d.id,picks:d.picks.map(oRef),rec0:d.rec0,thumb:imgU(d.thumb),force:d.force}:null};}
 function midSave(silent){if(!LV||LV.ended||LV.fight||S.scene!=='level')return;SAVE.mid=levelSnap();store();if(!silent)note('✓ Saved');}
 function resumeLevel(){const m=SAVE.mid;if(!m||!LOCMAP[m.id]){SAVE.mid=null;store();S.scene='map';return;}
  try{startLevel(m.id);const L=LV;
@@ -2539,7 +2718,7 @@ function resumeLevel(){const m=SAVE.mid;if(!m||!LOCMAP[m.id]){SAVE.mid=null;stor
   const used=new Set();for(const s of(m.npcs||[])){if(typeof s[0]!=='string')continue;const n=WORLD.npcs.find(q=>!used.has(q)&&npcKey(q)===s[0]);if(!n)continue;used.add(n);[,n.x,n.z,n.yaw,n.state,n.done,n.mood,n.revealed,n.wp,n.bi]=s;}
   const dn=m.dlg&&m.dlg.k?WORLD.npcs.find(q=>npcKey(q)===m.dlg.k):null;
   if(dn&&dn.e&&dn.e.nodes[m.dlg.id]){L.dlg={n:dn,e:dn.e,node:dn.e.nodes[m.dlg.id],id:m.dlg.id,verdict:null,picks:(m.dlg.picks||[]).map(oGet).filter(Boolean),rec0:m.dlg.rec0,
-   thumb:m.dlg.thumb?imgC(m.dlg.thumb):null,t:99,force:m.dlg.force||null,side:m.dlg.side};dn.state='talk';}
+   thumb:m.dlg.thumb?imgC(m.dlg.thumb):null,t:99,force:m.dlg.force||null};dn.state='talk';}
   for(const n of WORLD.npcs){if(n.state==='talk'&&(!L.dlg||L.dlg.n!==n))n.state=n.done?'done':'idle';if(n.state==='fight'){n.state='done';n.done=true;}}
   SAVE.mid=m;store();
   if(m.ended)finishLevel(m.ended);
@@ -2579,7 +2758,7 @@ const K={};
 function updateLevel(dt,t){
  if(S.codexOpen||LV.ended)return;
  LV.t+=dt;if(inRoom(P))LV.inT=(LV.inT||0)+dt;if(LV.rec){LV.recT+=dt;if(!LV.broll&&LV.recT>8)LV.broll=snap();}updateBattery(dt);
- if(LV.fight){updateFight(dt,t);for(const q of LV.fl)q.t+=dt;LV.fl=LV.fl.filter(q=>q.t<2);if(LV.verdict)LV.verdict.t+=dt;if(!LV.ended&&LV.risk>=100)failLevel('arrest');return;}
+ if(LV.fight){updateFight(dt,t);chatTick(dt);for(const q of LV.fl)q.t+=dt;LV.fl=LV.fl.filter(q=>q.t<2);if(LV.verdict)LV.verdict.t+=dt;if(!LV.ended&&LV.risk>=100)failLevel('arrest');return;}
  const d=LV.dlg;LV.breath=!!K.b&&!d;
  LV.comp=clamp(LV.comp+dt*(LV.breath?9:.35),0,100);
  let f=(K.w||K.arrowup?1:0)-(K.s||K.arrowdown?1:0),st=0,an=1,mx=0,mz=0;const r=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0);
@@ -2598,7 +2777,7 @@ function updateLevel(dt,t){
  if(!LV.exitArmed&&!inExit())LV.exitArmed=true;
  for(const n of WORLD.npcs)updateNPC(n,dt,t);
  for(const n of WORLD.npcs)n.barkT=Math.max(0,n.barkT-dt);
- LV.chatT-=dt;if(LV.chatT<=0){LV.chatT=2.2+Math.random()*2.5;LV.chat.push(chatPick('idle',LV.chatI++));}
+ LV.chatT-=dt;if(LV.chatT<=0){LV.chatT=2+Math.random()*2.6;chatIdle();}chatTick(dt);
  if(LV.chat.length>40)LV.chat.splice(0,LV.chat.length-40);
  for(const q of LV.fl)q.t+=dt;LV.fl=LV.fl.filter(q=>q.t<2);
  if(LV.risk>=100&&!LV.dlg)failLevel('arrest');
@@ -2610,7 +2789,7 @@ function updateNPC(n,dt,t){
  if(e&&!n.done){
   if(n.state==='off'){
    const tt=n.inside?(LV.inT||0):LV.t,ok=e.requires?LV.flags[e.requires]:(tt>(e.approach||1e9)||(e.approachOn&&LV.flags[e.approachOn]));
-   if(ok){n.state='approach';n.wp=0;if(e.requires||e.approach)toast(n.name.toUpperCase(),'is heading your way','#ffd27f');}
+   if(ok){n.state='approach';n.wp=0;if(e.requires||e.approach){toast(n.name.toUpperCase(),'is heading your way','#ffd27f');say(chatGroup(n)==='cop'?'approachCop':'approach',2,.3);}}
   }else if(n.state==='idle'&&e.approach&&((n.inside?(LV.inT||0):LV.t)>e.approach||(e.approachOn&&LV.flags[e.approachOn])))n.state='approach';
  }
  if(n.state==='approach'&&!LV.dlg){
@@ -2636,17 +2815,45 @@ function interact(){
 /* ---------- camera + render ---------- */
 function segDist(px,pz,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz||1,u=clamp(((px-a[0])*dx+(pz-a[1])*dz)/L,0,1);return Math.hypot(px-a[0]-u*dx,pz-a[1]-u*dz);}
 // side-on two-shot; picks the side with no one standing in the way
-function dlgCam(d){const n=d.n,bx=P.x-n.x,bz=P.z-n.z,bl=Math.hypot(bx,bz)||1,b=[bx/bl,bz/bl],mid=[(P.x+n.x)/2,(P.z+n.z)/2];
- const at=s=>{if(s===0)return[P.x+b[0]*2.7,P.z+b[1]*2.7];const rt=[b[1]*s,-b[0]*s];return[mid[0]+rt[0]*4.2+b[0]*1.6,mid[1]+rt[1]*4.2+b[1]*1.6];};
- if(d.side===undefined){let best=1e9;const mIn=inRoom({x:mid[0],z:mid[1]});
-  for(const s of[1,-1,0]){const e=at(s),B=WORLD.bounds;let pen=s===0?.6:0;
-   for(const o of WORLD.npcs){if(o===n||!visibleNPC(o))continue;if(segDist(o.x,o.z,e,[P.x,P.z])<.7)pen++;if(segDist(o.x,o.z,e,[n.x,n.z])<.7)pen++;}
-   if(e[0]<B[0]-1||e[0]>B[1]+1||e[1]<B[2]-1||e[1]>B[3]+1)pen+=.5;
-   if(WORLD.room&&inRoom({x:e[0],z:e[1]})!==mIn)pen+=3;
-   for(const q of WORLD.solids)if(e[0]>q[0]&&e[0]<q[1]&&e[1]>q[2]&&e[1]<q[3]){pen+=2;break;}
-   for(const c of WORLD.circles||[])if(Math.hypot(e[0]-c[0],e[1]-c[1])<c[2]+1.2){pen+=1.5;break;}
-   if(pen<best){best=pen;d.side=s;}}}
- const e=at(d.side);return{eye:[e[0],d.side===0?2.35:2.7,e[1]],cen:[mid[0]-b[0]*(d.side===0?.6:.15),1.25,mid[1]-b[1]*(d.side===0?.6:.15)]};}
+// line of sight: a coarse grid of the level's triangles, so the talk camera can check that nothing solid sits between it and the faces
+function losGrid(X){const geos=[[X.g,-1]].concat(X.walls.map((w,i)=>[w.g,i]));let N=0;for(const[g]of geos)N+=g.f.length/30|0;
+ const T=new Float32Array(N*9),W=new Int16Array(N),cells=new Map();let k=0;
+ for(const[g,w]of geos){const f=g.f;for(let i=0;i+29<f.length;i+=30){const ys=[f[i+1],f[i+11],f[i+21]];if(Math.max(...ys)<1.05||Math.min(...ys)>2.75)continue;
+  const xs=[f[i],f[i+10],f[i+20]],zs=[f[i+2],f[i+12],f[i+22]],x0=Math.floor(Math.min(...xs)),x1=Math.floor(Math.max(...xs)),z0=Math.floor(Math.min(...zs)),z1=Math.floor(Math.max(...zs));
+  if((x1-x0+1)*(z1-z0+1)>6000)continue;
+  for(let q=0;q<3;q++){T[k*9+q*3]=xs[q];T[k*9+q*3+1]=ys[q];T[k*9+q*3+2]=zs[q];}W[k]=w;
+  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const c=x*4096+z;let a=cells.get(c);if(!a)cells.set(c,a=[]);a.push(k);}k++;}}
+ return{T,W,cells,stamp:new Int32Array(k),st:0};}
+function rayTri(o,dx,dy,dz,T,i){const ax=T[i],ay=T[i+1],az=T[i+2],e1x=T[i+3]-ax,e1y=T[i+4]-ay,e1z=T[i+5]-az,e2x=T[i+6]-ax,e2y=T[i+7]-ay,e2z=T[i+8]-az;
+ const px=dy*e2z-dz*e2y,py=dz*e2x-dx*e2z,pz=dx*e2y-dy*e2x,det=e1x*px+e1y*py+e1z*pz;if(Math.abs(det)<1e-9)return false;
+ const inv=1/det,tx=o[0]-ax,ty=o[1]-ay,tz=o[2]-az,u=(tx*px+ty*py+tz*pz)*inv;if(u<0||u>1)return false;
+ const qx=ty*e1z-tz*e1y,qy=tz*e1x-tx*e1z,qz=tx*e1y-ty*e1x,v=(dx*qx+dy*qy+dz*qz)*inv;if(v<0||u+v>1)return false;
+ const t=(e2x*qx+e2y*qy+e2z*qz)*inv;return t>.03&&t<.93;}
+const wallDrawn=(w,eye)=>(eye[0]-w.cx)*w.nx+(eye[2]-w.cz)*w.nz>0||(S.scene==='level'&&(P.x-w.cx)*w.nx+(P.z-w.cz)*w.nz<-.2);
+function losBlocked(a,b){const G=WORLD.los;if(!G)return false;const st=++G.st,dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.4));
+ for(let s=0;s<=n;s++){const px=a[0]+dx*s/n,pz=a[2]+dz*s/n;
+  for(const ox of[-.3,.3])for(const oz of[-.3,.3]){const arr=G.cells.get(Math.floor(px+ox)*4096+Math.floor(pz+oz));if(!arr)continue;
+   for(const k of arr){if(G.stamp[k]===st)continue;G.stamp[k]=st;const w=G.W[k];if(w>=0&&!wallDrawn(WORLD.walls[w],a))continue;if(rayTri(a,dx,dy,dz,G.T,k*9))return true;}}}
+ return false;}
+// talk camera choices: [side (±1 beside, 0 over your shoulder, 2 over theirs), sideways, back, height, aim shift, preference cost]
+const DCAMS=[[1,4.2,1.6,2.7,.15,0],[-1,4.2,1.6,2.7,.15,0],[1,3.1,1.0,2.5,.15,.35],[-1,3.1,1.0,2.5,.15,.35],[0,0,2.7,2.35,.6,.6],[0,0,1.9,2.2,.6,.8],
+ [1,2.2,.5,2.3,.1,.9],[-1,2.2,.5,2.3,.1,.9],[2,0,2.3,2.3,-.6,2.2],[2,0,1.6,2.1,-.6,2.6]];
+function dlgEye(d,c){const n=d.n,bx=P.x-n.x,bz=P.z-n.z,bl=Math.hypot(bx,bz)||1,b=[bx/bl,bz/bl],mid=[(P.x+n.x)/2,(P.z+n.z)/2],[s,lat,back,y,cb]=c;let e;
+ if(s===0)e=[P.x+b[0]*back,P.z+b[1]*back];else if(s===2)e=[n.x-b[0]*back,n.z-b[1]*back];else{const rt=[b[1]*s,-b[0]*s];e=[mid[0]+rt[0]*lat+b[0]*back,mid[1]+rt[1]*lat+b[1]*back];}
+ const R=WORLD.room,raw=e;if(R&&inRoom({x:mid[0],z:mid[1]}))e=[clamp(e[0],R[0]+.4,R[1]-.4),clamp(e[1],R[2]+.4,R[3]-.4)];
+ return{eye:[e[0],y,e[1]],cen:[mid[0]-b[0]*cb,1.25,mid[1]-b[1]*cb],moved:Math.hypot(e[0]-raw[0],e[1]-raw[1]),mid};}
+function dlgScore(d,c){const n=d.n,R=WORLD.room,mid={x:(P.x+n.x)/2,z:(P.z+n.z)/2},mIn=!!R&&inRoom(mid),{eye,moved}=dlgEye(d,c),e=[eye[0],eye[2]],B=WORLD.bounds;let pen=c[5];
+ if(moved>.01)pen+=1+moved*.4;if(Math.hypot(e[0]-mid.x,e[1]-mid.z)<1.3)pen+=2;
+ if(R&&!mIn&&inRoom({x:e[0],z:e[1]}))pen+=3;
+ for(const o of WORLD.npcs){if(o===n||!visibleNPC(o))continue;if(segDist(o.x,o.z,e,[P.x,P.z])<.7)pen++;if(segDist(o.x,o.z,e,[n.x,n.z])<.7)pen++;}
+ if(e[0]<B[0]-1||e[0]>B[1]+1||e[1]<B[2]-1||e[1]>B[3]+1)pen+=.5;
+ for(const q of WORLD.solids)if(e[0]>q[0]&&e[0]<q[1]&&e[1]>q[2]&&e[1]<q[3]){pen+=2;break;}
+ for(const q of WORLD.circles||[])if(Math.hypot(e[0]-q[0],e[1]-q[1])<q[2]+1.2){pen+=1.5;break;}
+ const nh=(n.sit?1.15:1.6)*(n.scale||1);
+ if(losBlocked(eye,[n.x,nh,n.z]))pen+=3;if(losBlocked(eye,[n.x,nh*.7,n.z]))pen+=1;
+ if(c[0]!==0){if(losBlocked(eye,[P.x,1.55,P.z]))pen+=2.5;if(losBlocked(eye,[P.x,1.1,P.z]))pen+=1;}
+ return pen;}
+function dlgCam(d){if(d.cv===undefined){let best=1e9;d.cv=0;DCAMS.forEach((c,i)=>{const p=dlgScore(d,c);if(p<best){best=p;d.cv=i;}});}return dlgEye(d,DCAMS[d.cv]);}
 function camState(dt){
  if(LV&&LV.fight){S.fp=approach(S.fp,1,dt*4);const fc=fightCam();S.ce=fc.eye;S.cc=fc.cen;if(S.shake>0){S.shake=Math.max(0,S.shake-dt);const a=S.shake*.06;fc.eye=fc.eye.map(v=>v+(Math.random()-.5)*a);}return fc;}
  const d=LV&&LV.dlg;S.fp=approach(S.fp,S.cam==='chest'?1:0,dt*2.8);const e=ease(S.fp);
@@ -2675,11 +2882,13 @@ function renderWorld(t,cam,opts={}){
  const tA=sky?[1.1,1.08,1.02]:[1.04,1,.94],tB=[.94,.99,1.05];gl.uniform3fv(U.tint,mixv(tA,tB,e));
  const sh=new Float32Array(40),casters=[P,...WORLD.npcs.filter(visibleNPC)].slice(0,10);casters.forEach((p,i)=>sh.set([p.x,p.z,.42*(p.scale||1),1],i*4));for(let i=casters.length;i<10;i++)sh.set([0,0,1,0],i*4);gl.uniform4fv(U.sh,sh);
  OUTLINES=true;draw(WORLD.floor,I4);
- for(const w of WORLD.walls)if((cam.eye[0]-w.cx)*w.nx+(cam.eye[2]-w.cz)*w.nz>0||(S.scene==='level'&&(P.x-w.cx)*w.nx+(P.z-w.cz)*w.nz<-.2))draw(w.m,I4);
+ for(const w of WORLD.walls)if(wallDrawn(w,cam.eye))draw(w.m,I4);
  if(WORLD.roof&&!(S.scene==='level'&&inRoom(P)))draw(WORLD.roof,I4);
  if(WORLD.ceil&&e>.5)draw(WORLD.ceil,I4);draw(WORLD.props,I4);
- for(const n of WORLD.npcs)if(visibleNPC(n))drawPerson(n,t,false);
+ const FX=LV&&LV.fight&&S.scene==='level'?LV.fight:null;
+ for(const n of WORLD.npcs)if(visibleNPC(n)){drawPerson(n,t,false);}
  if(!opts.noPlayer){if(e>.55){if(!(LV&&LV.fight)){const sw=Math.sin(P.ph)*.025*P.amp*bobK(),vm=P.m.vm||[-.33,-.86,.68];draw(P.m.rig,mm(T(cam.eye[0],cam.eye[1],cam.eye[2]),M4.RY(P.yaw),T(vm[0]+sw,vm[1]+Math.abs(sw)+Math.sin(t*1.3)*.006,vm[2]),M4.RY(-.22),M4.RX(.05)));}}else drawPerson(P,t,false);}
+ if(FX&&!opts.noPlayer&&!S.noArms){gl.clear(gl.DEPTH_BUFFER_BIT);drawFPArms(cam,t);}
  return VP;
 }
 function proj(p){const VP=S.VP,x=VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12],y=VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13],w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];if(w<.05)return null;return[(x/w*.5+.5)*960,(1-(y/w*.5+.5))*540];}
@@ -2780,6 +2989,7 @@ function hudChase(t,dt){
  const f=forumInfo(),ln=LV.loc.name.toUpperCase(),w=Math.max(tw(ln,'bold 15px '+SANS),tw(f[0],'bold 10px '+MONO))+36;
  chipB(480-w/2,14,w,44);txt(ln,480,33,'bold 15px '+SANS,'#fff','center');txt(f[0],480,50,'bold 10px '+MONO,f[1],'center');
  verdictBox(66,false);drawToasts(dt,98,false);drawFloaters(false);
+ chatFeed(744,226,200,d?4:5,false);
  if(d){dlgChase(d,t);return;}
  introCard(false);breathOverlay(t);
  [['WASD','Move'],['Z / X','Turn camera'],['E','Talk / use'],['R',LV.rec?'Stop recording':'Record'],['B','Breathe'],['V','Chest cam'],['TAB','Codex'],['ESC','Pause']].forEach((k,i)=>{const yy=244+i*31;
@@ -3015,8 +3225,8 @@ function tipMaybe(kind){if(!LV||!LV.rec)return;const ch={correct:.45,polite:.3,c
 
 /* ---------- battery ---------- */
 function updateBattery(dt){if(!LV.rec)return;LV.batt=Math.max(0,LV.batt-dt*100/battDur());
- if(LV.batt<=20&&!LV.battWarn){LV.battWarn=true;toast('BATTERY 20%','Pause recording (R) while you walk to save it.','#ffb83d');}
- if(LV.batt<=0){LV.rec=false;toast('BATTERY DEAD','Recording stopped. A power bank triples your battery.','#ff6b5e');}}
+ if(LV.batt<=20&&!LV.battWarn){LV.battWarn=true;toast('BATTERY 20%','Pause recording (R) while you walk to save it.','#ffb83d');say('batt',1,.3);}
+ if(LV.batt<=0){LV.rec=false;toast('BATTERY DEAD','Recording stopped. A power bank triples your battery.','#ff6b5e');say('battDead',2,.2);}}
 function battIcon(x,y,pct,col){H.strokeStyle=col;H.lineWidth=1.5;rr(x,y,22,11,2);H.stroke();H.fillStyle=col;H.fillRect(x+22,y+3,2,5);H.fillStyle=pct<=20?'#ff3b30':col;H.fillRect(x+2,y+2,Math.max(0,18*pct/100),7);}
 
 /* ---------- camera looks (chest cam + thumbnails) ---------- */
@@ -3239,34 +3449,49 @@ function startFight(n){
  if(!ATTACK_OK.has(n.arch)){console.warn('blocked attack by',n.name);return false;}
  const fx=n.e.fight||{};n.state='fight';n.mood='angry';n.amp=0;n.pose=[.5,.3,0];
  const dx=n.x-P.x,dz=n.z-P.z,d=Math.hypot(dx,dz)||1;if(d<2.3){n.x=P.x+dx/d*2.3;n.z=P.z+dz/d*2.3;pushOut(n,.3);}
- LV.fight={n,phase:'menace',t:0,pt:0,swing:0,swings:fx.swings||2,wind:0,lunge:0,spray:has('spray')?100:0,aim:[480,250],hitT:0,took:0,blocks:0,illegalT:0,sprayed:false,
+ LV.fight={n,phase:'menace',t:0,pt:0,swing:0,swings:fx.swings||2,wind:0,lunge:0,spray:has('spray')?100:0,shoves:0,punchT:0,pSide:1,shoveCD:0,miss:0,used:null,prevKey:false,aim:[480,250],hitT:0,took:0,blocks:0,illegalT:0,sprayed:false,
   line:fx.line||'Give me that phone!',calm:fx.calm!==undefined?fx.calm:.35,backT:0,backs:0,parts:[],slow:1,flash:0,stagger:0,result:null,endT:0,msg:null,recAtStart:LV.rec};
- S.slow=1;toast('⚠ '+n.name.toUpperCase(),'is coming at you','#ff6b5e');return true;}
+ S.slow=1;toast('⚠ '+n.name.toUpperCase(),'is coming at you','#ff6b5e');chatFight(LV.fight,'start');return true;}
 const sprayKey=()=>!!(K[' ']||K.spray||K.mspray);
 function fightBack(){const F=LV&&LV.fight;if(!F||F.result||F.backT>0)return;F.backT=.28;F.backs++;
  if(F.phase==='menace'&&Math.random()<F.calm){F.phase='calmed';F.pt=0;F.n.mood='neutral';F.n.pose=null;F.msg=F.n.e.fight&&F.n.e.fight.calmLine||'Forget it. You\'re not worth it.';}
  else if(F.phase==='menace'){F.phase='swing';F.pt=0;F.wind=0;}}
+// no spray (or an empty can): you can still punch back at an attacker. Same law as spraying: only while they're actually attacking.
+function tryShove(F){if(F.shoveCD>0||F.result)return;const n=F.n,dist=Math.hypot(n.x-P.x,n.z-P.z);F.punchT=.3;F.pSide=-F.pSide;F.shoveCD=.5;F.used=F.used||'shove';
+ if(F.phase==='menace'){F.used='shove';F.result='assault';F.why='early';return;}
+ if(F.phase==='calmed'){F.used='shove';F.result='assault';F.why='calmed';return;}
+ if(F.phase==='leave'){if(F.pt>.4){F.used='shove';F.result='assault';F.why='leaving';}return;}
+ if(F.phase==='retreat'){if(F.pt>.7){F.used='shove';F.result='assault';F.why='retreat';}return;}
+ if(F.phase!=='swing')return;
+ if(dist>1.9){F.miss=.6;return;}
+ const early=F.wind>.2;F.shoves++;F.wind=0;F.knock=.32;S.shake=.3;n.mood='angry';addStat('drama',1);
+ F.pop={s:early?'COUNTERED!':'HIT!',t:.9};chatFight(F,early?'counter':'punchHit');
+ if(F.shoves>=2){F.phase='retreat';F.pt=0;F.msg=n.e.fight&&n.e.fight.shovedLine||'Okay! Okay! I\'m done!';}}
 function faceOf(n){return proj([n.x,1.62*(n.scale||1),n.z]);}
-function updateFight(dt,t){const F=LV.fight,n=F.n,real=dt;F.t+=real;F.pt+=real;
+function updateFight(dt,t){const F=LV.fight,n=F.n,real=dt;F.t+=real;F.pt+=real;if(F.lastPh!==F.phase){if(F.lastPh)chatFight(F,F.phase);F.lastPh=F.phase;}
  const tgtSlow=F.phase==='swing'?.3:1;F.slow=approach(F.slow,tgtSlow,real*2.5);const g=real*F.slow;
  P.yaw=turn(P.yaw,Math.atan2(n.x-P.x,n.z-P.z),real*8);P.amp=lerp(P.amp,0,Math.min(1,real*8));
  if(F.backT>0){F.backT-=real;const dx=P.x-n.x,dz=P.z-n.z,d=Math.hypot(dx,dz)||1;P.x+=dx/d*3.2*real;P.z+=dz/d*3.2*real;moveCollide(P,PR,false);}
  const dx=P.x-n.x,dz=P.z-n.z,dist=Math.hypot(dx,dz)||1;n.yaw=turn(n.yaw,Math.atan2(dx,dz),real*6);
- const spraying=F.spray>0&&sprayKey()&&!F.result;
+ const key=sprayKey(),hands=F.spray<=0,spraying=!hands&&key&&!F.result;if(spraying)F.used='spray';
+ F.shoveCD=Math.max(0,F.shoveCD-real);if(F.pop)F.pop.t-=real;F.punchT=Math.max(0,F.punchT-real);F.miss=Math.max(0,F.miss-real);if(hands&&key&&!F.prevKey)tryShove(F);F.prevKey=key;
+ if(F.knock>0){F.knock-=real;const kx=n.x-P.x,kz=n.z-P.z,kd=Math.hypot(kx,kz)||1;n.x+=kx/kd*3.8*real;n.z+=kz/kd*3.8*real;n.pose=[.4,.4,-.3];pushOut(n,.3);}
  if(spraying){F.spray=Math.max(0,F.spray-real*22);F.sprayed=true;F.parts.push({t:0,a:[F.aim[0]+(Math.random()-.5)*14,F.aim[1]+(Math.random()-.5)*14]});}
  for(const p of F.parts)p.t+=real;F.parts=F.parts.filter(p=>p.t<.5);
  const fp=faceOf(n),onFace=fp&&Math.hypot(F.aim[0]-fp[0],F.aim[1]-fp[1])<Math.max(26,70/Math.max(.8,dist))&&dist<3.6;
+ if(spraying&&F.phase==='swing'&&!onFace){F.missT=(F.missT||0)+real;if(F.missT>1.3){F.missT=0;chatFight(F,'miss');}}
  if(F.flash>0)F.flash-=real;
  if(F.phase==='menace'){n.pose=[.55+Math.sin(t*6)*.12,.25,0];n.nod=Math.sin(t*5)*.04;
   if(spraying&&F.pt>.15){F.result='assault';F.why='early';}
   else if(F.pt>2.6){F.phase='swing';F.pt=0;F.wind=0;}}
  else if(F.phase==='calmed'){n.pose=null;n.nod=0;if(spraying){F.result='assault';F.why='calmed';}else if(F.pt>2.2)F.result='calmed';}
  else if(F.phase==='swing'){
-  if(dist>1.3){const s=2.4*g;n.x+=dx/dist*s;n.z+=dz/dist*s;n.ph+=g*8;n.amp=lerp(n.amp,.6,Math.min(1,real*8));n.pose=[1.0,.6,0];}
+  if(F.knock>0){}
+  else if(dist>1.3){const s=2.4*g;n.x+=dx/dist*s;n.z+=dz/dist*s;n.ph+=g*8;n.amp=lerp(n.amp,.6,Math.min(1,real*8));n.pose=[1.0,.6,0];}
   else{n.amp=lerp(n.amp,0,Math.min(1,real*8));F.wind+=g;const w=clamp(F.wind/.85,0,1);n.pose=[.9+w*1.9,.9,0];
    if(F.wind>=.85){const blk=!!(K.b||K.block);n.pose=[1.3,.9,0];F.flash=.35;S.shake=.5;
-    if(blk){F.blocks++;addStat('comp',-6);LV.chat.push(chatPick('polite',0));}
-    else{F.took++;addStat('comp',-22);addStat('drama',2);if(F.took>=2&&LV.rec){LV.rec=false;toast('PHONE KNOCKED AWAY','Tap REC (or press R) once you pick it back up.','#ff9a4a');}}
+    if(blk){F.blocks++;addStat('comp',-6);chatFight(F,'block');}
+    else{F.took++;addStat('comp',-22);addStat('drama',2);chatFight(F,'hit');if(F.took>=2&&LV.rec){LV.rec=false;chatFight(F,'phone');toast('PHONE KNOCKED AWAY','Tap REC (or press R) once you pick it back up.','#ff9a4a');}}
     F.swing++;F.wind=0;const k=1/dist;n.x-=dx*k*.4;n.z-=dz*k*.4;
     if(F.swing>=F.swings){F.phase='leave';F.pt=0;F.msg=n.e.fight&&n.e.fight.leaveLine||'Whatever. I\'m done with you.';}}}
   if(onFace&&spraying){F.hitT+=real;n.mood='angry';if(F.hitT>.45){F.phase='retreat';F.pt=0;F.stagger=0;}}
@@ -3278,14 +3503,14 @@ function updateFight(dt,t){const F=LV.fight,n=F.n,real=dt;F.t+=real;F.pt+=real;
   if(spraying&&F.pt>.4){F.result='assault';F.why='leaving';}else if(F.pt>2.6)F.result='endured';}
  if(F.result){F.endT+=real;if(F.endT>.05)finishFight(F);}}
 function finishFight(F){const n=F.n,r=F.result;LV.fight=null;S.slow=1;n.pose=null;n.nod=0;n.amp=0;
- if(r==='assault'){S.shake=0;const why={early:'You sprayed '+n.name+' while '+(n.e.she?'she':'he')+' was only yelling. Threats and insults alone usually aren\'t an attack.',
-  calmed:n.name+' had already calmed down. Spraying someone who stopped is assault, not self-defense.',retreat:n.name+' was backing away with '+(n.e.she?'her':'his')+' hands up. Once the threat ends, more force isn\'t self-defense.',
-  leaving:n.name+' had given up and was walking away. Spraying someone who\'s leaving is assault.'}[F.why];
-  LV.picks.push({o:{tone:'escalate',acc:'wrong',text:'(pepper-sprayed '+n.name+')',why},npc:n.name});LV.tally.wrong++;LV.tally.hostile++;unlockCodex('selfdef');
+ if(r==='assault'){S.shake=0;const sh=F.used==='shove',V=sh?'Punching':'Spraying',why={early:'You '+(sh?'punched ':'sprayed ')+n.name+' while '+(n.e.she?'she':'he')+' was only yelling. Threats and insults alone usually aren\'t an attack.',
+  calmed:n.name+' had already calmed down. '+V+' someone who stopped is assault, not self-defense.',retreat:n.name+' was backing away with '+(n.e.she?'her':'his')+' hands up. Once the threat ends, more force isn\'t self-defense.',
+  leaving:n.name+' had given up and was walking away. '+V+' someone who\'s leaving is assault.'}[F.why];
+  LV.picks.push({o:{tone:'escalate',acc:'wrong',text:sh?'(punched '+n.name+')':'(pepper-sprayed '+n.name+')',why},npc:n.name});LV.assaultBy=sh?'shove':'spray';chatFight(F,'assault');LV.tally.wrong++;LV.tally.hostile++;unlockCodex('selfdef');
   return failLevel('assault',why);}
  n.state='done';n.done=true;const clip=(title,drama,cred,acc)=>LV.clips.push({title,npc:n.name,drama,cred,acc:Object.assign({correct:0,wrong:0,over:0},acc),picks:[],thumb:snap(),rec:LV.rec||F.recAtStart,end:'ok'});
- if(r==='lawful'){clip(n.name+' attacks me. Lawful self-defense',6,3,{correct:1});addStat('drama',3);addStat('cred',3);LV.tally.correct++;unlockCodex('selfdef');tipMaybe('selfdef');react('correct');
-  toast('LAWFUL SELF-DEFENSE',he(n)==='SHE'?'She attacked, you stopped her, and you stopped when she backed off.':'He attacked, you stopped him, and you stopped when he backed off.','#9be39b');n.state='off';}
+ if(r==='lawful'){chatFight(F,'lawful');clip(n.name+(F.used==='shove'?' attacks me. I fight '+his(n)+' off':' attacks me. Lawful self-defense'),6,3,{correct:1});addStat('drama',3);addStat('cred',3);LV.tally.correct++;unlockCodex('selfdef');tipMaybe('selfdef');react('correct');
+  toast('LAWFUL SELF-DEFENSE',(he(n)==='SHE'?'She attacked, you '+(F.used==='shove'?'fought her off':'stopped her'):'He attacked, you '+(F.used==='shove'?'fought him off':'stopped him'))+', and you stopped when '+he(n).toLowerCase()+' backed off.','#9be39b');n.state='off';}
  else if(r==='calmed'){clip('I talk down '+n.name,2,4,{correct:1});addStat('cred',4);LV.tally.correct++;LV.tally.calm++;unlockCodex('selfdef');react('polite');toast('DE-ESCALATED','You backed off, and '+(n.e.she?'she':'he')+' cooled down. Best outcome there is.','#9be39b');}
  else{const hurt=F.took>0;clip(n.name+' attacks me on camera',3+F.took*2,2,{});LV.tally.calm++;react('polite');unlockCodex('selfdef');
   toast(hurt?'YOU GOT HIT':'YOU BLOCKED IT',(n.e.she?'She':'He')+' gave up and left. It\'s all on camera.',hurt?'#ff9a4a':'#9be39b');n.state='off';}
@@ -3308,18 +3533,23 @@ function drawFight(t,dt){const F=LV.fight;if(!F)return;const n=F.n,touch=S.touch
  else{const v=H.createRadialGradient(480,270,200,480,270,600);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(40,0,0,.55)');H.fillStyle=v;H.fillRect(0,0,960,540);}
  if(F.flash>0){H.fillStyle='rgba(255,60,40,'+F.flash+')';H.fillRect(0,0,960,540);}
  const N=n.name.toUpperCase(),P2=he(n);
- if(F.phase==='menace')fightBanner('⚠  '+N+' IS YELLING AT YOU','NOT AN ATTACK YET. DON\'T SPRAY. BACK UP OR WAIT.','rgba(150,95,10,.92)');
- else if(F.phase==='swing')fightBanner('⚠  '+N+(F.swing?' SWINGS AGAIN':' IS ATTACKING YOU'),F.spray>0?'SELF-DEFENSE IS LAWFUL RIGHT NOW':'NO PEPPER SPRAY. BLOCK OR BACK UP');
- else if(F.phase==='retreat')fightBanner(P2+'\'S BACKING OFF','STOP SPRAYING NOW','rgba(30,110,60,.92)');
- else if(F.phase==='calmed'||F.phase==='leave')fightBanner(F.phase==='calmed'?P2+' CALMED DOWN':P2+' GAVE UP',F.phase==='calmed'?'DON\'T SPRAY. LET IT END.':'LET '+(n.e.she?'HER':'HIM')+' GO','rgba(30,110,60,.92)');
+ if(F.phase==='menace')fightBanner('⚠  '+N+' IS YELLING AT YOU',F.spray>0?'NOT AN ATTACK YET. DON\'T SPRAY. BACK UP OR WAIT.':'NOT AN ATTACK YET. HANDS OFF. BACK UP OR WAIT.','rgba(150,95,10,.92)');
+ else if(F.phase==='swing')fightBanner('⚠  '+N+(F.swing?' SWINGS AGAIN':' IS ATTACKING YOU'),F.spray>0?'SELF-DEFENSE IS LAWFUL RIGHT NOW':'SELF-DEFENSE IS LAWFUL. PUNCH BACK WHEN '+(n.e.she?'SHE\'S':'HE\'S')+' CLOSE');
+ else if(F.phase==='retreat')fightBanner(P2+'\'S BACKING OFF',F.used==='shove'?'HANDS OFF NOW':'STOP SPRAYING NOW','rgba(30,110,60,.92)');
+ else if(F.phase==='calmed'||F.phase==='leave')fightBanner(F.phase==='calmed'?P2+' CALMED DOWN':P2+' GAVE UP',F.phase==='calmed'?(F.spray>0?'DON\'T SPRAY. LET IT END.':'HANDS OFF. LET IT END.'):'LET '+(n.e.she?'HER':'HIM')+' GO','rgba(30,110,60,.92)');
  const fp=faceOf(n);if(F.msg&&fp)bubbleB(fp[0],fp[1]-40,F.msg,'neutral');else if(F.phase==='menace'&&fp)bubbleB(fp[0],fp[1]-40,F.line,'angry');
  if(fp&&F.phase==='swing'&&F.spray>0){H.strokeStyle='rgba(255,210,63,'+(.35+Math.sin(t*8)*.15)+')';H.lineWidth=2;H.setLineDash([5,5]);circ(fp[0],fp[1],Math.max(26,70/Math.max(.8,Math.hypot(n.x-P.x,n.z-P.z))));H.stroke();H.setLineDash([]);stx('FACE',fp[0]+34,fp[1]-30,'bold 11px '+MONO,'#ffd23f');}
- if(fp&&F.phase==='retreat'){for(let i=0;i<6;i++){H.fillStyle='rgba(255,130,50,'+(.16-i*.02)+')';circ(fp[0]+Math.sin(t*3+i)*10,fp[1]+Math.cos(t*2+i)*8,30+i*8);H.fill();}}
- const nz=[760,410],a=F.aim,rot=clamp(Math.atan2(a[0]-nz[0],-(a[1]-nz[1]))*.5,-.6,.3);
+ if(fp&&F.phase==='retreat'&&F.used!=='shove'){for(let i=0;i<6;i++){H.fillStyle='rgba(255,130,50,'+(.16-i*.02)+')';circ(fp[0]+Math.sin(t*3+i)*10,fp[1]+Math.cos(t*2+i)*8,30+i*8);H.fill();}}
+ const nz=F.nz||[760,410],a=F.aim,rot=clamp(Math.atan2(a[0]-nz[0],-(a[1]-nz[1]))*.5,-.6,.3);
  for(const p of F.parts){const k=p.t/.5,x=lerp(nz[0],p.a[0],Math.min(1,k*2)),y=lerp(nz[1],p.a[1],Math.min(1,k*2));H.fillStyle='rgba(255,140,60,'+(.5*(1-k))+')';circ(x,y,6+k*26);H.fill();}
- if(F.spray>0||has('spray'))canisterVM(800,530,-.35+rot);
- const rc=F.phase==='swing'?'#ffd23f':'rgba(255,255,255,.75)';H.strokeStyle=rc;H.lineWidth=2.5;circ(a[0],a[1],28);H.stroke();H.lineWidth=2;
- for(const[x,y]of[[0,1],[1,0],[0,-1],[-1,0]]){H.beginPath();H.moveTo(a[0]+x*18,a[1]+y*18);H.lineTo(a[0]+x*40,a[1]+y*40);H.stroke();}H.fillStyle=rc;circ(a[0],a[1],3);H.fill();
+ const hands=F.spray<=0;
+ if(hands){
+  if(fp&&F.phase==='swing'){const cp=proj([n.x,1.2*(n.scale||1),n.z]),dist=Math.hypot(n.x-P.x,n.z-P.z),near=dist<1.9;if(cp){H.strokeStyle=near?'rgba(255,210,63,'+(.5+Math.sin(t*10)*.3)+')':'rgba(255,255,255,.35)';H.lineWidth=near?3:2;H.setLineDash([6,5]);circ(cp[0],cp[1],near?46:34);H.stroke();H.setLineDash([]);stx(near?(touch?'TAP PUNCH!':'PUNCH! (SPACE)'):'WAIT FOR IT...',cp[0],cp[1]+64,'bold 12px '+MONO,near?'#ffd23f':'#e8e8e8','center');}}
+  if(F.pop&&F.pop.t>0)stx(F.pop.s,480,300-(.9-F.pop.t)*30,'bold 22px '+SANS,'rgba(255,210,63,'+Math.min(1,F.pop.t*2)+')','center');
+  if(F.miss>0)stx('TOO FAR',480,320,'bold 16px '+MONO,'rgba(255,255,255,'+F.miss+')','center');}
+ 
+ const rc=F.phase==='swing'?'#ffd23f':'rgba(255,255,255,.75)';if(!hands){H.strokeStyle=rc;H.lineWidth=2.5;circ(a[0],a[1],28);H.stroke();H.lineWidth=2;
+ for(const[x,y]of[[0,1],[1,0],[0,-1],[-1,0]]){H.beginPath();H.moveTo(a[0]+x*18,a[1]+y*18);H.lineTo(a[0]+x*40,a[1]+y*40);H.stroke();}H.fillStyle=rc;circ(a[0],a[1],3);H.fill();}
  H.fillStyle='rgba(0,0,0,.55)';rr(16,14,190,44,8);H.fill();txt(sl>.3?'SLOW-MO  0.3×':'REAL TIME',30,34,'bold 13px '+MONO,sl>.3?'#9fd0ff':'#e8e8e8');H.fillStyle='rgba(255,255,255,.18)';rr(30,42,160,6,3);H.fill();H.fillStyle='#9fd0ff';rr(30,42,160*clamp(sl/.7,0,1),6,3);H.fill();
  H.fillStyle='rgba(0,0,0,.55)';rr(16,64,190,28,8);H.fill();txt('COMPOSURE',28,83,'bold 10px '+MONO,'#cfd3d8');H.fillStyle='rgba(255,255,255,.18)';rr(108,74,88,8,4);H.fill();H.fillStyle=LV.comp<25?'#ff3b30':'#38c7a4';rr(108,74,88*LV.comp/100,8,4);H.fill();
  if(has('spray')){H.fillStyle='rgba(0,0,0,.6)';rr(922,300,18,150,9);H.fill();H.fillStyle='#e8542a';const hh=144*F.spray/100;rr(925,447-hh,12,hh,6);H.fill();stx(Math.round(F.spray)+'%',931,292,'bold 11px '+MONO,'#ffb08a','center');}
@@ -3327,14 +3557,158 @@ function drawFight(t,dt){const F=LV.fight;if(!F)return;const n=F.n,touch=S.touch
  if(touch){
   roundB(88,330,34,{fn:fightBack,opt:{down:true},fill:'rgba(0,0,0,.55)',stroke:'rgba(255,255,255,.6)',icon:'↩',label:'BACK UP',alpha:live?1:.4});
   roundB(88,440,34,{fn:()=>{},opt:{hold:'block'},fill:K.block?'rgba(80,120,200,.7)':'rgba(0,0,0,.55)',stroke:'rgba(255,255,255,.6)',icon:'🛡️',label:'HOLD: BLOCK',alpha:live?1:.4});
-  if(has('spray')){H.strokeStyle='rgba(255,140,60,.6)';H.lineWidth=5;circ(862,430,64);H.stroke();roundB(862,430,54,{fn:()=>{},opt:{hold:'spray'},fill:K.spray?'#ff6a3a':'#e8542a',stroke:'#1b1714',label:'HOLD TO SPRAY'});txt('SPRAY',862,436,'bold 17px '+SANS,'#fff','center');}
-  else{roundB(862,430,48,{fn:()=>openShopNote(),fill:'rgba(0,0,0,.55)',stroke:'rgba(255,255,255,.3)',label:'NO PEPPER SPRAY'});txt('—',862,436,'bold 17px '+SANS,'#9aa0a6','center');}
-  const s='Drag anywhere to aim. Hold SPRAY.';const w=tw(s,'bold 12px '+SANS)+26;H.fillStyle='rgba(0,0,0,.65)';rr(480-w/2,504,w,28,6);H.fill();txt(s,480,523,'bold 12px '+SANS,'#fff','center');}
- else{const s=has('spray')?'MOUSE aim  ·  HOLD CLICK or SPACE spray  ·  S back up  ·  HOLD B block':'No pepper spray (gear shop, $45)  ·  S back up  ·  HOLD B block';
+  if(!hands){H.strokeStyle='rgba(255,140,60,.6)';H.lineWidth=5;circ(862,430,64);H.stroke();roundB(862,430,54,{fn:()=>{},opt:{hold:'spray'},fill:K.spray?'#ff6a3a':'#e8542a',stroke:'#1b1714',label:'HOLD TO SPRAY'});txt('SPRAY',862,436,'bold 17px '+SANS,'#fff','center');}
+  else{roundB(862,430,54,{fn:()=>{},opt:{hold:'spray'},fill:K.spray?'#ffd23f':'#f2c14e',stroke:'#1b1714',label:has('spray')?'CAN EMPTY':'NO SPRAY'});txt('PUNCH',862,436,'bold 17px '+SANS,'#1b1714','center');}
+  const s=hands?'Tap PUNCH when '+(n.e.she?'she':'he')+' swings at you up close.':'Drag anywhere to aim. Hold SPRAY.';const w=tw(s,'bold 12px '+SANS)+26;H.fillStyle='rgba(0,0,0,.65)';rr(480-w/2,504,w,28,6);H.fill();txt(s,480,523,'bold 12px '+SANS,'#fff','center');}
+ else{const s=!hands?'MOUSE aim  ·  HOLD CLICK or SPACE spray  ·  S back up  ·  HOLD B block':'SPACE or CLICK punch when close  ·  S back up  ·  HOLD B block';
   const w=tw(s,'bold 12px '+MONO)+26;H.fillStyle='rgba(0,0,0,.7)';rr(480-w/2,504,w,28,6);H.fill();txt(s,480,523,'bold 12px '+MONO,'#fff','center');}
- drawToasts(dt,100,true,true);drawFloaters(true);}
+ chatFeed(744,86,200,5,true);drawToasts(dt,100,true,true);drawFloaters(true);}
+function handsVM(k){for(const s of[-1,1]){H.save();H.translate(480+s*(215-k*80),520-k*80);H.rotate(s*(.35-k*.25));
+  H.fillStyle='#3a3d42';H.strokeStyle=INK;H.lineWidth=3;rr(-30,-10,60,120,18);H.fill();H.stroke();
+  H.fillStyle=SKINS[(SAVE.fit||FIT_DEF).skin]||'#c99a76';rr(-34,-62,68,62,22);H.fill();H.stroke();
+  H.strokeStyle='rgba(0,0,0,.35)';H.lineWidth=2;for(let i=-1;i<=1;i++){H.beginPath();H.moveTo(i*14,-60);H.lineTo(i*14,-40);H.stroke();}H.restore();}}
 function openShopNote(){note('Pepper spray is $45 at the gear shop');}
 function postAnyway(){const L=LV;if(!L)return;S.edit={clips:pickClips(L.clips.slice()),title:0,kind:S.fail.kind,lv:L,failed:true};S.scene='edit';}
+
+/* =====================================================================
+   FIGHT ARMS: your own arms in first person during a fight, built from
+   the same boxes, ball hands, flat toon shading and outlines as every
+   other character. Two segments with an elbow, so punches extend.
+   ===================================================================== */
+let FPM=null;
+function fpMeshes(){const key=JSON.stringify(curFit());if(FPM&&FPM.key===key)return FPM;
+ if(FPM)for(const k in FPM)if(FPM[k]&&FPM[k].f)freeMesh(FPM[k]);
+ const o=lookOf(curFit()),sl=o.sleeve||o.shirt||'#7f9270',hand=o.glove||o.skin,M={key};
+ // each segment is built pointing +z from where it starts
+ M.upper=new Geo().box(T(0,0,.15),.1,.11,.3,sl,.014).build();
+ M.fore=new Geo().sph(T(0,0,0),.053,.057,.053,sl,8,.012).box(T(0,0,.135),.094,.1,.27,sl,.014).build();
+ M.fist=new Geo().sph(T(0,0,.04),.05,.056,.052,hand,8,.012).build();
+ M.open=new Geo().sph(T(0,0,.05),.054,.028,.066,hand,8,.012).build();
+ M.can=new Geo().cyl(mm(T(0,0,.03),M4.RX(Math.PI/2)),.033,.033,.15,'#18181a',10,.014).cyl(mm(T(0,0,.0),M4.RX(Math.PI/2)),.0345,.0345,.06,'#e8542a',10,0)
+  .box(T(0,.012,.12),.03,.03,.04,'#2a2a2e',.01).build();
+ FPM=M;return M;}
+const FPW={};
+function segM(a,b,up){const z=norm(sub(b,a)),x=norm(cross(up,z)),y=cross(z,x),m=M4.id();m[0]=x[0];m[1]=x[1];m[2]=x[2];m[4]=y[0];m[5]=y[1];m[6]=y[2];m[8]=z[0];m[9]=z[1];m[10]=z[2];m[12]=a[0];m[13]=a[1];m[14]=a[2];return m;}
+function drawFPArms(cam,t){const F=LV.fight;if(!F)return;const M=fpMeshes();
+ const f=norm(sub(cam.cen,cam.eye)),r=norm(cross(f,[0,1,0])),u=cross(r,f),e=cam.eye,cs=(x,y,z)=>[e[0]+r[0]*x+u[0]*y+f[0]*z,e[1]+r[1]*x+u[1]*y+f[1]*z,e[2]+r[2]*x+u[2]*y+f[2]*z];
+ const dt=clamp(t-(FPW.t||t),0,.05);FPW.t=t;const hands=F.spray<=0,live=!F.result,blk=!!(K.b||K.block)&&live,ph=F.phase;
+ const base=ph==='swing'?'guard':ph==='retreat'?'low':(ph==='menace'||ph==='calmed'||ph==='leave')?'open':'low';
+ const POS={open:s=>[s*.24,-.2,.43],guard:s=>[s*.18,-.21,.4],low:s=>[s*.2,-.3,.38],block:s=>[s*.05,-.04,.33],punch:s=>[s*.03,.01,.66]};
+ const tan=Math.tan(68*Math.PI/360),ax=(F.aim[0]/960*2-1)*tan*960/540,ay=(1-F.aim[1]/540*2)*tan,ad=norm([ax,ay,1]);
+ for(const s of[-1,1]){let tgt=POS[blk?'block':base](s),open=!blk&&base==='open',spr=false;
+  if(!hands&&s>0&&!blk){const sh=[.22,-.33,-.02];tgt=[sh[0]+ad[0]*.5,sh[1]+ad[1]*.5,sh[2]+ad[2]*.5];open=false;spr=true;}
+  const cur=FPW[s]||(FPW[s]=tgt.slice());for(let i=0;i<3;i++)cur[i]=lerp(cur[i],tgt[i],Math.min(1,dt*14));
+  let w=cur.slice();
+  if(hands&&F.punchT>0&&F.pSide===s){const k=1-F.punchT/.3,x=k<.3?ease(k/.3):1-ease((k-.3)/.7),pt=POS.punch(s);w=w.map((v,i)=>lerp(v,pt[i],x));open=false;}
+  if(F.flash>0&&!blk)w=w.map((v,i)=>v+(i===2?-.05:(Math.random()-.5)*.03)*F.flash*3);
+  const S0=cs(s*.22,-.33,-.02),W0=cs(w[0],w[1],w[2]),d=sub(W0,S0),D=Math.min(Math.hypot(d[0],d[1],d[2]),.565),dir=norm(d),W1=[S0[0]+dir[0]*D,S0[1]+dir[1]*D,S0[2]+dir[2]*D];
+  const a=.3,b=.27,x=(a*a-b*b+D*D)/(2*D),h=Math.sqrt(Math.max(0,a*a-x*x)),pole0=sub(cs(s*.8,-1,.1),e),pd=dot(pole0,dir),pole=norm([pole0[0]-dir[0]*pd,pole0[1]-dir[1]*pd,pole0[2]-dir[2]*pd]);
+  const E=[S0[0]+dir[0]*x+pole[0]*h,S0[1]+dir[1]*x+pole[1]*h,S0[2]+dir[2]*x+pole[2]*h];
+  draw(M.upper,segM(S0,E,u));const fz=norm(sub(W1,E));draw(M.fore,segM(E,W1,u));
+  const fwd=Math.abs(dot(fz,f)),back=norm([lerp(-f[0],u[0],fwd),lerp(-f[1],u[1],fwd),lerp(-f[2],u[2],fwd)]),HM=segM(W1,[W1[0]+fz[0],W1[1]+fz[1],W1[2]+fz[2]],back);
+  draw(open?M.open:M.fist,HM);
+  if(spr){draw(M.can,mm(HM,T(0,.06,.03)));F.nz=proj(xf(HM,[0,.072,.16]));}}}
+
+/* =====================================================================
+   LIVE CHAT 2: lots of chatters, lots of lines, and real-time reactions
+   to what's happening (talks, choices, people walking up, fights, spray,
+   punches, getting hit, battery, recording). Recent lines don't repeat.
+   ===================================================================== */
+const CHATTERS=[['civics_nerd','#7fb3ff'],['clout_goblin','#ff9e9e'],['grandma_lurks','#d6a8ff'],['PostalWorker4Life','#ffd27f'],['lawstudent_jen','#9be39b'],['notarealattorney','#8fe3e3'],['sidewalk_sam','#ffd27f'],['BobaEnjoyer','#7fb3ff'],['tired_paralegal','#c8c8c8'],['FrameRateFan','#ffb36b'],
+ ['xX_auditor_Xx','#ff7f7f'],['chill_vibes_only','#9be3c9'],['popcorn_pete','#ffd27f'],['dad_of_3','#b3c7ff'],['night_owl_nia','#d6a8ff'],['gym_rat_gus','#ffb36b'],['quiet_lurker','#c8c8c8'],['bellmont_local','#9be39b'],['retired_sgt_bill','#8fb3ff'],['lunch_break_lou','#ffd9a8'],
+ ['troll_toll','#ff9e9e'],['ratio_king','#ff7fbf'],['skeptical_sue','#c8e37f'],['wholesome_wendy','#ffb3d9'],['clip_farmer','#ff9e9e'],['mod_mike','#7fffd4'],['first_or_bust','#c8c8c8'],['heart_rate_hal','#ff8f8f'],['taco_tuesday','#ffc46b'],['emt_jordan','#9be39b'],
+ ['legal_eagle_eyes','#8fe3e3'],['unsub_ursula','#ff9e9e'],['hype_train','#ffe36b'],['soft_spoken_sid','#b3c7ff'],['backseat_lawyer','#8fe3e3'],['meme_lord_mo','#ff7fbf'],['coffee_cat','#d9b38c'],['bus14_rider','#ffd27f'],['grandpa_gets_online','#d6a8ff'],['speedrun_steve','#7fffd4'],
+ ['vibe_check_vic','#c8e37f'],['big_bob_energy','#ffb36b'],['her_honor_hannah','#9be3c9'],['press_f','#c8c8c8'],['nacho_average','#ffc46b'],['side_quest_sal','#7fb3ff'],['lurker_since_04','#c8c8c8'],['keyboard_karen','#ff9e9e'],['patriot_pat','#8fb3ff'],['zen_master_zo','#9be3c9']];
+const CL={
+ idle:['hi chat 👋','first time here, this is wild','what forum type is this again','B-roll king','love the calm audits','camera so smooth today','staff are people too fyi','ask for the written policy','who else is watching at work','day 47 of asking for a shoutout',
+  'the lighting in here is rough','is this live or a replay','chat is moving fast today','brb getting snacks','read the posted rules first pls','this channel is my comfort show','mods are asleep, post auditor memes','LET HIM COOK','notification gang 🔔','how many audits is this now',
+  'just subbed','can you say hi to my mom','watching from the bus lol','what city is this','the audio is crisp today','he walks like a man with a plan','sidewalk energy','civics class but fun','i learn more here than in school','the codex is goated',
+  'why is everyone so calm today','plot twist incoming','vibes are immaculate','i have a test tomorrow and im here','hydrate chat','what mic is that','zoom in on the sign!!','chat be nice today','this is better than tv','playing this in the background at work 🤫',
+  'calm audits > yelling audits','my dog is watching too','2am and im learning forum doctrine','first 🥇','mods pin the rules','he has the patience of a saint','you can feel the tension','we need a part 2','that hoodie is iconic','quick, say something legal'],
+ troll:['say something crazy','escalate escalate escalate','do a backflip','FIGHT FIGHT FIGHT (jk dont)','ratio','L + no permit','touch grass','first (i was not first)','who asked lol','this is so boring wake me up',
+  'is he lost?','skill issue','press X to doubt','nobody:  this guy: *films*','camera man never dies','unsubbing (resubs immediately)','bro thinks hes a lawyer','"I know my rights" — him, probably','give him the paperwork lmao','bro is speedrunning a lawsuit',
+  'this is my villain origin story','POV: you forgot your permit','imagine being the clerk rn','emotional damage','chat is this real','10/10 would watch again','he really said "public property" 😂','hold the camera straight 😭','ok but who is paying for parking','plot armor activated'],
+ loc:{
+  post:['post office lobbies are public-ish','the line is always this long','PostalWorker4Life is LIVE','federal regs are posted by the door btw','stamps went up again smh','is the postmaster here today 👀'],
+  cityhall:['city hall is OUR building','go to the council meeting!','records requests are free in most states','the receptionist is so nice','budget meeting flyer on the wall!!','open meetings law ftw'],
+  library:['shh chat, library','libraries can set quiet rules','dont film the kids pls','i owe this library money lol','the guard here is chill','quiet voices chat'],
+  dmv:['DMV wait time speedrun','number 47 still waiting','careful with IDs on the counter','the DMV is a nonpublic forum right?','i failed my road test here','the DMV chairs are evil'],
+  police:['police lobby audit 😬','dont have to ID without suspicion','records window is to the left','the lobby hasnt changed since 1994','stay calm in there','cops can be filmed in public'],
+  federal:['sidewalk outside = traditional forum','inside the fed building is different','protesters are chill today','the 14 bus is late again lol','FPS officer spotted','federal regs apply inside'],
+  plaza:['private property, careful','mall cop speedrun','they can ask you to leave here','the kittens!!!','barista deserves a raise','trespass if you stay after told to leave'],
+  park:['parks are peak public forum','BENNY TACOS','the band starts at 2!!','dog in frame = instant like','festival vibes','permit covers the stage, not the park'],
+  court:['judges control cameras in courtrooms','metal detector check','media request form ftw','posted order on the wall!','courthouse audit is risky','the bailiff looks strict'],
+  transit:['photos in public areas usually ok','no tripods on the platform','the train is late lol','the busker is fire','mind the gap','transit police nearby'],
+  campus:['public uni, open quad','classrooms have rules tho','chess club W','i have a midterm in there','free speech wall?','campus PD is chill usually'],
+  megamart:['private store, they can ban filming','MegaMart day 😂','49 cent batteries aisle 5','loss prevention watching','dont film the registers','the store can ask you to leave'],
+  fire:['stay out of the driveway!!','firefighters can be filmed in public','that engine is spotless','dont film patients','respect to the crew','tones could drop any second']},
+ correct:['legally correct, nice','textbook','the codex grind paid off','calm and correct','he actually knows the law','W answer','that was clean','lawyer chat approves ✅','facts','correct, and polite about it','she cant argue with that','CORRECT 💯'],
+ wrong:['that is... not the law','oh no, they cited vibes','objection! wrong','read the forum tag, friend','bro made that up','that is NOT what the case says','L citation','chat we need to talk about that','legally questionable 😬','source: trust me bro','no no no no','that was confidently wrong'],
+ over:['overreaching a bit there','technically adjacent to correct','too much, chief','half right','close but no','he stretched that one','ehh, kinda?','partial credit'],
+ escalate:['LETS GOOOO','CLIP IT','unsubbed','language!','why are you yelling','bro relax','this is getting heated 🍿','ok now its content','calm down 😭','that was unnecessary','he chose violence (verbally)','chat hes losing it'],
+ sarcastic:['LMAO','savage','be nice dear','💀💀💀','the sass','not him being sarcastic to a clerk','ok that was funny','he said what he said','petty king','violation 😂'],
+ polite:['such nice manners','respect','thank you for being decent','wholesome audit','see? calm works','raised right','polite king 👑','kindness speedrun','love this energy','manners are free'],
+ comply:['smart. live to film another day','boooring','lawful order, good call','he complied, respect','picking your battles 🧠','W decision','that was the right call','grown up behavior'],
+ leave:['sidewalk is the move','where is the drama??','strategic retreat','smart exit','bye bye','leaving was correct'],
+ cite:['citing case law 🤓','ok counselor','he came prepared','bring the codex','the receipts!!','legal mode activated'],
+ neutral:['hmm','ok','fair','👀','interesting','go on'],
+ talk:{
+  cop:['oh no cops 👀','officer is here','stay calm stay calm','hands visible bro','do you have to ID? (no, not without suspicion)','here we go','officer looks annoyed','record everything'],
+  sec:['security guard incoming','guards arent cops fyi','rent-a-cop alert','he has a radio 😬','private security vibes','be polite to the guard'],
+  staff:['be nice to the staff','theyre just doing their job','clerk looks stressed','this person makes $19/hr chat','the supervisor is coming','manager energy'],
+  civ:['random citizen joins the chat','ask them about the line lol','civilian on camera, careful','she seems nice','hes just vibing','npc dialogue unlocked'],
+  heckler:['oh no its a heckler','this guy is looking for a fight','dont take the bait','he is MAD mad','why is he so angry','back up bro'],
+  auditor:['another auditor?? crossover','auditor vs auditor 😂','he wants the clout','two cameras one lobby','collab when'],
+  kid:['dont film the kid pls','aww','point the camera away bro','cute but privacy','find the parent first'],
+  any:['its {n}! 😂','{n} is back','oh no not {n}','{n} has entered the chat','I love {n}','{n} looks done with today','{n} main character energy']},
+ approach:['someone is coming 👀','incoming!!','uh oh','heads up','look behind you','here comes trouble'],
+ approachCop:['COPS INCOMING','officer walking over 👀','oh no oh no','stay calm, keep recording','here comes the sergeant?','dont run lol'],
+ recOn:['WE LIVE 🔴','ok were rolling','recording!!','hi chat were back','lets gooo','camera on, game face on'],
+ recOff:['why did it stop??','stream died?','hello??','nooo we were watching','camera off = sus','bring it back'],
+ batt:['battery low!!','plug in bro','power bank when','battery anxiety','20% 😬'],
+ battDead:['BATTERY DIED 💀','noooo','buy a power bank','RIP the stream'],
+ menace:['uh oh hes mad','back up back up','hes in your face','dont spray yet!! hes just yelling','words arent an attack','keep your distance','this is getting scary','dont escalate','walk away bro','👀👀👀','someone call security','hes so close'],
+ swing:['HE SWUNG','HES ATTACKING','DUCK','WATCH OUT','omg','defend yourself!!','thats assault on him','self defense time','NO WAY','HE ACTUALLY SWUNG','BLOCK','😱😱😱'],
+ hit:['OOF','are you ok??','that looked like it hurt','call 911','hes bleeding?? no ok good','he got rocked','NOOO','ouch','get up!!','thats on camera at least','press charges'],
+ block:['nice block','blocked it 🛡️','reflexes!!','didnt even flinch','BLOCKED','clean block'],
+ spray:['MACED 😭','PEPPER SPRAY DIFF','he got sprayed lmao','right in the face','that was self defense 100%','he swung first, fair','eyes watering just watching','he folded instantly','spray works fast damn','legal, he was swinging','cough cough 😷','this will go viral'],
+ sprayMiss:['you missed lol','aim for the face!','spraying the air','AIM','bro hit the wall'],
+ punch:['HE HIT HIM','COUNTER','one two!!','he swung first, fair','self defense!','that was clean','he backed off fast','dont chase him though!!','STOP once he backs off','👊👊'],
+ counter:['COUNTERED','beat him to it','timing!!','clean counter','he didnt see that coming'],
+ retreat:['hes backing off','STOP NOW','let him go','hes done, hands up','dont keep going','its over, chill','good, stop there'],
+ lawful:['100% legal self defense','he stopped when the guy stopped 👏','textbook self defense','this is going viral','that guy is getting charged, not you','you handled that perfectly','legally clean','evidence secured 📹'],
+ assault:['bro he wasnt even swinging','thats assault, you know that right','youre getting arrested','why would you do that','that was NOT self defense','oh no oh no','channel over','cops are definitely coming','you cant do that','he was walking away!!'],
+ calmed:['de-escalation king 👑','talked him down','smart, you backed up','best outcome','no one got hurt 🙏','that was mature','backing up worked'],
+ endured:['he gave up','you didnt hit back, respect','all on camera','press charges','he walked away','that was brave','stay safe bro'],
+ phone:['PHONE DROPPED','camera down!!','pick it up!!','we lost the shot','black screen 💀'],
+ tip:['ty for the tip!','tip train 🚂','money money']};
+const CHAT_RECENT=[];let CHAT_LASTU=-1;
+const chatGroup=n=>{const a=n.arch;if(n.scale&&n.scale<.8)return'kid';if(['police','sergeant','fps','deputy','transitpd','campuspd','ranger'].includes(a))return'cop';if(a==='guard'||a==='privsec')return'sec';
+ if(a==='heckler')return'heckler';if(a==='auditor')return'auditor';if(a==='bystander')return'civ';return'staff';};
+function chatMake(pool,ctx){if(!pool||!pool.length)return null;let line;for(let k=0;k<10;k++){line=pool[Math.random()*pool.length|0];if(!CHAT_RECENT.includes(line))break;}
+ CHAT_RECENT.push(line);if(CHAT_RECENT.length>140)CHAT_RECENT.shift();let u;do u=Math.random()*CHATTERS.length|0;while(u===CHAT_LASTU);CHAT_LASTU=u;
+ const txt2=line.replace('{n}',ctx&&ctx.n||'this guy').replace('{loc}',LV&&LV.loc?LV.loc.name:'here');return[CHATTERS[u][0],CHATTERS[u][1],txt2];}
+// queue n reactions from a pool, spread out a little like a real chat
+function say(key,n=1,delay=0,ctx){if(!LV)return;const pool=typeof key==='string'?CL[key]:key;if(!pool)return;LV.chatQ=LV.chatQ||[];
+ for(let i=0;i<n;i++){const m=chatMake(pool,ctx);if(m)LV.chatQ.push({t:delay+i*(.25+Math.random()*.55),m});}}
+function chatTick(dt){if(!LV||!LV.chatQ)return;for(const q of LV.chatQ)q.t-=dt;const due=LV.chatQ.filter(q=>q.t<=0);if(due.length){LV.chatQ=LV.chatQ.filter(q=>q.t>0);for(const q of due){LV.chat.push(q.m);LV.chatAt=LV.t;}}
+ if(LV.chat.length>40)LV.chat.splice(0,LV.chat.length-40);}
+function chatIdle(){const r=Math.random(),loc=CL.loc[LV.id];
+ if(LV.comp<30&&r<.3)return say(['breathe bro (B)','composure check 😬','calm down, take a breath','hes getting rattled']);
+ if(LV.risk>60&&r<.3)return say(['legal risk is HIGH','careful now','one more wrong move...','lawyer chat is sweating']);
+ if(LV.batt<15&&r<.25)return say(CL.batt);
+ if(loc&&r<.3)return say(loc);if(r<.47)return say(CL.troll);say(CL.idle);}
+function chatTalk(n){const g=chatGroup(n);say(CL.talk[g],1,.4);if(Math.random()<.55)say(CL.talk.any,1,1.1,{n:n.name});}
+// fight events
+function chatFight(F,ev){if(ev==='start')say(CL.menace,2,.2);else if(ev==='swing')say(CL.swing,3,0);else if(ev==='retreat')say(F.used==='spray'?CL.spray:CL.punch,3,0);
+ else if(ev==='calmed')say(CL.calmed,2,.3);else if(ev==='leave')say(CL.endured,2,.3);else if(ev==='hit')say(CL.hit,2,.1);else if(ev==='block')say(CL.block,1,.1);
+ else if(ev==='counter')say(CL.counter,1,0);else if(ev==='punchHit')say(['HIT HIM','👊','again!!','he felt that','oof for him'],1,0);
+ else if(ev==='lawful')say(CL.lawful,3,.4);else if(ev==='assault')say(CL.assault,3,0);else if(ev==='phone')say(CL.phone,2,0);else if(ev==='miss')say(CL.sprayMiss,1,0);}
+// a compact chat feed for the third-person camera and the fight view
+function chatFeed(x,y,w,n,fight){if(!LV||!LV.chat.length)return;const msgs=LV.chat.slice(-n),fresh=LV.t-(LV.chatAt||-99)<6;if(!LV.rec&&!fight&&!fresh)return;
+ let h=22;const rows=msgs.map(m=>{const L=wrapL(m[0]+': '+m[2],'11px '+SANS,w-18).slice(0,2);h+=L.length*14+4;return L;});
+ H.fillStyle='rgba(10,12,16,'+(fight?.62:.5)+')';rr(x,y,w,h,8);H.fill();txt(fight?'LIVE CHAT · REACTING':'LIVE CHAT',x+10,y+15,'bold 9px '+MONO,LV.rec?'#ff8f86':'#9aa0a6');
+ let yy=y+31;rows.forEach((L,i)=>{const m=msgs[i];L.forEach((l,j)=>{if(j===0){const nw=tw(m[0]+':','bold 11px '+SANS);txt(m[0]+':',x+10,yy,'bold 11px '+SANS,m[1]);txt(l.slice(m[0].length+1),x+10+nw,yy,'11px '+SANS,'#f2f2f2');}else txt(l,x+10,yy,'11px '+SANS,'#f2f2f2');yy+=14;});yy+=4;});}
 
 /* =====================================================================
    SCREENS: title, town map, editor, results, fail. Input + main loop.
@@ -3405,9 +3779,25 @@ function mapFrame(t){
 
 /* ---------- editor ---------- */
 const BAIT={post:'POSTMASTER LOSES IT OVER MY CAMERA',cityhall:'CITY HALL TYRANTS EXPOSED',library:'LIBRARIAN FREAKS OUT AT AUDITOR',dmv:'DMV MELTDOWN CAUGHT ON CAMERA',police:'COPS OWNED IN THEIR OWN LOBBY',federal:'FEDS PANIC OVER A PUBLIC SIDEWALK',plaza:'MALL COP MELTDOWN (I KNOW MY RIGHTS)'};
-function titlesFor(E){const n=E.lv.loc.name;if(E.failed)return[{text:'I got arrested at the '+n+'. Here\'s what I got wrong',honest:1,tag:'HONEST'},{text:'Audit at the '+n+' ends in an arrest',tag:'NEUTRAL'},{text:'ARRESTED FOR FILMING?! THEY CAN\'T DO THIS 😡',clickbait:1,tag:'CLICKBAIT'}];return E.kind==='lawsuit'?[
- {text:'Detained for filming legally: the full, unedited footage',honest:1,tag:'HONEST'},{text:'Audit at the '+n+' ends in a detention',tag:'NEUTRAL'},{text:'ILLEGALLY DETAINED!!! THEY WILL PAY 😡',clickbait:1,tag:'CLICKBAIT'}]:[
- {text:'Calm audit at the '+n+', and what the law actually says',honest:1,tag:'HONEST'},{text:'Auditing the '+n+' in Bellmont',tag:'NEUTRAL'},{text:BAIT[E.lv.id]+' 😱',clickbait:1,tag:'CLICKBAIT'}];}
+// titles come from what's actually in the clips you picked (or everything you recorded, before you pick)
+function titlesFor(E){const lv=E.lv,n=lv.loc.name,sel=E.clips.filter(c=>c.sel&&c.rec),pool=sel.length?sel:E.clips.filter(c=>c.rec);
+ const encOf=nm=>Object.values(ENC).find(e=>e.name===nm),who=c=>!c||!c.npc?'Someone':c.npc.includes(' ')?c.npc:'A '+c.npc.toLowerCase(),she=c=>{const e=c&&encOf(c.npc);return!!(e&&e.she);},
+  HE=c=>she(c)?'SHE':'HE',he=c=>she(c)?'she':'he',him=c=>she(c)?'her':'him',role=c=>{const w=who(c).split(' ');return w.length>1?w.slice(0,-1).join(' '):w[0];},
+  find=re=>pool.find(c=>re.test(c.title)),acc=pool.reduce((a,c)=>{for(const k in a)a[k]+=c.acc&&c.acc[k]||0;return a;},{correct:0,wrong:0,over:0}),
+  top=pool.slice().sort((a,b)=>b.drama-a.drama)[0],mk=(h,m,b)=>[{text:h,honest:1,tag:'HONEST'},{text:m,tag:'NEUTRAL'},{text:b,clickbait:1,tag:'CLICKBAIT'}];
+ if(E.failed){const by=lv.assaultBy;
+  if(E.kind==='assault')return by==='spray'?mk('I pepper-sprayed someone who wasn\'t attacking me and got arrested. Learn from my mistake','Audit at the '+n+' ends with pepper spray and an arrest','I GOT ARRESTED FOR DEFENDING MYSELF?! 😡 (watch till the end)')
+   :mk('I hit someone who wasn\'t attacking me and got arrested. I was wrong','Audit at the '+n+' ends in an assault arrest','IT GOT PHYSICAL AND I GOT ARRESTED 😡');
+  return mk('I got arrested at the '+n+'. Here\'s what I got wrong','Audit at the '+n+' ends in an arrest','ARRESTED FOR FILMING?! THEY CAN\'T DO THIS 😡');}
+ if(E.kind==='lawsuit')return mk('Detained for filming legally: the full, unedited footage','Audit at the '+n+' ends in a detention','ILLEGALLY DETAINED!!! THEY WILL PAY 😡');
+ let c;
+ if(c=find(/attacks me\. Lawful self-defense/))return mk(who(c)+' attacked me at the '+n+'. I used pepper spray and stopped when '+he(c)+' backed off',who(c)+' attacks me during my '+n+' audit',HE(c)+' ATTACKED ME ON CAMERA, SO I PEPPER-SPRAYED '+him(c).toUpperCase()+' 😱');
+ if(c=find(/attacks me\. I (push|fight)/))return mk(who(c)+' swung at me at the '+n+'. I defended myself and let '+him(c)+' go',who(c)+' gets physical at the '+n,HE(c)+' SWUNG FIRST... BIG MISTAKE 😤');
+ if(c=find(/attacks me on camera/))return mk(who(c)+' attacked me at the '+n+' and I didn\'t fight back. Full footage','Attacked while filming at the '+n,'ATTACKED FOR FILMING!!! 😡😡');
+ if(c=find(/^I talk down/))return mk('How I talked down an angry '+role(c).toLowerCase()+' at the '+n,who(c)+' almost attacks me at the '+n,HE(c)+' ALMOST SNAPPED ON CAMERA 😳');
+ const honest=acc.wrong>0?'I got some of the law wrong at the '+n+'. Here\'s the breakdown':pool.some(c=>/stop filming|asks me to leave|leave/i.test(c.title))&&acc.correct>0?'Asked to stop filming at the '+n+'. What the law actually says':'Calm audit at the '+n+', and what the law actually says';
+ const bait=top&&top.drama>=3?role(top).toUpperCase()+' LOSES IT OVER MY CAMERA 😱':top?role(top).toUpperCase()+' VS. MY CAMERA (YOU WON\'T BELIEVE THIS) 😱':(BAIT[lv.id]||'YOU WON\'T BELIEVE THIS AUDIT')+' 😱';
+ return mk(honest,top?'Auditing the '+n+': '+who(top)+(top.drama>=3?' gets heated':' and me'):'Auditing the '+n+' in Bellmont',bait);}
 const TAGC={HONEST:'#53b848',NEUTRAL:'#8a94a6',CLICKBAIT:'#e04646'};
 function editFrame(t){
  bg();const E=S.edit,lv=E.lv,T3=titlesFor(E);
@@ -3442,12 +3832,15 @@ function publish(){
  if(!sel.length)views*=.15;views=Math.round(views);
  const g=E.failed?'F':grade(lv.tally),subsGain=Math.round(views*(.006+cred1/100*.025)*(g==='A'?1.3:1)*subMult()),gross=lawsuit?Math.round((9000+Math.random()*21000)/500)*500:0,settle=Math.round(gross*2/3),ad=Math.round(views*.03),tips=sel.length?Math.round(lv.tips||0):0,spon=sel.length?sponsorPay():0;
  const V={correct:acc.correct,wrong:acc.wrong,over:acc.over,hostile,comply:pk.filter(o=>o.tone==='comply'||o.tone==='leave').length,privacy:pk.filter(o=>o.codex==='privacy'&&TONES[o.tone].calm).length,
-  drama,clickbait:!!T.clickbait,honest:!!T.honest,lawsuit,loc:lv.id,sgt:lv.sgt&&sel.some(c=>c.npc===ENC.pd_sgt.name)};
- const seen=new Set(),comments=COMMENTS.filter(c=>c[0](V)&&!seen.has(c[1])&&seen.add(c[1])).slice(0,5).map(c=>[c[1],c[2]]);
+  drama,clickbait:!!T.clickbait,honest:!!T.honest,lawsuit,loc:lv.id,sgt:lv.sgt&&sel.some(c=>c.npc===ENC.pd_sgt.name),
+  grade:g,failed:!!E.failed,empty:!sel.length,n:sel.length,lawful:sel.some(c=>/Lawful self-defense/.test(c.title)),shove:sel.some(c=>/attacks me\. I (push|fight)/.test(c.title)),calmed:sel.some(c=>/^I talk down/.test(c.title)),
+  hit:sel.some(c=>/attacks me on camera/.test(c.title)),cam:camT(),mic:micT(),subs:SAVE.subs,forum:lv.loc.forum,locName:lv.loc.name,seed:Math.random()*1000|0};
+ const cn=[...new Set(sel.map(c=>c.npc).filter(Boolean))].sort(()=>Math.random()-.5);V.npc=cn[0];V.npc2=cn[1];
+ const comments=pickComments(V);
  const bl=(drama>=4&&cred1<35)||(hostile>=2&&cred1<40)||(T.clickbait&&acc.wrong>=1);
  if(bl)SAVE.backlash={subs:Math.round(SAVE.subs*.1+subsGain*.5)+40,cred:6,reason:'A legal reaction channel broke down your '+lv.loc.name+' video line by line. The drama got clicks, but the law in it didn\'t hold up.'};
  SAVE.views+=views;SAVE.subs+=subsGain;SAVE.cred=cred1;SAVE.money+=settle+ad+tips+spon;SAVE.videos++;SAVE.best[lv.id]=betterGrade(SAVE.best[lv.id],g);SAVE.mid=null;store();note('✓ Saved');
- S.res={title:T.text,thumb:(sel.slice().sort((a,b)=>b.drama-a.drama)[0]||E.clips[0]||{thumb:snap()}).thumb,views,likes:Math.round(views*(.02+cred1/1500)),subsGain,cred0,cred1,comments,grade:g,tally:lv.tally,settle,gross,ad,tips,spon,bl,t:0,loc:lv.loc,dur:clock(sel.length*95+40).slice(3),empty:!sel.length};
+ S.res={title:T.text,thumb:(sel.slice().sort((a,b)=>b.drama-a.drama)[0]||E.clips[0]||{thumb:snap()}).thumb,views,likes:Math.round(views*(.02+cred1/1500)),subsGain,cred0,cred1,comments,ccount:Math.max(comments.length,Math.round(views*.004)),grade:g,tally:lv.tally,settle,gross,ad,tips,spon,bl,t:0,loc:lv.loc,dur:clock(sel.length*95+40).slice(3),empty:!sel.length};
  LV=null;S.scene='results';
 }
 
@@ -3469,7 +3862,7 @@ function resultsFrame(t,dt){
  txt(R.grade,700,150,'bold 64px '+SANS,R.grade==='A'?'#53b848':R.grade==='F'?'#e04646':'#f2c14e','center');
  const ty=[['✓ correct',R.tally.correct,'#7be08a'],['✗ wrong',R.tally.wrong,'#ff6b5e'],['⚠ overreach',R.tally.over,'#ffb83d'],['calm replies',R.tally.calm,'#9ad0ff'],['hostile',R.tally.hostile,'#ff9e9e']];
  ty.forEach((q,i)=>{txt(q[0],770,96+i*19,'12px '+SANS,q[2]);txt(String(q[1]),914,96+i*19,'bold 12px '+MONO,'#fff','right');});
- txt(R.comments.length+' Comments',630,214,'bold 14px '+SANS,'#fff');let y=236;
+ txt((R.ccount||R.comments.length).toLocaleString()+' Comments',630,214,'bold 14px '+SANS,'#fff');let y=236;
  R.comments.forEach((c,i)=>{if(R.t<.6+i*.35)return;const L=wrapL(c[1],'12px '+SANS,256);if(y+L.length*15>470)return;H.fillStyle=U_[i%U_.length][1];circ(642,y+2,9);H.fill();
   txt(c[0],658,y+6,'bold 11px '+SANS,'#cfcfcf');L.forEach((l,j)=>txt(l,658,y+22+j*15,'12px '+SANS,'#eee'));y+=30+L.length*15;});
  if(R.empty)txt('You published with no footage. Viewers bounced.',630,480,'12px '+SANS,'#ff9a9a');
@@ -3484,7 +3877,7 @@ function failFrame(t){
  H.save();H.translate(240,188);H.rotate(-.12);H.strokeStyle='#ff3b30';H.lineWidth=4;rr(-150,-34,300,68,6);H.stroke();txt(arrest?'ARRESTED':'DETAINED',0,14,'bold 40px '+MONO,'#ff3b30','center');H.restore();
  txt(arrest?'You were arrested.':'You were detained, and your own footage sinks the lawsuit.',480,100,'bold 20px '+SANS,'#fff');
  txt('Charge: '+F.charge,480,128,'13px '+MONO,'#ff9a9a');
- const exp=F.kind==='assault'?F.why+' Pepper spray is only lawful against an actual attack.':arrest?'Legal risk maxed out. In a real case a charge is not a conviction, but a night in a cell is a bad day either way.':'The detention may still have been unlawful, but on camera you also made wrong calls, overreached or got hostile. No lawyer wants that footage in front of a jury.';
+ const exp=F.kind==='assault'?F.why+(F.by==='shove'?' Using your hands is only lawful against an actual attack.':' Pepper spray is only lawful against an actual attack.'):arrest?'Legal risk maxed out. In a real case a charge is not a conviction, but a night in a cell is a bad day either way.':'The detention may still have been unlawful, but on camera you also made wrong calls, overreached or got hostile. No lawyer wants that footage in front of a jury.';
  wrapL(exp,'13px '+SANS,440).forEach((l,i)=>txt(l,480,156+i*18,'13px '+SANS,'#d9c9c9'));
  txt('WHAT WENT WRONG',30,344,'bold 11px '+MONO,'#ff9a9a');let y=366;
  if(!F.mistakes.length)txt('No single bad call. Risk crept up over the whole encounter.',30,y,'13px '+SANS,'#d9c9c9');
@@ -3496,7 +3889,7 @@ function failFrame(t){
 }
 
 /* ---------- input ---------- */
-function toggleRec(){if(!LV||LV.ended)return;LV.rec=!LV.rec;
+function toggleRec(){if(!LV||LV.ended)return;LV.rec=!LV.rec;say(LV.rec?'recOn':'recOff',1,.3);
  if(LV.rec&&LV.flags.noRec){LV.flags.noRec=false;addStat('risk',25);addStat('cred',-4);toast('YOU AGREED TO STOP FILMING','Turning the camera back on defies that. Legal risk up.','#ff9a4a');}
  else toast(LV.rec?'RECORDING':'RECORDING PAUSED',LV.rec?'Camera rolling.':'Anything that happens now stays out of the video.',LV.rec?'#ff6b5e':'#cfd3d8');}
 function toggleCam(){S.cam=S.cam==='chase'?'chest':'chase';if(S.cam==='chase')S.camYaw=P.yaw+Math.PI;}
