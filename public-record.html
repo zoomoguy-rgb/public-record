@@ -2519,12 +2519,14 @@ for(const ek in ENC)for(const nk in ENC[ek].nodes)(ENC[ek].nodes[nk].opts||[]).f
 const oRef=o=>OREF.get(o)||null,oGet=r=>OBY[r]||null;
 const imgU=c=>c?(c._u||(c._u=c.toDataURL('image/jpeg',.7))):null;
 function imgC(u){const c=document.createElement('canvas');c.width=384;c.height=216;if(!u)return c;c._u=u;const im=new Image();im.onload=()=>c.getContext('2d').drawImage(im,0,0,384,216);im.src=u;return c;}
+// people are saved by who they are, so adding someone to a level never shifts everyone else
+const npcKey=n=>n.enc||('x:'+n.name);
 function levelSnap(){const L=LV,d=L.dlg;return{id:L.id,t:L.t,rec:L.rec,recT:L.recT,comp:L.comp,risk:L.risk,credD:L.credD,drama:L.drama,views:L.views,flags:L.flags,tally:L.tally,codexNew:L.codexNew,
  exitArmed:L.exitArmed,sgt:L.sgt,inT:L.inT||0,batt:L.batt,battWarn:L.battWarn,tips:L.tips,forumSeen:!!L.forumSeen,chatI:L.chatI,ended:L.ended||null,picks:L.picks.map(p=>[oRef(p.o),p.npc]),
  clips:L.clips.map(c=>({title:c.title,npc:c.npc,drama:c.drama,cred:c.cred,acc:c.acc,picks:c.picks.map(oRef),thumb:imgU(c.thumb),rec:c.rec,end:c.end})),
  broll:L.broll?imgU(L.broll):null,P:[P.x,P.z,P.yaw],cam:S.cam,camYaw:S.camYaw,
- npcs:WORLD.npcs.map(n=>[n.x,n.z,n.yaw,n.state,n.done,n.mood,n.revealed,n.wp,n.bi]),
- dlg:d?{n:WORLD.npcs.indexOf(d.n),id:d.id,picks:d.picks.map(oRef),rec0:d.rec0,thumb:imgU(d.thumb),force:d.force,side:d.side}:null};}
+ npcs:WORLD.npcs.map(n=>[npcKey(n),n.x,n.z,n.yaw,n.state,n.done,n.mood,n.revealed,n.wp,n.bi]),
+ dlg:d?{n:WORLD.npcs.indexOf(d.n),k:npcKey(d.n),id:d.id,picks:d.picks.map(oRef),rec0:d.rec0,thumb:imgU(d.thumb),force:d.force,side:d.side}:null};}
 function midSave(silent){if(!LV||LV.ended||LV.fight||S.scene!=='level')return;SAVE.mid=levelSnap();store();if(!silent)note('✓ Saved');}
 function resumeLevel(){const m=SAVE.mid;if(!m||!LOCMAP[m.id]){SAVE.mid=null;store();S.scene='map';return;}
  try{startLevel(m.id);const L=LV;
@@ -2534,8 +2536,8 @@ function resumeLevel(){const m=SAVE.mid;if(!m||!LOCMAP[m.id]){SAVE.mid=null;stor
   L.clips=(m.clips||[]).map(c=>Object.assign({},c,{picks:(c.picks||[]).map(oGet).filter(Boolean),thumb:imgC(c.thumb)}));
   if(m.broll)L.broll=imgC(m.broll);
   [P.x,P.z,P.yaw]=m.P;S.cam=m.cam==='chest'?'chest':'chase';S.fp=S.cam==='chest'?1:0;S.camYaw=m.camYaw;S.tx=P.x;S.tz=P.z;
-  (m.npcs||[]).forEach((s,i)=>{const n=WORLD.npcs[i];if(n)[n.x,n.z,n.yaw,n.state,n.done,n.mood,n.revealed,n.wp,n.bi]=s;});
-  const dn=m.dlg&&WORLD.npcs[m.dlg.n];
+  const used=new Set();for(const s of(m.npcs||[])){if(typeof s[0]!=='string')continue;const n=WORLD.npcs.find(q=>!used.has(q)&&npcKey(q)===s[0]);if(!n)continue;used.add(n);[,n.x,n.z,n.yaw,n.state,n.done,n.mood,n.revealed,n.wp,n.bi]=s;}
+  const dn=m.dlg&&m.dlg.k?WORLD.npcs.find(q=>npcKey(q)===m.dlg.k):null;
   if(dn&&dn.e&&dn.e.nodes[m.dlg.id]){L.dlg={n:dn,e:dn.e,node:dn.e.nodes[m.dlg.id],id:m.dlg.id,verdict:null,picks:(m.dlg.picks||[]).map(oGet).filter(Boolean),rec0:m.dlg.rec0,
    thumb:m.dlg.thumb?imgC(m.dlg.thumb):null,t:99,force:m.dlg.force||null,side:m.dlg.side};dn.state='talk';}
   for(const n of WORLD.npcs){if(n.state==='talk'&&(!L.dlg||L.dlg.n!==n))n.state=n.done?'done':'idle';if(n.state==='fight'){n.state='done';n.done=true;}}
@@ -2602,6 +2604,7 @@ function updateLevel(dt,t){
  if(LV.risk>=100&&!LV.dlg)failLevel('arrest');
  if(!LV.ended&&LV.fight===null){LV.autoT+=dt;if(LV.autoT>20&&!LV.dlg){LV.autoT=0;midSave(true);}}
 }
+function sepNPC(n){for(const o of WORLD.npcs){if(o===n||!visibleNPC(o))continue;const dx=n.x-o.x,dz=n.z-o.z,d=Math.hypot(dx,dz);if(d<.6&&d>1e-4){n.x=o.x+dx/d*.6;n.z=o.z+dz/d*.6;}}}
 function updateNPC(n,dt,t){
  const e=n.e,dx=P.x-n.x,dz=P.z-n.z,dist=Math.hypot(dx,dz);
  if(e&&!n.done){
@@ -2615,7 +2618,7 @@ function updateNPC(n,dt,t){
   if(n.wp<via.length&&td<.3)n.wp++;
   else if(n.wp>=via.length&&td<1.35){n.amp=0;n.yaw=Math.atan2(dx,dz);startDlg(n);}
   else{const sp=1.7;n.x+=tx/td*sp*dt;n.z+=tz/td*sp*dt;n.yaw=turn(n.yaw,Math.atan2(tx,tz),dt*8);n.ph+=dt*sp*3.1;n.amp=lerp(n.amp,.5,Math.min(1,dt*8));
-   if(n.wp>=via.length)pushOut(n,.3);}
+   if(n.wp>=via.length)pushOut(n,.3);sepNPC(n);}
  }else n.amp=lerp(n.amp,0,Math.min(1,dt*6));
  if(n.state==='talk'||(n.state==='done'&&n.e&&dist<3)){if(!n.sit&&!n.behind)n.yaw=turn(n.yaw,Math.atan2(dx,dz),dt*4);}
  let tl=0;if(dist<6.5&&n.state!=='approach'){tl=clamp(wrap(Math.atan2(dx,dz)-n.yaw),-1.1,1.1);}
