@@ -26,9 +26,10 @@ It plays on phones too. Hold the phone sideways. On iPhone, Share > Add to Home 
 
 ## A living town
 
-- **Streets and crowds:** every location has a busy street with traffic and a crosswalk, and pedestrians who notice your camera. Each passerby has a personality (friendly, shy, grumpy, curious, busy, a fan, an influencer, a skeptic, chatty or oblivious) that shapes what they say, with 140 different reactions. People walk at their own pace and take their own routes: joggers, strollers, people in a hurry, and dog walkers with their dogs. Most will stop for a quick interview.
+- **Streets and crowds:** every location has a busy street with traffic and a crosswalk, and pedestrians who notice your camera. Each passerby has a personality (friendly, shy, grumpy, curious, busy, a fan, an influencer, a skeptic, chatty, oblivious, a hothead or paranoid) that shapes what they say, with 190 different reactions. Some do more than talk: they block your shot, follow you, ask for a selfie, rant about the city, run off, dance for the camera, or call the police on you. A hothead might snap the second they see the camera: some yell and storm off, some want to argue it out, and some grab for your phone. People walk at their own pace and take their own routes: joggers, strollers, people in a hurry, and dog walkers with their dogs. Most will stop for a quick interview.
 - **Things to film:** posted rules, signs and landmarks. Film the posted rules and you can point to them when staff confront you. You can also pick up complaint forms, file a public records request, and wander into back rooms (employees-only areas count as trespassing).
-- **Live events:** traffic stops, fire trucks, protest marches, customer meltdowns, a city council meeting with public comment, a courtroom in session, and trains pulling into the station. Every visit plays out differently: some visits are quiet, most have one or two events, and marches vary in size and cause. Some places change between visits too: at Fire Station 3 you might find a medical call, someone being checked out on a bench, or a quiet wash day.
+- **Live events:** traffic stops, fire trucks, protest marches, customer meltdowns, a city council meeting with public comment, a courtroom in session, and trains pulling into the station. Also: an officer sent to check you out after someone calls it in, a passerby who faints, a runaway dog, a street musician, a TV news crew, a fender bender, and skaters cruising through. Every visit plays out differently: most visits have one to three events, and marches vary in size and cause.
+- **Random moments:** honking drivers, pigeons, dropped groceries, someone arguing on the phone, a couple bickering, people asking for directions, someone tripping, delivery riders, and the occasional dog that won't wait for the grass. Some places change between visits too: at Fire Station 3 you might find a medical call, someone being checked out on a bench, or a quiet wash day.
 - **Side quests:** three bonus goals per location, paid requests from your live chat, a records request that comes back a few videos later, and a rival auditor who shows up to steal your views.
 
 ## Getting attacked
@@ -47,9 +48,11 @@ You start with a cracked phone. Videos pay ad money, tips and, once you're big e
 - **Cameras** (phone stick, gimbal, mirrorless, cinema rig) boost views and battery life.
 - **Mics** (clip-on, shotgun, wireless lav) boost subscribers.
 - **Extras:** pepper spray, a power bank, a rights card that hints the best reply once per level, cloud backup so you can post after an arrest, a chest mount for an extra clip, and an editing app.
-- **Wardrobe:** hats, glasses, tops, pants and shoes to buy, plus free hair, skin and beard options. Try things on before you pay.
+- **Gadgets:** 12 one-time buys that change how you play: a travel mug (start at full composure), a first aid kit (help people who faint), channel stickers (friendly people subscribe), comfy insoles (walk faster), spare batteries, noise-cancelling earbuds, a pocket law book (use the rights card twice), a police scanner (one more live event per visit), a ring light, a camera drone that follows you outside, a livestream backpack (bigger tips) and a 360 camera (one more clip).
+- **Channel upgrades:** six tracks you keep leveling: thumbnail artist, community team, ad sales, fan club, legal hotline and media training. Each level costs more than the last, so there's always something to save for.
+- **Wardrobe:** about 120 items across hats, face, tops, pants and shoes (varsity and puffer jackets, blazers, hi-vis vests, cowboy hats, headphones, shorts, high-tops and more), plus free skin tones, 11 hairstyles, 12 hair colors and 5 facial hair options. Try things on before you pay.
 
-Gear and outfit travel with your save code.
+Gear, gadgets, channel upgrades and your outfit travel with your save code.
 
 ## Tip line, sponsors and HQ
 
