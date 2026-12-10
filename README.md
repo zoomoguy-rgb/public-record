@@ -12,8 +12,8 @@ It plays on phones too. Hold the phone sideways. On iPhone, Share > Add to Home 
 
 ## How it works
 
-- Pick one of 7 locations on the town map: post office, city hall, public library, DMV, police station lobby, the sidewalk outside a federal building, and a shopping plaza that isn't what it looks like.
-- Walk in with the camera recording. People will talk to you. Each reply has a tone and a legal accuracy, and the game tells you which it was and why.
+- Pick one of 13 locations on the town map: post office, city hall, public library, DMV, police station lobby, the sidewalk outside a federal building, a shopping plaza, a city park with a permitted festival, the county courthouse, a transit center, a public university quad, a big-box store and a fire station.
+- Start at your car, walk the street and head inside with the camera recording. Everyone has something to say, and most conversations run several back-and-forths. Each reply has a tone and a legal accuracy, and the game tells you which it was and why.
 - Watch four stats:
   - **Composure:** when it drops, the calm options lock.
   - **Legal Risk:** if it maxes out, you're arrested.
@@ -22,6 +22,26 @@ It plays on phones too. Hold the phone sideways. On iPhone, Share > Add to Home 
 - Edit your footage. Pick your clips and a title, then publish and read the comments.
 - If you're wrongfully detained while doing everything right, you can win a settlement.
 - Unlock plain-language entries in the legal codex as you go.
+
+## Getting attacked
+
+Some people lose it. When someone comes at you, the game drops into a slow-motion first-person view with pepper spray in your hand (if you've bought it).
+
+- While they're only yelling, don't spray. Back up or wait. Spraying someone for words is assault, and you'll be arrested.
+- Once they actually swing, self-defense is lawful. Aim for the face and hold spray.
+- The moment they back off or walk away, stop. Spraying someone who is leaving is assault too.
+- You can also back up, block, or try to talk them down. Police and security never attack you.
+
+## Gear and wardrobe
+
+You start with a cracked phone. Videos pay ad money, tips and, once you're big enough, a sponsor.
+
+- **Cameras** (phone stick, gimbal, mirrorless, cinema rig) boost views and battery life.
+- **Mics** (clip-on, shotgun, wireless lav) boost subscribers.
+- **Extras:** pepper spray, a power bank, a rights card that hints the best reply once per level, cloud backup so you can post after an arrest, a chest mount for an extra clip, and an editing app.
+- **Wardrobe:** hats, glasses, tops, pants and shoes to buy, plus free hair, skin and beard options. Try things on before you pay.
+
+Gear and outfit travel with your save code.
 
 ## Controls
 
@@ -33,9 +53,12 @@ It plays on phones too. Hold the phone sideways. On iPhone, Share > Add to Home 
 | E | Talk / continue |
 | 1-5 | Pick a reply |
 | R | Start / stop recording |
+| Q | Use the rights card |
 | B (hold) | Breathe to recover composure |
 | Tab | Legal codex |
 | Esc | Pause |
+
+In a fight: mouse to aim, hold click or Space to spray, S to back up, hold B to block.
 
 On a phone or tablet:
 
@@ -49,6 +72,7 @@ On a phone or tablet:
 | VIEW | Switch cameras |
 | REC pill | Start / stop recording |
 | Book / pause buttons | Codex / pause |
+| In a fight | Drag anywhere to aim, hold SPRAY, hold BLOCK, tap BACK UP |
 
 ## Saving
 
