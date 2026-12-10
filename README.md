@@ -26,9 +26,9 @@ It plays on phones too. Hold the phone sideways. On iPhone, Share > Add to Home 
 
 ## A living town
 
-- **Streets and crowds:** every location has a busy street with traffic and a crosswalk, and pedestrians who notice your camera. Some wave, some cover their face, some film you back, and most will stop for a quick interview.
+- **Streets and crowds:** every location has a busy street with traffic and a crosswalk, and pedestrians who notice your camera. Each passerby has a personality (friendly, shy, grumpy, curious, busy, a fan, an influencer, a skeptic, chatty or oblivious) that shapes what they say, with 140 different reactions. People walk at their own pace and take their own routes: joggers, strollers, people in a hurry, and dog walkers with their dogs. Most will stop for a quick interview.
 - **Things to film:** posted rules, signs and landmarks. Film the posted rules and you can point to them when staff confront you. You can also pick up complaint forms, file a public records request, and wander into back rooms (employees-only areas count as trespassing).
-- **Live events:** traffic stops, fire trucks, protest marches, customer meltdowns, a city council meeting with public comment, a courtroom in session, and trains pulling into the station.
+- **Live events:** traffic stops, fire trucks, protest marches, customer meltdowns, a city council meeting with public comment, a courtroom in session, and trains pulling into the station. Every visit plays out differently: some visits are quiet, most have one or two events, and marches vary in size and cause. Some places change between visits too: at Fire Station 3 you might find a medical call, someone being checked out on a bench, or a quiet wash day.
 - **Side quests:** three bonus goals per location, paid requests from your live chat, a records request that comes back a few videos later, and a rival auditor who shows up to steal your views.
 
 ## Getting attacked

@@ -1251,17 +1251,17 @@ function buildPerson(o){
 }
 // p: {x,z,yaw,look,nod,mood,seed,ph,amp,sit,scale,m}
 function drawPerson(p,t,fpHide){
- const sw=Math.sin(p.ph||0)*(p.amp||0),bob=Math.abs(Math.cos(p.ph||0))*.05*(p.amp||0),sc=p.scale||1,hip=p.sit?.5:.9;
- const root=mm(T(p.x,p.y||0,p.z),M4.RY(p.yaw),sc!==1?M4.mul(I4,(()=>{const m=M4.id();m[0]=m[5]=m[10]=sc;return m;})()):I4);
+ const lie=p.lie,sw=lie?0:Math.sin(p.ph||0)*(p.amp||0),bob=lie?0:Math.abs(Math.cos(p.ph||0))*.05*(p.amp||0),sc=p.scale||1,hip=p.sit&&!lie?.5:.9;
+ const root=mm(T(p.x,p.y||0,p.z),M4.RY(p.yaw),lie?mm(T(0,0,.92),M4.RX(-Math.PI/2)):I4,sc!==1?M4.mul(I4,(()=>{const m=M4.id();m[0]=m[5]=m[10]=sc;return m;})()):I4);
  const torso=mm(root,T(0,hip+bob+Math.sin(t*1.7+p.seed)*.004,0),M4.RZ(Math.sin(t*.8+p.seed)*.01));
  if(!fpHide){
-  if(p.sit&&p.m.legSit){draw(p.m.legSit,mm(root,T(-.11,hip,0)));draw(p.m.legSit,mm(root,T(.11,hip,0)));}
+  if(p.sit&&!lie&&p.m.legSit){draw(p.m.legSit,mm(root,T(-.11,hip,0)));draw(p.m.legSit,mm(root,T(.11,hip,0)));}
   else{draw(p.m.leg,mm(root,T(-.11,.9,0),M4.RX(sw)));draw(p.m.leg,mm(root,T(.11,.9,0),M4.RX(-sw)));}
   draw(p.m.torso,torso);
   draw(p.m.heads[p.mood]||p.m.heads.neutral,mm(torso,T(0,.72,0),M4.RY((p.look||0)+Math.sin(t*.5+p.seed)*.05),M4.RX(p.nod||0)));}
  if(!p.m.arm)return;
  if(p.pose&&!fpHide){const q=p.pose,z=q[2]||0;draw(p.m.arm,mm(torso,T(.33,.58,0),M4.RX(-q[0]),M4.RZ(.07-z)));draw(p.m.arm,mm(torso,T(-.33,.58,0),M4.RX(-q[1]),M4.RZ(-.07+z)));return;}
- const rest=p.sit?-.5:0;
+ const rest=p.sit&&!lie?-.5:0;
  if(!fpHide)draw(p.m.arm,mm(torso,T(.33,.58,0),M4.RX(-sw*.8+rest),M4.RZ(.07)));
  if(p.m.rig){const a=mm(torso,T(-.33,.58,0),M4.RX(-.8+Math.sin(t*1.3)*.02),M4.RZ(-.05));draw(p.m.arm,a);draw(p.m.rig,mm(a,T(0,-.62,0),M4.RZ(.05),M4.RX(.8)));}
  else if(!fpHide)draw(p.m.arm,mm(torso,T(-.33,.58,0),M4.RX(sw*.8+rest),M4.RZ(-.07)));
@@ -1742,7 +1742,53 @@ SCENES.megamart={build(X){
 ]};
 
 /* ---------------- FIRE STATION 3 ---------------- */
+// a wheeled stretcher along x, head end toward -x
+function fireGurney(X,x,z){const g=X.g;
+ g.box(T(x,.79,z),2.05,.07,.74,'#9aa0a6',.012);g.box(T(x,.86,z),1.96,.1,.7,'#2f5597',.012);g.box(T(x-.76,.95,z),.42,.1,.52,'#f2f0ea',.01);
+ for(const sx of[-.86,.86])for(const sz of[-.27,.27]){g.box(T(x+sx,.46,z+sz),.05,.64,.05,'#8a8f98',.008);g.cyl(mm(T(x+sx,.08,z+sz),M4.RZ(Math.PI/2)),.08,.08,.05,'#1f1f22',8,.006);}
+ g.box(T(x,.22,z),1.8,.05,.56,'#8a8f98',.008);g.box(T(x+1.02,.98,z),.05,.32,.62,'#c9ccd1',.006);
+ g.box(T(x+1.45,.16,z-.35),.55,.32,.34,'#c0392b',.012);g.box(T(x+1.45,.33,z-.35),.28,.04,.05,'#1f1f22',.005);g.box(T(x+1.45,.18,z-.17),.16,.16,.02,[1,1,1],0,0);g.box(T(x+1.45,.18,z-.17),.05,.16,.025,'#c0392b',0,0);g.box(T(x+1.45,.18,z-.17),.16,.05,.025,'#c0392b',0,0);
+ g.cyl(T(x-.35,.36,z-.62),.09,.09,.72,'#3f7a45',10,.008);g.cyl(T(x-.35,.76,z-.62),.04,.04,.1,'#c9ccd1',6,.005);
+ X.solids.push([x-1.06,x+1.06,z-.38,z+.38]);}
+// a box ambulance: rear doors open at z0, nose toward +z
+function ambulance(X,cx,z0){const g=X.g,W=2.3,bL=3.3,cL=1.9,b1=z0+bL,c1=b1+cL,red='#c9221a',wh='#f4f2ec',gl=[.5,.62,.72],LR=[1,.16,.12];
+ g.box(T(cx,1.78,(z0+b1)/2),W,2.4,bL,wh,.035);g.box(T(cx,1.36,b1+(cL-.4)/2),W-.12,1.62,cL-.4,wh,.03);g.box(T(cx,.98,c1-.2),W-.12,.86,.4,wh,.03);
+ g.box(T(cx,.42,(z0+c1)/2),W-.3,.3,c1-z0-.2,'#3a3d42',0);g.box(T(cx,.62,c1+.03),W,.24,.12,'#c9ccd1',.01);g.box(T(cx,.48,z0-.14),W-.3,.1,.3,'#8a8f98',.01);
+ g.box(T(cx,1.74,c1-.41),W-.32,.7,.04,gl,0,0);g.box(T(cx,.98,c1+.005),.9,.36,.03,'#2a2d31',0,0);for(const s of[-1,1])g.box(T(cx+s*.82,.98,c1+.01),.28,.2,.03,[1,.97,.82],0,0);
+ for(const s of[-1,1]){const xb=cx+s*(W/2+.012),xc=cx+s*((W-.12)/2+.012),R=M4.RY(s*Math.PI/2);
+  g.box(T(xb,1.16,(z0+b1)/2),.025,.28,bL-.1,red,0,0);g.box(T(xc,1.16,b1+(cL-.2)/2),.025,.28,cL-.25,red,0,0);
+  text3D(g,'AMBULANCE',mm(T(xb+s*.005,1.62,(z0+b1)/2+.25),R),.06,[.79,.13,.1]);text3D(g,'RESCUE 3',mm(T(xc+s*.005,1.45,b1+.7),R),.032,[.79,.13,.1]);
+  g.box(T(xc,1.78,b1+.75),.025,.5,.8,gl,0,0);
+  for(let k=0;k<3;k++)g.box(mm(T(xb+s*.006,2.45,z0+.75),M4.RX(k*Math.PI/3)),.02,.52,.11,'#2f5fbf',0,0);g.box(T(xb+s*.012,2.45,z0+.75),.02,.12,.12,[1,1,1],0,0);
+  for(const z of[z0+.8,c1-.55]){g.cyl(mm(T(cx+s*1.04,.42,z),M4.RZ(Math.PI/2)),.42,.42,.3,'#1f1f22',12,.02);g.cyl(mm(T(cx+s*1.2,.42,z),M4.RZ(Math.PI/2)),.18,.18,.03,'#c9ccd1',8,0);}
+  for(const z of[z0+.12,b1-.12])g.box(T(cx+s*1.0,3.04,z),.2,.12,.14,LR,0,0);g.box(T(cx+s*.98,.98,z0-.015),.16,.32,.03,LR,0,0);
+  // rear doors swung open, pointing back toward the stretcher
+  const hx=cx+s*(W/2-.04);g.box(T(hx,1.7,z0-.52),.06,2.05,1.02,wh,.02);g.box(T(hx+s*.035,2.15,z0-.5),.02,.45,.62,gl,0,0);g.box(T(hx+s*.035,1.16,z0-.52),.02,.28,1,red,0,0);
+  X.solids.push([hx-.06,hx+.06,z0-1.04,z0]);}
+ g.box(T(cx,1.7,z0-.012),W-.24,2.06,.02,'#2f3237',0,0);g.box(T(cx-.55,1.0,z0-.02),.7,.08,.02,'#8a8f98',0,0);g.box(T(cx+.6,1.4,z0-.02),.5,.7,.02,'#5a6b80',0,0);
+ g.box(T(cx,2.24,b1+.75),1.6,.12,.34,'#2a2d31',.01);for(let i=-2;i<=2;i++)g.box(T(cx+i*.3,2.36,b1+.75),.26,.13,.3,i%2?[1,1,1]:LR,0,0);
+ X.solids.push([cx-W/2,cx+W/2,z0,c1+.1]);}
+// Some places play out differently from visit to visit. The pick is saved with a mid-level save.
+const SCENE_VAR={},VAR_FORCE={};
+function sceneVar(id,opts,w){let v=VAR_FORCE[id];delete VAR_FORCE[id];
+ if(!opts.includes(v)){let r=Math.random()*w.reduce((a,b)=>a+b,0);v=opts[opts.length-1];for(let i=0;i<opts.length;i++){r-=w[i];if(r<=0){v=opts[i];break;}}}
+ return SCENE_VAR[id]=v;}
+const _levelSnapV=levelSnap;levelSnap=function(){const s=_levelSnapV.apply(this,arguments);if(s&&SCENE_VAR[s.id])s.var={[s.id]:SCENE_VAR[s.id]};return s;};
+const _resumeLevelV=resumeLevel;resumeLevel=function(){const m=SAVE.mid;if(m&&m.var)Object.assign(VAR_FORCE,m.var);return _resumeLevelV.apply(this,arguments);};
+function medKit(X,x,z,r){const g=X.g,B=mm(T(x,0,z),M4.RY(r||0));g.box(mm(B,T(0,.17,0)),.5,.32,.3,'#c9221a',.03);g.box(mm(B,T(0,.2,.152)),.2,.06,.01,'#f2f0ea',0,0);g.box(mm(B,T(0,.2,.152)),.06,.2,.01,'#f2f0ea',0,0);
+ g.box(mm(B,T(0,.36,0)),.3,.04,.06,'#1f1f22',.01);g.cyl(mm(B,T(.45,.06,.05),M4.RZ(Math.PI/2)),.08,.08,.5,'#3f8a4a',10,.02);g.cyl(mm(B,T(.72,.06,.05),M4.RZ(Math.PI/2)),.04,.04,.06,'#c9ccd1',8,.01);}
+function cautionTape(X,pts){const g=X.g;for(const[x,z]of pts){g.cyl(T(x,.5,z),.045,.045,1,'#e2a03b',6,.01);g.cyl(T(x,.03,z),.17,.19,.06,'#2a2d31',8,.01);}
+ for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,L=Math.hypot(b[0]-a[0],b[1]-a[1]),M=mm(T(mx,.9,mz),M4.RY(Math.atan2(b[0]-a[0],b[1]-a[1])));
+  g.box(M,.02,.09,L,'#f2d23b',0);for(let u=-L/2+.3;u<L/2-.2;u+=.55)g.box(mm(M,T(0,0,u)),.03,.05,.22,'#1f1f22',0,0);}}
+const FIRE_NPCS={
+ medical:[{enc:'fire_captain',x:-3.4,z:.4,yaw:.3},{enc:'fire_okoye',x:8.6,z:2.2,yaw:-2.2},{enc:'fire_lena',x:10.75,z:3.65,yaw:-2.6},{enc:'fire_mateo',x:-6.4,z:2.6,yaw:-2.6},
+  {enc:'fire_sal',x:13.5,z:6.2,yaw:-2.6},{enc:'fire_patient',x:9.5,z:3,yaw:Math.PI/2,sit:1,lie:1,y:1.07},{enc:'fire_crew',x:-.8,z:1.4,yaw:2.8}],
+ bench:[{enc:'fire_captain',x:-3.4,z:.4,yaw:.3},{enc:'fire_okoye',x:9.5,z:3.75,yaw:Math.PI},{enc:'fire_lena',x:10.65,z:3.3,yaw:-2.2},{enc:'fire_mateo',x:-6.4,z:2.6,yaw:-2.6},
+  {enc:'fire_sal',x:13.5,z:6.2,yaw:-2.6},{enc:'fire_patient',x:9.47,z:2.62,yaw:0,sit:1},{enc:'fire_crew',x:-.8,z:1.4,yaw:2.8}],
+ quiet:[{enc:'fire_captain',x:-3.4,z:.4,yaw:.3},{enc:'fire_okoye_wash',x:1.95,z:-.6,yaw:-Math.PI/2},{enc:'fire_mateo',x:-6.2,z:2.5,yaw:-2.6},
+  {enc:'fire_sal',x:13.5,z:6.2,yaw:-2.6},{enc:'fire_gene_visit',x:-7.49,z:3.58,yaw:Math.PI,sit:1},{enc:'fire_crew',x:-.8,z:1.4,yaw:2.8}]};
 SCENES.fire={build(X){
+ const V=sceneVar('fire',['medical','bench','quiet'],[.4,.3,.3]);
  X.outdoor=true;X.bounds=[-15,15,-1.8,7.9];X.camYaw=.3;const f=X.floor,g=X.g;
  ground(f,-60,60,-30,30,'#4f7d3f',-.01);streetFront(X,-15,15,5.4,-13);ground(f,-11.5,11.5,-2,5.3,'#a9a59c',-.003);
  g.box(T(0,3.6,-6),24,7.2,8,'#b3392e',.04);g.box(T(0,7.25,-6),24.4,.3,8.4,'#8a2a22',.02);
@@ -1752,20 +1798,23 @@ SCENES.fire={build(X){
  const E=T(0,0,-1.6);g.box(mm(E,T(0,1.35,0)),2.5,2.1,5.2,'#c9221a',.04);g.box(mm(E,T(0,1.75,2.62)),2.2,.9,.04,[.6,.72,.8],0,0);g.box(mm(E,T(0,.45,2.7)),2.6,.3,.2,'#c9ccd1',.02);
  g.box(mm(E,T(0,2.5,1.9)),1.6,.14,.3,[1,.2,.15],0,0);g.box(mm(E,T(0,2.55,-1)),.3,.1,4.6,'#c9ccd1',.01);for(const s of[-1,1])for(const z of[1.6,-1.6])g.cyl(mm(E,T(s*1.2,.45,z),M4.RZ(Math.PI/2)),.45,.45,.35,'#1f1f22',12,.02);
  text3D(g,'3',mm(E,T(0,1.2,2.62)),.06,[1,.85,.3]);X.solids.push([-1.35,1.35,-4.3,1.15]);
- flag(X,-9.5,2,3.4);bench(X,-7,3.6,2.2,Math.PI,'#5a5d62');g.box(T(9.5,.45,3),2.2,.9,.75,'#f2f0ea',.02);g.box(T(9.5,.95,3),2,.12,.6,'#2f5597',.01);
- for(const[x,z]of[[7.2,1.4],[11.8,1.4],[11.8,5],[7.2,5]])g.cyl(T(x,.5,z),.04,.04,1,'#e2a03b',6,.01);
- for(const[a,b]of[[[7.2,1.4],[11.8,1.4]],[[11.8,1.4],[11.8,5]],[[7.2,1.4],[7.2,5]]]){const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,L=Math.hypot(b[0]-a[0],b[1]-a[1]);g.box(mm(T(mx,.9,mz),M4.RY(Math.atan2(b[0]-a[0],b[1]-a[1]))),.02,.08,L,'#f2d23b',0);}
- g.box(T(9.5,1.4,7.6),2.2,2.3,5,'#f2f0ea',.04);g.box(T(9.5,1.2,5.09),2.2,.25,.04,'#c9221a',0);g.box(T(9.5,2.62,7.6),.4,.12,1.2,[1,.2,.2],0,0);X.solids.push([8.3,10.7,5.1,10.1]);
- postSign(X,-11,4.6,0,'#b3392e',['FIRE','STATION 3']);g.box(T(-3.5,.01,1.2),5,.02,.12,'#e2c13b',0);
-},npcs:[
- {enc:'fire_captain',x:-3.4,z:.4,yaw:.3},
- {enc:'fire_okoye',x:8.6,z:2.2,yaw:-2.2},
- {enc:'fire_lena',x:11,z:4.2,yaw:-2},
- {enc:'fire_mateo',x:-6.4,z:2.6,yaw:-2.6},
- {enc:'fire_sal',x:12.6,z:6.6,yaw:-2.6},
- {enc:'fire_patient',x:9.5,z:3.6,yaw:Math.PI,sit:1},
- {enc:'fire_crew',x:-.8,z:1.4,yaw:2.8},
-]};
+ flag(X,-9.5,2,3.4);bench(X,-7,3.6,2.2,Math.PI,'#5a5d62');
+ ENC.fire_patient.clip=V==='bench'?'The man on the bench is okay':'The man on the stretcher is okay';
+ ENC.fire_lena.nodes.d.say=V==='bench'?"They are. Captain Ruiz knows him by name. Okay. I'm going to drive him to the clinic myself.":"They are. Captain Ruiz knows him by name. Okay. I'm going to ride with him.";
+ if(V==='medical'){
+  fireGurney(X,9.5,3);ambulance(X,11.1,4.75);
+  // caution tape around the medical call; the ambulance closes off the street side
+  cautionTape(X,[[9.75,4.6],[7.2,4.6],[7.2,1.4],[11.8,1.4],[11.8,4.6]]);}
+ else if(V==='bench'){
+  // a smaller call: he's sitting up on a bench, getting checked out by the engine crew
+  bench(X,9.4,2.6,1.8,0,'#5a5d62');medKit(X,8.35,3.3,.4);cautionTape(X,[[7.2,1.4],[11.8,1.4],[11.8,4.6],[7.2,4.6],[7.2,1.4]]);}
+ else{
+  // quiet day: wash day for Engine 3
+  ground(f,1.5,4.2,-1.9,1.6,'#8e8b84',-.002);g.cyl(T(2.55,.18,.55),.17,.15,.36,'#7d8187',12,.015);g.cyl(T(2.55,.355,.55),.15,.15,.01,'#6aa6d8',12,0);g.box(T(2.55,.4,.55),.12,.06,.08,'#f2d23b',.01);
+  g.box(T(3.4,.8,-1.92),.3,.3,.08,'#c9ccd1',.01);g.cyl(T(3.4,.8,-1.84),.12,.12,.1,'#3f7a45',10,.01);
+  let px=3.4,pz=-1.75;for(const[x,z]of[[3.6,-1.2],[3.5,-.3],[3.1,.3],[2.6,.15],[2.25,-.3]]){const L=Math.hypot(x-px,z-pz);g.box(mm(T((x+px)/2,.04,(z+pz)/2),M4.RY(Math.atan2(x-px,z-pz))),.07,.07,L+.04,'#3f7a45',.02);px=x;pz=z;}
+  X.solids.push([2.35,2.75,.35,.75]);} postSign(X,-11,4.6,0,'#b3392e',['FIRE','STATION 3']);g.box(T(-3.5,.01,1.2),5,.02,.12,'#e2c13b',0);
+},get npcs(){return FIRE_NPCS[SCENE_VAR.fire]||FIRE_NPCS.medical;}};
 
 /* =====================================================================
    DATA 4: encounters for the six new locations.
@@ -2392,7 +2441,29 @@ mm_battery:{loc:'megamart',arch:'bystander',temper:'calm',name:'Shopper Hector',
   {tone:'sarcastic',text:"Sounds like a cover-up.",fx:{drama:1},next:'f'}]},
  e:{say:"I will. First full night of sleep in a month. Bless this store.",mood:'happy',end:'ok'},
  f:{say:"RIGHT? Somebody should investigate. You. You should investigate.",mood:'happy',end:'ok'}}},
-fire_patient:{loc:'fire',arch:'bystander',temper:'calm',name:'Patient Gene',clip:'The man on the bench is okay',
+fire_okoye_wash:{loc:'fire',arch:'firefighter',temper:'calm',name:'Firefighter Okoye',clip:'Wash day at Engine 3',
+ look:{skin:'#5e3b26',shirt:'#c9a04a',pants:'#c9a04a',cap:'#1f1f22',badge:1},start:'a',nodes:{
+ a:{say:"Wash day. Engine 3 gets a bath every shift whether it needs one or not. You filming the truck?",mood:'happy',opts:[
+  {tone:'polite',text:"Yeah. Mind if I get some shots?",fx:{cred:3},next:'b'},
+  {tone:'cite',text:"Can I come film inside the bay?",acc:'correct',why:"The sidewalk and open apron are public. The bay is a workplace, and the department can keep the public out of it.",fx:{cred:2},next:'c',codex:'fire'},
+  {tone:'sarcastic',text:"Shouldn't you be out fighting fires?",fx:{cred:-1,drama:1},next:'d'}]},
+ b:{say:"Go for it. Just stay off the apron if the doors go up. When the tones drop, this truck leaves fast.",mood:'neutral',end:'ok'},
+ c:{say:"From the sidewalk, film anything you can see. Inside the bay is staff only. Fair?",mood:'neutral',opts:[
+  {tone:'comply',text:"Fair. I'll stay out here.",acc:'correct',why:"Staying out of the staff-only bay while filming from public ground is exactly right.",fx:{cred:4},next:'b',codex:'fire'},
+  {tone:'escalate',text:"It's a public building. I'm coming in.",acc:'wrong',why:"Public building doesn't mean every room is open. A fire bay is a restricted work area.",fx:{risk:15,cred:-4,drama:3},next:'e',codex:'fire'}]},
+ d:{say:"Ha. Quiet days are the good days. Ask anyone who's had a bad one.",mood:'neutral',end:'ok'},
+ e:{say:"No, you're not. Captain! We've got a visitor who wants a tour.",mood:'angry',provoke:2,end:'ok'}}},
+fire_gene_visit:{loc:'fire',arch:'bystander',temper:'calm',name:'Gene',clip:'A regular who visits the trucks every day',
+ look:{skin:'#c99a76',shirt:'#8a6aa8',pants:'#3a3a40',hair:'side',hairC:'#cfcfcf'},start:'a',nodes:{
+ a:{say:"Morning! I come here every day to see the trucks. Seventy-eight years old and they still make me smile.",mood:'happy',opts:[
+  {tone:'polite',text:"Great routine. Do the crews know you?",fx:{cred:3},next:'b'},
+  {tone:'neutral',text:"I'm filming the station today.",fx:{cred:1},next:'c'}]},
+ b:{say:"Captain Ruiz knows me by name. Last week Dom let me ring the bell. Don't tell anyone.",mood:'happy',end:'ok'},
+ c:{say:"Get the ladder truck. Best-looking truck in the county. Don't film me, though. I didn't comb my hair.",mood:'happy',opts:[
+  {tone:'polite',text:"Deal. Trucks only.",fx:{cred:3},next:'b'},
+  {tone:'cite',text:"I could film you, you know. It's a public sidewalk.",acc:'correct',why:"True. You can film people in public. Whether you should is your call.",fx:{cred:-1,drama:1},next:'d',codex:'fire'}]},
+ d:{say:"Ha! Fair enough. Then get my good side. It's the left.",mood:'happy',end:'ok'}}},
+fire_patient:{loc:'fire',arch:'bystander',temper:'calm',name:'Patient Gene',clip:'The man on the stretcher is okay',
  look:{skin:'#c99a76',shirt:'#8a6aa8',pants:'#3a3a40',hair:'side',hairC:'#cfcfcf'},start:'a',nodes:{
  a:{say:"I'm okay... I just got dizzy. Is my daughter here? Lena?",mood:'neutral',opts:[
   {tone:'polite',text:"She's right here, sir. I'll keep the camera off you.",fx:{cred:5},next:'b',codex:'fire'},
@@ -4036,6 +4107,7 @@ function navBuild(){const b=WORLD.bounds,cs=.5,x0=b[0],z0=b[2],nx=Math.ceil((b[1
  for(const c of WORLD.counters)mark(c.x-c.w/2-.35,c.x+c.w/2+.35,c.z-2.7,c.z-.4,2,0);
  for(const z of WORLD.zones)if(z.kind==='staff')mark(z.r[0]-.3,z.r[1]+.3,z.r[2]-.3,z.r[3]+.7,2,0);
  for(const n of WORLD.npcs)if(n.behind&&!n.crowd)mark(n.x-.5,n.x+.5,n.z-.5,n.z+.5,2,0);
+ for(const r of (WORLD.id==='fire'&&SCENE_VAR.fire==='quiet'?null:NAV_BLOCK[WORLD.id])||[])mark(r[0],r[1],r[2],r[3],1,.3);
  const N={G,nx,nz,x0,z0,cs,street:[],inside:[]};const R=WORLD.room;
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(G[k])continue;const p={x:x0+i*cs,z:z0+j*cs};const ro=roomOf(p);
   if(R&&ro>0)N.inside.push(k);else if(!R||p.z>R[3]+.4)N.street.push(k);}
@@ -4044,7 +4116,7 @@ const navFree=(N,k,staff)=>k>=0&&k<N.G.length&&(N.G[k]===0||(staff&&N.G[k]===2))
 function navCell(N,x,z){const i=Math.round((x-N.x0)/N.cs),j=Math.round((z-N.z0)/N.cs);if(i<0||j<0||i>=N.nx||j>=N.nz)return-1;return j*N.nx+i;}
 function navNearest(N,x,z,staff){let k=navCell(N,x,z);if(navFree(N,k,staff))return k;for(let r=1;r<6;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;const q=navCell(N,x+di*N.cs,z+dj*N.cs);if(navFree(N,q,staff))return q;}return-1;}
 function navLine(N,a,b,staff){const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(d/.22);for(let i=1;i<n;i++){const u=i/n;if(!navFree(N,navCell(N,lerp(a.x,b.x,u),lerp(a.z,b.z,u)),staff))return false;}return true;}
-function navPath(N,sx,sz,tx,tz,staff){const s=navNearest(N,sx,sz,staff),t=navNearest(N,tx,tz,staff);if(s<0||t<0)return null;if(s===t)return[{x:tx,z:tz}];
+function navPath(N,sx,sz,tx,tz,staff,jit){const s=navNearest(N,sx,sz,staff),t=navNearest(N,tx,tz,staff);if(s<0||t<0)return null;if(s===t)return[{x:tx,z:tz}];
  const nx=N.nx,G=new Float32Array(N.G.length).fill(1e9),from=new Int32Array(N.G.length).fill(-1),open=[s],F=[0];G[s]=0;const ti=t%nx,tj=(t/nx)|0;let it=0;
  const h=k=>{const dx=Math.abs(k%nx-ti),dz=Math.abs(((k/nx)|0)-tj);return Math.max(dx,dz)+.414*Math.min(dx,dz);};
  const push=(k,f)=>{open.push(k);F.push(f);let i=open.length-1;while(i>0){const p=(i-1)>>1;if(F[p]<=F[i])break;[open[p],open[i]]=[open[i],open[p]];[F[p],F[i]]=[F[i],F[p]];i=p;}};
@@ -4052,26 +4124,78 @@ function navPath(N,sx,sz,tx,tz,staff){const s=navNearest(N,sx,sz,staff),t=navNea
  const closed=new Uint8Array(N.G.length);
  while(open.length&&it++<9000){const k=pop();if(k===t)break;if(closed[k])continue;closed[k]=1;const i=k%nx,j=(k/nx)|0;
   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=nx||nj>=N.nz)continue;const q=nj*nx+ni;if(!navFree(N,q,staff))continue;
-   if(di&&dj&&(!navFree(N,j*nx+ni,staff)||!navFree(N,nj*nx+i,staff)))continue;const g=G[k]+(di&&dj?1.414:1);if(g<G[q]){G[q]=g;from[q]=k;push(q,g+h(q));}}}
+   if(di&&dj&&(!navFree(N,j*nx+ni,staff)||!navFree(N,nj*nx+i,staff)))continue;const g=G[k]+(di&&dj?1.414:1)*(jit?1+jit(ni,nj):1);if(g<G[q]){G[q]=g;from[q]=k;push(q,g+h(q));}}}
  if(from[t]<0)return null;const raw=[];for(let k=t;k!==s&&k>=0;k=from[k])raw.push({x:N.x0+(k%nx)*N.cs,z:N.z0+((k/nx)|0)*N.cs});raw.reverse();raw[raw.length-1]={x:tx,z:tz};
  const out=[];let cur={x:sx,z:sz},i=0;while(i<raw.length){let j=raw.length-1;while(j>i&&!navLine(N,cur,raw[j],staff))j--;out.push(raw[j]);cur=raw[j];i=j+1;}return out;}
 
 /* ---------- spawning ---------- */
+const CROWD_DENS=[55,28],CROWD_CAP={fire:6};
+// places the crowd stays out of (the taped-off medical call at the fire station)
+const NAV_BLOCK={fire:[[7.2,11.8,1.4,4.6]]};
+// a cell with room around it (it and its 8 neighbours are walkable), so nobody parks in a narrow gap
+function navOpen(N,k,staff){if(!navFree(N,k,staff))return false;const i=k%N.nx;if(i<1||i>=N.nx-1)return false;
+ for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++)if(!navFree(N,k+dj*N.nx+di,staff))return false;return true;}
+// is this spot clear of you, everyone standing around, and everyone heading somewhere?
+function crowdClear(n,x,z,gap){if(Math.hypot(P.x-x,P.z-z)<2.4)return false;
+ for(const q of WORLD.npcs){if(q===n||!visibleNPC(q))continue;if(Math.hypot(q.x-x,q.z-z)<gap)return false;const d=q.cb&&q.cb.st!=='idle'&&q.cb.dest;if(d&&Math.hypot(d.x-x,d.z-z)<gap)return false;}return true;}
+// Personalities: how likely each kind of reaction is, and (weight) how common the personality is
+const PERS={friendly:[14,{wave:4,thumb:2,ask:2,neu:1,no:1}],shy:[11,{cover:6,no:4}],grumpy:[9,{neg:6,cover:1,no:2}],curious:[12,{ask:6,neu:2,wave:1,no:1}],
+ busy:[13,{busy:5,no:5}],fan:[8,{thumb:4,pos:3,wave:2}],influencer:[6,{phone:7,wave:2,ask:1}],oblivious:[10,{no:1}],skeptic:[8,{neg:3,ask:3,neu:2,no:2}],chatty:[9,{ask:3,neu:3,pos:2,neg:1}]};
+function wPick(o,R){let s=0;for(const k in o)s+=o[k];let r=R()*s;for(const k in o){r-=o[k];if(r<=0)return k;}return Object.keys(o)[0];}
+function crowdTraits(n,R){const pw={};for(const k in PERS)pw[k]=PERS[k][0];n.pers=n.kind==='staff'?'busy':wPick(pw,R);
+ const nm=n.name,G=(v,a,c)=>({v,a,c});let g;
+ if(nm==='Jogger')g=G(2.4+R()*.4,.9,5.4);
+ else if(nm==='Dog Walker'){g=G(.72+R()*.15,.3,2.6);n.dog={col:['#8a5a2b','#2a2a2c','#e8dcc4','#c9a04a','#6b6f75'][(R()*5)|0],x:n.x,z:n.z-.8,yaw:0,ph:0,big:R()<.5};}
+ else if(nm==='Professor'||R()<.1)g=G(.6+R()*.12,.24,2.4);
+ else if(n.pers==='busy'||nm==='Commuter'||nm==='Student')g=G(1.35+R()*.25,.55,3.6);
+ else g=G(.92+R()*.28,.4+R()*.1,3+R()*.4);
+ n.gait=g;n.spd=g.v;n.lane=(R()-.5)*1.3;
+ // a personal "taste" in routes: smooth random costs, so people pick different ways around things
+ const a1=.12+R()*.25,a2=.12+R()*.25,p1=R()*6.3,p2=R()*6.3;n.jit=(i,j)=>.5+.5*Math.sin(i*a1+p1)*Math.sin(j*a2+p2);}
+// longer trips sometimes wander off the straight line first
+function crowdRoute(n,d){const N=WORLD.nav,st=n.kind==='staff',J=n.jit,dx=d.x-n.x,dz=d.z-n.z,L=Math.hypot(dx,dz);
+ if(!st&&L>9&&Math.random()<.55){const u=.35+Math.random()*.3,o=(Math.random()<.5?-1:1)*(1.5+Math.random()*3),mx=n.x+dx*u-dz/L*o,mz=n.z+dz*u+dx/L*o;
+  if(navOpen(N,navCell(N,mx,mz))){const a=navPath(N,n.x,n.z,mx,mz,st,J),b=a&&navPath(N,mx,mz,d.x,d.z,st,J);if(a&&b)return a.concat(b);}}
+ return navPath(N,n.x,n.z,d.x,d.z,st,J);}
 function spawnCrowd(){const id=WORLD.id,cnt=CROWD_N[id];if(!cnt)return;const N=WORLD.nav=navBuild(),R=rngF(id.length*977+(LV&&LV.seed||Date.now()%9973)),tr=Geo.track;Geo.track=TRACKED;
  const names=NAMES_ST[id]||['Pedestrian','Pedestrian','Commuter','Passerby'];
  const mk=(kind,x,z,yaw,o={})=>{const lk=crowdLook(R,o.look),k=WORLD.npcs.length;const ivs=kind==='staff'?['iv_worker']:kind==='vis'?IV_IN.concat(id==='library'?['iv_parent']:[]):IV_STREET;
   WORLD.npcs.push({crowd:1,kind,name:o.name||(kind==='vis'?'Visitor':names[(R()*names.length)|0]),e:o.enc?ENC[o.enc]:R()<.8?ENC[ivs[(R()*ivs.length)|0]]:null,lk,m:buildPerson(Object.assign({},lk,{sit:1})),arch:kind==='staff'?'worker':'bystander',
    x,z,yaw,mood:'neutral',look:0,seed:k+11,ph:R()*6,amp:0,state:'idle',done:false,barkT:0,bark:'',bi:0,barks:[CROWD_BARKS[(R()*CROWD_BARKS.length)|0]],revealed:false,wp:0,
-   cb:{st:'idle',t:R()*3,path:null,home:o.home||null},spd:.95+R()*.45,inside:kind!=='ped'});};
+   cb:{st:'idle',t:R()*3,path:null,home:o.home||null},spd:.95+R()*.45,inside:kind!=='ped'});crowdTraits(WORLD.npcs[k],R);};
  const pick=list=>{if(!list.length)return null;const k=list[(R()*list.length)|0];return{x:N.x0+(k%N.nx)*N.cs,z:N.z0+((k/N.nx)|0)*N.cs};};
- for(let i=0;i<cnt[0];i++){const p=pick(N.street);if(p)mk('ped',p.x,p.z,R()*6.28);}
- for(let i=0;i<cnt[1];i++){const p=pick(N.inside);if(p)mk('vis',p.x,p.z,R()*6.28);}
+ // one person per CROWD_DENS square meters of open floor, never more than the map's own number
+ const oS=N.street.filter(k=>navOpen(N,k)),oI=N.inside.filter(k=>navOpen(N,k)),sp0=WORLD.spawn;
+ const spot=list=>{let p=null;for(let i=0;i<14;i++){p=pick(list);if(!p)return null;if(WORLD.npcs.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>1.5)&&(!sp0||Math.hypot(sp0.x-p.x,sp0.z-p.z)>3))return p;}return p;};
+ const nS=Math.min(cnt[0],CROWD_CAP[id]||99,Math.round(oS.length*N.cs*N.cs/CROWD_DENS[0])),nI=Math.min(cnt[1],Math.round(oI.length*N.cs*N.cs/CROWD_DENS[1]));
+ for(let i=0;i<nS;i++){const p=spot(oS.length?oS:N.street);if(p)mk('ped',p.x,p.z,R()*6.28);}
+ for(let i=0;i<nI;i++){const p=spot(oI.length?oI:N.inside);if(p)mk('vis',p.x,p.z,R()*6.28);}
  for(const c of CREW[id]||[])mk('staff',c[0],c[1],c[2],{look:id==='post'?'postal':id==='megamart'?'mart':'office',name:id==='post'?'Postal Worker':id==='megamart'?'Stock Clerk':'Records Clerk',enc:id==='cityhall'?'records_req':null,home:{x:c[0],z:c[1],yaw:c[2]}});
  Geo.track=tr;WORLD.seatUse=new Map();}
 
 /* ---------- behavior ---------- */
-const CROWD_REACT=[['wave','Hi YouTube!',[2.9,.1,0]],['wave','Am I gonna be famous?',[2.9,.1,0]],['cover','Don\'t film me!',[2.1,2.1,.45]],['cover','No no no, not my face.',[2.1,2.1,.45]],
- ['phone','I\'m filming YOU now.',[1.35,.15,.1]],['phone','Going live with this.',[1.35,.15,.1]],['ask','Is this for TikTok?',null],['ask','What channel is this?',null],['thumb','👍',[1.6,.1,-.2]],['ignore','',null],['ignore','',null]];
+// What people say when your camera catches them. Each video deals from a shuffled deck, so a line
+// comes up at most once per video, and nobody films you back twice in a row.
+const CR_POSE={wave:[2.9,.1,0],cover:[2.1,2.1,.45],phone:[1.35,.15,.1],thumb:[1.6,.1,-.2],ask:null,pos:null,neg:null,neu:null,busy:null};
+const CR_LINES={
+ wave:["Hi YouTube!","Am I gonna be famous?","Hi mom!","Tell my sister I said hi.","Is this live? HI!","Get my good side.","Do I get paid for this?","Put me in the thumbnail!","Hello, internet!","Shout-out to my cousin Ray!","I'm in a video! Finally!","Hi! Bye!","Hey! I think I watch you!","Love you, grandma!","Hi chat!","Morning! Or whatever it is.","Am I in it? Am I in it now?","Wave, everybody!","Hey! Make me a regular.","Hi, future viewers.","Tell my kids to do their homework!","Ooh, a camera! Hi!"],
+ ask:["Is this for TikTok?","What channel is this?","Are you a reporter?","Is this a prank show?","What are you filming, exactly?","Did I miss something?","Are you with the news?","Wait, are you allowed to do that?","Is this one of those audit things?","Filming the building or me?","Is this going online?","School project?","Who's it for?","Is somebody in trouble?","Is this about the parking thing?","How many subscribers you got?","Do you do this for a living?","Are you that YouTuber?","Did something happen in there?","You making a documentary?","Should I be worried?","Is this a protest?","What did they do now?","Can I watch it when it's up?","Is that thing on?"],
+ cover:["Don't film me!","No no no, not my face.","I'm not in this, okay?","Please keep me out of it.","I called in sick today. Please.","Blur me, okay?","Absolutely not.","I didn't sign anything!","Not today. Not on camera.","My ex watches those channels.","I look terrible today.","Nope. Walking. Bye.","Point that somewhere else?","I did NOT agree to this.","Ugh. Cameras everywhere.","My boss thinks I'm at the dentist.","Not the face!","Edit me out, yeah?","Nope.","I'm on my lunch break, come on."],
+ phone:["I'm filming YOU now.","Going live with this.","Two can play that game.","Recording you recording me.","Let me get my own angle.","Smile, you're on MY channel.","This is going in the group chat.","My followers are gonna love this.","Hang on, this is for my story.","Say that again for my video.","Uno reverse. Smile!","Selfie with the camera person!","Content for both of us, I guess.","Sending this to my brother.","Hold still. Okay, got you.","For the record, I'm recording too."],
+ thumb:["👍","Keep it up!","Good on you.","Do your thing.","Respect.","Hold them accountable!","Somebody has to.","Love the channel!","Rock on.","Stay safe out there.","Proud of you, random stranger."],
+ pos:["This town needs more of this.","Good. Someone should watch them.","Constitution, baby!","You're nicer than your videos.","Watched your last one. Good stuff.","My dad loves your channel.","Keep them honest.","I'd never have the nerve. Nice.","Can you film my landlord next?","You should film the parking fees."],
+ neg:["Don't you have a job?","Get a real job.","Leave those people alone, they're working.","This town needs less of this.","My nephew does this. He's unemployed.","You're gonna get yourself arrested.","Clout chasing on a weekday. Wow.","Nobody asked for this.","Go film something useful.","People like you are why we can't have nice things.","Weird hobby, buddy.","I'm reporting you. To who? I'll figure it out."],
+ neu:["Weird hobby, but okay.","Whatever pays the bills.","Back in my day we wrote letters.","The lighting's terrible, by the way.","Do they know you're filming?","Huh. Okay.","Got a permit for that? Kidding.","Be nice to the clerks in there.","Don't make anybody cry today.","Big camera for a small town.","Is that thing heavy?","Good luck with that.","I hope you're polite about it.","Every day it's something.","Film the bus schedule. It lies.","Free country, I guess."],
+ busy:["Excuse me, coming through.","Can't talk, I'm late.","On your left.","Sorry, sorry, in a hurry.","No time, no time.","Meeting in five, sorry!","You're kind of in the way.","Not now, I've got a bus to catch."]};
+function crowdReact(n){const k=wPick((PERS[n.pers]||PERS.friendly)[1],Math.random);if(k==='no'||!CR_LINES[k])return null;const L=LV.rdk||(LV.rdk={});
+ let d=L[k];if(!d||!d.length){d=CR_LINES[k].slice();for(let i=d.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[d[i],d[j]]=[d[j],d[i]];}L[k]=d;}
+ return[k,d.pop(),CR_POSE[k]];}
+const CR_CHAT={cover:['camera shy 😂','respect their privacy chat','blur them in post','lol they said no','fair enough honestly','not everyone wants to be famous'],
+ wave:['they waved 😂','new subscriber unlocked','wholesome','HI 👋','protect this person','main character energy'],
+ phone:['filming the filmer','camera standoff 🎥','uno reverse','both of them recording lol','inception','who has the better angle tho'],
+ ask:['tell them the channel!','free promo','👀','say the channel name!!','explain it to them lol'],
+ thumb:['a supporter!','W bystander','see, people like this','👍👍'],
+ pos:['a fan!','W pedestrian','the people have spoken','see chat, people like this'],neg:['oof','ratio\'d by a pedestrian','they got a point tho','lmao','hater spotted'],neu:['the locals have opinions','chat is this real','fair question tbh','lol'],busy:['they\'re busy lol','speedwalker','late for something','on your left 😂']};
 function crowdDest(n){const N=WORLD.nav,R=Math.random;if(!N)return null;const pickK=list=>list.length?list[(R()*list.length)|0]:-1,kxy=k=>({x:N.x0+(k%N.nx)*N.cs,z:N.z0+((k/N.nx)|0)*N.cs});
  if(n.kind==='staff'){const h=n.cb.home;return R()<.7?{x:h.x,z:h.z,yaw:h.yaw,act:'work',t:6+R()*8}:{x:h.x+(R()-.5)*2,z:h.z+(R()-.5)*1.5,act:'look',t:3+R()*3};}
  const r=R(),inside=n.kind==='vis';
@@ -4080,7 +4204,8 @@ function crowdDest(n){const N=WORLD.nav,R=Math.random;if(!N)return null;const pi
  if(inside&&r<.5&&WORLD.counters.length){const c=WORLD.counters[(R()*WORLD.counters.length)|0];if(roomOf({x:c.x,z:c.z+1})>0){const x=c.x+(R()-.5)*Math.max(0,c.w-1);return{x,z:c.z+.95,yaw:Math.PI,act:'queue',t:5+R()*9};}}
  if(inside&&r>.9&&N.street.length){const k=pickK(N.street);n.kind='ped';n.inside=false;return Object.assign(kxy(k),{act:'look',t:2+R()*4});}
  if(!inside&&WORLD.room&&r>.92&&N.inside.length){const k=pickK(N.inside);n.kind='vis';n.inside=true;return Object.assign(kxy(k),{act:'look',t:3+R()*5});}
- const k=pickK(inside?N.inside:N.street);if(k<0)return null;return Object.assign(kxy(k),{act:R()<.35?'phone':'look',t:1.5+R()*5});}
+ const L=inside?N.inside:N.street;let q=null;for(let i=0;i<12;i++){const k=pickK(L);if(k<0)return null;q=kxy(k);if(navOpen(N,k)&&crowdClear(n,q.x,q.z,1.4)&&(!n.cb.away||Math.hypot(q.x-P.x,q.z-P.z)>9))break;}n.cb.away=0;
+ return Object.assign(q,{act:R()<.35?'phone':'look',t:1.5+R()*5});}
 function crowdTick(dt,t){if(!WORLD.nav)return;const N=WORLD.nav,dlgN=LV.dlg&&LV.dlg.n,fx=LV.fight;let paths=0;
  for(const n of WORLD.npcs){if(!n.crowd)continue;const cb=n.cb,dP=Math.hypot(P.x-n.x,P.z-n.z);
   if(n.rt>0){n.rt-=dt;if(n.rt<=0){n.pose=null;}}
@@ -4090,26 +4215,95 @@ function crowdTick(dt,t){if(!WORLD.nav)return;const N=WORLD.nav,dlgN=LV.dlg&&LV.
   if(n.rt===99&&!fx){n.rt=0;n.pose=null;}
   // camera reactions
   if(LV.rec&&!n.reacted&&dP<4.6&&!LV.dlg&&!fx){const fwd=S.cam==='chase'?Math.atan2(n.x-P.x,n.z-P.z):P.yaw;const ang=Math.abs(wrap(Math.atan2(n.x-P.x,n.z-P.z)-(S.cam==='chest'?P.yaw:fwd)));
-   if(ang<.6||dP<2.2){n.reacted=1;const rc=CROWD_REACT[(Math.random()*CROWD_REACT.length)|0];if(rc[0]!=='ignore'){if(rc[1]){n.bark=rc[1];n.barkT=2.6;}if(rc[2]){n.pose=rc[2];n.rt=2.4;}
+   if(ang<.6||dP<2.2){n.reacted=1;const rc=crowdReact(n);if(rc){if(rc[1]){n.bark=rc[1];n.barkT=2.6;}if(rc[2]){n.pose=rc[2];n.rt=2.4;}
     if(!n.sit&&cb.st==='walk')cb.wait=1.6;n.yaw=n.sit?n.yaw:Math.atan2(P.x-n.x,P.z-n.z);
-    if(Math.random()<.5)say(rc[0]==='cover'?['camera shy 😂','respect their privacy chat','blur them in post','lol she said no']:rc[0]==='wave'?['he waved 😂','new subscriber unlocked','wholesome','HI 👋']:rc[0]==='phone'?['filming the filmer','camera standoff 🎥','uno reverse','both of them recording lol']:['tell them the channel!','free promo','👀'],1,.3);}}}
+    if(Math.random()<.5)say(CR_CHAT[rc[0]]||CR_CHAT.ask,1,.3);
+    if(!n.sit){const pr=n.pers;
+     // curious people and fans sometimes stop a few steps away to watch; shy, grumpy and busy people head off
+     if((pr==='curious'||pr==='fan'||pr==='chatty')&&Math.random()<.45){const a=Math.atan2(n.x-P.x,n.z-P.z),r=3.4+Math.random()*1.6,wx=P.x+Math.sin(a)*r,wz=P.z+Math.cos(a)*r,pth=navOpen(N,navCell(N,wx,wz))&&navPath(N,n.x,n.z,wx,wz,false);
+      if(pth){if(cb.dest&&cb.dest.seat)WORLD.seatUse.delete(cb.dest.seat);cb.path=pth;cb.dest={x:wx,z:wz,act:'watch',t:4+Math.random()*5};cb.st='walk';cb.wait=1.2;}}
+     else if(pr==='shy'||pr==='grumpy'||pr==='busy'){cb.away=1;if(cb.st==='walk'){if(cb.dest&&cb.dest.seat)WORLD.seatUse.delete(cb.dest.seat);cb.path=null;cb.st='idle';cb.t=1.3;}}}}}}
   if(n.sit){cb.t-=dt;if(cb.t>0)continue;n.sit=false;if(cb.seat){WORLD.seatUse.delete(cb.seat);const s=cb.seat;n.x=s.x+Math.sin(s.yaw)*.7;n.z=s.z+Math.cos(s.yaw)*.7;cb.seat=null;}cb.st='idle';cb.t=.5;continue;}
   if(cb.st==='walk'){if(cb.wait>0){cb.wait-=dt;n.amp=lerp(n.amp,0,Math.min(1,dt*8));continue;}
    const tg=cb.path&&cb.path[0];if(!tg){cb.st='act';cb.t=cb.dest?cb.dest.t:2;continue;}
-   const tx=tg.x-n.x,tz=tg.z-n.z,td=Math.hypot(tx,tz);
-   let blocked=dP<.85;for(const q of WORLD.npcs){if(q===n||!visibleNPC(q)||q.sit)continue;const qx=q.x-n.x,qz=q.z-n.z,qd=Math.hypot(qx,qz);if(qd<.62&&(qx*tx+qz*tz)>0&&(q.crowd?q.seed<n.seed:true)){blocked=true;break;}}
-   if(blocked){n.amp=lerp(n.amp,0,Math.min(1,dt*8));cb.stuck=(cb.stuck||0)+dt;if(cb.stuck>2.5){cb.stuck=0;n.x+=(Math.random()-.5)*.4;n.z+=(Math.random()-.5)*.4;}continue;}cb.stuck=0;
-   if(td<.18){cb.path.shift();continue;}const sp=n.spd*(n.reacted&&n.pose&&n.pose[0]>2?1.25:1);
-   n.x+=tx/td*sp*dt;n.z+=tz/td*sp*dt;n.yaw=turn(n.yaw,Math.atan2(tx,tz),dt*7);n.ph+=dt*sp*3.1;n.amp=lerp(n.amp,.45,Math.min(1,dt*8));continue;}
+   const tx=tg.x-n.x,tz=tg.z-n.z,td=Math.hypot(tx,tz)||1e-4,fx=tx/td,fz=tz/td,stf=n.kind==='staff';
+   let bq=null,bd=9;const ahead=(x,z,r)=>{const qx=x-n.x,qz=z-n.z,qd=Math.hypot(qx,qz);if(qd<r&&qd<bd&&qx*fx+qz*fz>qd*.4){bq={x:qx,z:qz};bd=qd;}};
+   ahead(P.x,P.z,1.2);if(OPF&&hqHas('op'))ahead(OPF.x,OPF.z,.95);for(const q of WORLD.npcs)if(q!==n&&visibleNPC(q)&&!q.sit)ahead(q.x,q.z,.9);
+   if(bq&&bd<td+.3){cb.stuck=(cb.stuck||0)+dt;cb.side=1;
+    // step around whoever is in the way, to the side they aren't on
+    const c=bq.x*-fz+bq.z*fx,sd=Math.abs(c)<.05?(n.seed%2?1:-1):(c>0?-1:1),dx=fx*.35-fz*sd,dz=fz*.35+fx*sd,dl=Math.hypot(dx,dz),v=n.spd*.7*dt,nx=n.x+dx/dl*v,nz=n.z+dz/dl*v;
+    if(navFree(N,navCell(N,nx,nz),stf)){n.x=nx;n.z=nz;n.yaw=turn(n.yaw,Math.atan2(dx,dz),dt*7);n.ph+=dt*n.spd*2.2;n.amp=lerp(n.amp,.35,Math.min(1,dt*8));}else n.amp=lerp(n.amp,0,Math.min(1,dt*8));
+    if(cb.stuck>1.6){cb.stuck=0;cb.side=0;cb.st='idle';cb.t=.2+Math.random()*.6;cb.path=null;if(cb.dest&&cb.dest.seat)WORLD.seatUse.delete(cb.dest.seat);}
+    continue;}
+   cb.stuck=0;if(cb.side){cb.side=0;if(!navLine(N,n,tg,stf)&&paths<3){paths++;const d=cb.dest,np=d&&navPath(N,n.x,n.z,d.x,d.z,stf);if(np){cb.path=np;continue;}}}
+   // everyone keeps to their own side of the walkway instead of walking single file
+   if(cb.wpFor!==tg){cb.wpFor=tg;cb.wpo=null;if(n.lane&&cb.path.length>1){const ox=tg.x-fz*n.lane,oz=tg.z+fx*n.lane;if(navFree(N,navCell(N,ox,oz),stf)&&navLine(N,n,{x:ox,z:oz},stf))cb.wpo={x:ox,z:oz};}}
+   const go=cb.wpo||tg,gx=go.x-n.x,gz=go.z-n.z,gd=Math.hypot(gx,gz)||1e-4;
+   if(gd<.2){cb.path.shift();cb.wpFor=null;continue;}const G0=n.gait||{a:.45,c:3.1},sp=n.spd*(n.reacted&&n.pose&&n.pose[0]>2?1.25:1);
+   n.x+=gx/gd*sp*dt;n.z+=gz/gd*sp*dt;n.yaw=turn(n.yaw,Math.atan2(gx,gz),dt*7);n.ph+=dt*G0.c*sp/n.spd;n.amp=lerp(n.amp,G0.a,Math.min(1,dt*8));
+   if(n.pers==='influencer'&&!n.rt)n.pose=[1.1,.12,.12];continue;}
   n.amp=lerp(n.amp,0,Math.min(1,dt*6));
   if(cb.st==='act'){const d=cb.dest||{};if(d.yaw!=null)n.yaw=turn(n.yaw,d.yaw,dt*5);
    if(d.act==='sit'&&d.seat&&!n.sit){n.sit=true;n.x=d.seat.x;n.z=d.seat.z;n.yaw=d.seat.yaw;cb.seat=d.seat;cb.t=d.t;continue;}
    if(d.act==='phone'&&!n.rt){n.pose=[1.1,.12,.12];n.nod=.3;}
+   if(d.act==='watch')n.yaw=turn(n.yaw,Math.atan2(P.x-n.x,P.z-n.z),dt*5);
    cb.t-=dt;if(cb.t<=0){if(d.act==='phone'&&!n.rt){n.pose=null;n.nod=0;}cb.st='idle';cb.t=0;}continue;}
   cb.t-=dt;if(cb.t>0||paths>=2)continue;
-  const d=crowdDest(n);paths++;if(!d){cb.t=2;continue;}const pth=navPath(N,n.x,n.z,d.x,d.z,n.kind==='staff');
-  if(!pth){if(d.seat)WORLD.seatUse.delete(d.seat);cb.t=1.5;continue;}cb.path=pth;cb.dest=d;cb.st='walk';n.reacted=n.reacted&&Math.random()<.7;}}
+  const d=crowdDest(n);paths++;if(!d){cb.t=2;continue;}const pth=crowdRoute(n,d);
+  if(!pth){if(d.seat)WORLD.seatUse.delete(d.seat);cb.t=1.5;continue;}cb.path=pth;cb.dest=d;cb.st='walk';n.reacted=n.reacted&&Math.random()<.7;}
+ crowdSpace(dt);}
+// Everyone standing or walking keeps about an arm's length apart. Crowd people make room;
+// people walking up to you give a little; people talking or at their post stay put.
+function crowdSpace(dt){const N=WORLD.nav;if(!N)return;const dlgN=LV.dlg&&LV.dlg.n,L=[],lim=Math.min(.08,dt*2.4),GAP=.66;
+ for(const n of WORLD.npcs){if(!visibleNPC(n)||n.sit||n.behind)continue;L.push([n,n===dlgN||n.state==='talk'?0:n.crowd?1:(n.state==='approach'||n.ev)?.35:0]);}
+ if(OPF&&hqHas('op'))L.push([OPF,0]);
+ const mv=(n,dx,dz)=>{const st=n.kind==='staff';if(navFree(N,navCell(N,n.x+dx,n.z+dz),st)){n.x+=dx;n.z+=dz;}else if(navFree(N,navCell(N,n.x+dx,n.z),st))n.x+=dx;else if(navFree(N,navCell(N,n.x,n.z+dz),st))n.z+=dz;};
+ for(let i=0;i<L.length;i++){const a=L[i][0],wa=L[i][1];
+  if(wa>0){const dx=a.x-P.x,dz=a.z-P.z,d=Math.hypot(dx,dz),m=a.crowd?.9:.75;if(d<m){const u=d>1e-3?[dx/d,dz/d]:[1,0],s=Math.min(m-d,lim);mv(a,u[0]*s,u[1]*s);}}
+  for(let j=i+1;j<L.length;j++){const b=L[j][0],wb=L[j][1];if(!wa&&!wb)continue;const dx=a.x-b.x,dz=a.z-b.z;if(Math.abs(dx)>GAP||Math.abs(dz)>GAP)continue;const d=Math.hypot(dx,dz);if(d>=GAP)continue;
+   const r=((a.seed||3)*2.399)%6.283,ux=d>1e-3?dx/d:Math.cos(r),uz=d>1e-3?dz/d:Math.sin(r),s=Math.min(GAP-d,lim*2),tw=wa+wb;
+   if(wa)mv(a,ux*s*wa/tw,uz*s*wa/tw);if(wb)mv(b,-ux*s*wb/tw,-uz*s*wb/tw);}}}
 function crowdVisible(n,cam){const dx=n.x-cam.eye[0],dz=n.z-cam.eye[2],d=Math.hypot(dx,dz);if(d>34)return false;if(d<4)return true;const fx=cam.cen[0]-cam.eye[0],fz=cam.cen[2]-cam.eye[2],fl=Math.hypot(fx,fz)||1;return(dx*fx+dz*fz)/(d*fl)>-.25;}
+
+/* ---------- dogs for the dog walkers ---------- */
+let DOGM=null;
+function dogMeshes(){if(DOGM)return DOGM;const tr=Geo.track;Geo.track=null;const M={},cols=['#8a5a2b','#2a2a2c','#e8dcc4','#c9a04a','#6b6f75'];
+ for(const c of cols){const g=new Geo(),dk=shade(c,.7);
+  g.box(T(0,.42,0),.26,.22,.56,c,.03);g.box(T(0,.56,.34),.2,.2,.22,c,.03);g.box(T(0,.52,.49),.12,.1,.12,dk,.02);g.box(T(0,.55,.555),.05,.04,.02,'#151515',0,0);
+  for(const s of[-1,1]){g.box(T(s*.08,.68,.3),.05,.08,.06,dk,.01);g.box(T(s*.06,.6,.455),.03,.03,.01,'#151515',0,0);}
+  g.box(T(0,.45,.24),.27,.04,.05,'#c9221a',0);M[c]={body:g.build()};
+  const l=new Geo();l.box(T(0,-.16,0),.07,.32,.07,c,.015);l.box(T(0,-.31,.015),.075,.03,.09,dk,0);M[c].leg=l.build();
+  const t=new Geo();t.box(T(0,0,-.11),.05,.05,.22,c,.012);M[c].tail=t.build();}
+ const L=new Geo();L.box(T(0,0,.5),.018,.018,1,'#c9221a',0);M.leash=L.build();
+ Geo.track=tr;return DOGM=M;}
+function dogTick(dt){for(const n of WORLD.npcs){const d=n.dog;if(!d||!visibleNPC(n))continue;
+  const N=WORLD.nav,bx=Math.sin(n.yaw),bz=Math.cos(n.yaw),side=n.seed%3?-1:1;
+  // trots a little ahead and to one side of its owner, stops to sniff when they stop
+  if(d.sn==null||(d.sn-=dt)<0){d.sn=1.5+Math.random()*3;d.ox=side*(.35+Math.random()*.4);d.oz=.25+Math.random()*.6;}
+  const walking=n.amp>.15,tx=n.x+bx*(walking?d.oz:.1)+bz*d.ox,tz=n.z+bz*(walking?d.oz:.1)-bx*d.ox;
+  let dx=tx-d.x,dz=tz-d.z,dd=Math.hypot(dx,dz);const far=Math.hypot(n.x-d.x,n.z-d.z);
+  if(far>1.6){d.x=n.x+(d.x-n.x)/far*1.5;d.z=n.z+(d.z-n.z)/far*1.5;dx=tx-d.x;dz=tz-d.z;dd=Math.hypot(dx,dz);}
+  const pd=Math.hypot(P.x-d.x,P.z-d.z);if(pd<.55){d.x+=(d.x-P.x)/(pd||1)*(.55-pd);d.z+=(d.z-P.z)/(pd||1)*(.55-pd);}
+  if(dd>.12){const v=Math.min(dd,Math.max((n.spd||1.1)*1.25,.9)*dt),nx=d.x+dx/dd*v,nz=d.z+dz/dd*v;
+   if(!N||navFree(N,navCell(N,nx,nz),false)){d.x=nx;d.z=nz;}else d.sn=0;
+   d.yaw=turn(d.yaw,Math.atan2(dx,dz),dt*8);d.ph+=dt*v/dt*7;d.mv=lerp(d.mv||0,1,Math.min(1,dt*6));}
+  else{d.mv=lerp(d.mv||0,0,Math.min(1,dt*5));d.yaw=turn(d.yaw,Math.atan2(n.x-d.x,n.z-d.z)+side*.8,dt*2);}
+  // never stand inside the owner
+  const od=Math.hypot(d.x-n.x,d.z-n.z);if(od<.42){const ux=od>.02?(d.x-n.x)/od:bz*side,uz=od>.02?(d.z-n.z)/od:-bx*side,qx=n.x+ux*.42,qz=n.z+uz*.42;
+   if(!N||navFree(N,navCell(N,qx,qz),false)){d.x=lerp(d.x,qx,Math.min(1,dt*10));d.z=lerp(d.z,qz,Math.min(1,dt*10));}}}}
+function drawDogs(t){if(!WORLD.npcs.some(n=>n.dog))return;const M=dogMeshes();
+ for(const n of WORLD.npcs){const d=n.dog;if(!d||!visibleNPC(n))continue;const m=M[d.col]||M['#8a5a2b'],sc=d.big?1:.72,sw=Math.sin(d.ph)*.55*(d.mv||0);
+  const S=M4.id();S[0]=S[5]=S[10]=sc;const B=mm(T(d.x,0,d.z),M4.RY(d.yaw),S),sniff=(1-(d.mv||0))*.12;
+  draw(m.body,mm(B,T(0,0,0),M4.RX(sniff)));
+  for(const[x,z,k]of[[-.09,.2,1],[.09,.2,-1],[-.09,-.2,-1],[.09,-.2,1]])draw(m.leg,mm(B,T(x,.33,z),M4.RX(sw*k)));
+  draw(m.tail,mm(B,T(0,.5,-.28),M4.RX(-.7),M4.RY(Math.sin(t*9+n.seed)*.5)));
+  // leash from the owner's hand to the collar
+  const hx=n.x+Math.cos(n.yaw)*-.36+Math.sin(n.yaw)*.12,hz=n.z-Math.sin(n.yaw)*-.36+Math.cos(n.yaw)*.12,hy=.88,cx=d.x+Math.sin(d.yaw)*.24*sc,cz=d.z+Math.cos(d.yaw)*.24*sc,cy=.47*sc;
+  const lx=cx-hx,ly=cy-hy,lz=cz-hz,L=Math.hypot(lx,ly,lz)||.01,Ls=M4.id();Ls[10]=L;
+  draw(M.leash,mm(T(hx,hy,hz),M4.RY(Math.atan2(lx,lz)),M4.RX(-Math.atan2(ly,Math.hypot(lx,lz))),Ls));}}
+const _crowdTickD=crowdTick;crowdTick=function(dt,t){_crowdTickD(dt,t);if(WORLD.nav)dogTick(dt);};
+const _drawTrafficD=drawTraffic;drawTraffic=function(){_drawTrafficD();if(LV&&WORLD.npcs)drawDogs(performance.now()/1000);};
+const _loadWorldD=loadWorld;loadWorld=function(id){_loadWorldD(id);for(const n of WORLD.npcs)if(!n.dog&&!n.crowd&&/Dog Walker/.test(n.name||''))n.dog={col:'#c9a04a',x:n.x+.6,z:n.z+.4,yaw:n.yaw,ph:0,big:1};};
 
 /* =====================================================================
    THINGS TO FILM: posted rules, signs, plaques and landmarks. Film the posted
@@ -4312,7 +4506,15 @@ const roomByX=(a,b)=>(WORLD.rooms||[]).find(r=>Math.abs(r[0]-a)<.6&&Math.abs(r[1
 const seatNear=(x,z)=>{let b=null,bd=1e9;for(const s of WORLD.seats){const d=Math.hypot(s.x-x,s.z-z);if(d<bd){bd=d;b=s;}}if(b)b.res=1;return b;};
 
 /* ---------- setup per level ---------- */
-function spawnEvents(){const id=WORLD.id;LV.ev={list:[],t:25+Math.random()*15,used:new Set(),trainT:18};evMeshes();const R=Math.random;
+// each visit plays out differently: sometimes nothing happens, usually one or two things do
+function evCount(){const r=Math.random();return typeof TOWN!=='undefined'&&TOWN==='calder'?(r<.5?1:r<.9?2:3):(r<.22?0:r<.67?1:r<.94?2:3);}
+const LAW_EV=['idstop','cuff','office'];
+function evPick(opts,E){const R=Math.random;if(typeof TOWN!=='undefined'&&TOWN==='calder'&&![...E.used].some(k=>LAW_EV.includes(k))){const law=opts.filter(k=>LAW_EV.includes(k));if(law.length&&R()<.7)return law[(R()*law.length)|0];}
+ const u=[...new Set(opts)];return u[(R()*u.length)|0];}
+const PROTEST_CAUSES=[['Open records now!','Sunlight! Sunlight!','Honk if you agree!'],['Public means public!','Six months is too long!','Answer our requests!'],
+ ['Stream the meetings!','Let us speak!','Open the doors!'],['Transparency now!','What are they hiding?','Honk for sunshine!'],['Records are ours!','Fast and free!','Join us!']];
+const PROTEST_PARK=['No new parking fees!','Free the meters!','Honk if you hate meters!'];
+function spawnEvents(){const id=WORLD.id;LV.ev={list:[],t:20+Math.random()*40,used:new Set(),trainT:18,left:evCount()};evMeshes();const R=Math.random;
  if(id==='cityhall'){const r=roomByX(1,9);if(r){const b0=r[2],cx=(r[0]+r[1])/2,xs=[0,1,2,3,4].map(i=>r[0]+1.6+i*(r[1]-r[0]-3.2)/4);const looks=[0,1,2,3,4].map(i=>({skin:SKINS[(i*2+1)%6],shirt:['#2a2f3a','#5a3a26','#2f4f8f','#3a3d42','#7a1f2b'][i],pants:'#2b2d33',hair:['side','bun','short','none','bun'][i],hairC:HAIRC[i%HAIRC.length],glasses:i%2,tie:i%2?null:'#c9a04a'}));
   const cn=xs.map((x,i)=>evNPC(i===2?'ev_council':null,i===2?null:looks[i],i===2?null:'Council Member',x,b0+1.95,0,{sit:1,y:.3,behind:1,arch:'supervisor',barks:['We\'re in session.']}));
   const ch=cn[2];ch.chair=1;for(const s of WORLD.seats)if(s.z<b0+3)s.res=1;
@@ -4342,7 +4544,8 @@ function evStart(kind){const st=WORLD.street,R=Math.random,TR=WORLD.traffic;
   const ka=navNearest(N,xa,zl,false),kb=navNearest(N,xb,zl,false);if(ka<0||kb<0)return false;const A={x:N.x0+(ka%N.nx)*N.cs,z:N.z0+((ka/N.nx)|0)*N.cs},B={x:N.x0+(kb%N.nx)*N.cs,z:N.z0+((kb/N.nx)|0)*N.cs};
   const fromA=Math.abs(P.x-A.x)>Math.abs(P.x-B.x),S0=fromA?A:B,S1=fromA?B:A;const path=navPath(N,S0.x,S0.z,S1.x,S1.z,false);if(!path)return false;
   const priv=WORLD.id==='plaza',ms=[];const lead=evNPC(priv?'ev_protest_priv':'ev_protest',null,null,S0.x,S0.z,0,{barks:['Join us!']});lead.sign=(R()*SIGNS.length)|0;ms.push(lead);
-  for(let i=0;i<6;i++){const lk=crowdLook(Math.random,'');const n=evNPC(null,lk,'Marcher',S0.x-(S1.x-S0.x>0?1:-1)*(i+1)*.9,S0.z+(i%2?.5:-.5),0,{barks:['Open records now!','Join us!','Honk if you agree!']});n.sign=(lead.sign+1+i)%SIGNS.length;ms.push(n);}
+  const CZ=priv?PROTEST_PARK:PROTEST_CAUSES[(R()*PROTEST_CAUSES.length)|0],nm=2+((R()*6)|0);lead.barks=[CZ[0]];
+  for(let i=0;i<nm;i++){const lk=crowdLook(Math.random,'');const n=evNPC(null,lk,'Marcher',S0.x-(S1.x-S0.x>0?1:-1)*(i+1)*.9,S0.z+(i%2?.5:-.5),0,{barks:CZ});n.sign=(lead.sign+1+i)%SIGNS.length;ms.push(n);}
   LV.prot={ms,path,back:[S1,S0],trail:[{x:S0.x,z:S0.z}],t:0,ct:2,ci:0,laps:0,priv};toast('📣 PROTEST MARCH','A march is coming down the sidewalk.','#ffd27f');say(['protest incoming 📣','ooh a march','film the signs!','this is peak first amendment content'],2,.4);return true;}
  if(kind==='meltdown'){const cs=WORLD.counters.filter(c=>roomOf({x:c.x,z:c.z+1})>0);if(!cs.length)return false;const c=cs[(R()*cs.length)|0],x=c.x+(R()-.5)*Math.max(0,c.w-1.2),z=c.z+.95;
   const door=WORLD.room?{x:clamp(P.x,WORLD.room[0]+1,WORLD.room[1]-1),z:WORLD.room[3]+3}:{x:x,z:z+8};const N=WORLD.nav;
@@ -4354,7 +4557,7 @@ const MELT=['I have been in line for FORTY minutes!','I want to speak to a MANAG
 const MELT_CLERK=['Please lower your voice.','I\'m doing my best here.','The manager is on break.','Next... oh no.'];
 function evTick(dt,t){if(!LV.ev)return;const E=LV.ev,TR=WORLD.traffic,R=Math.random;
  // scheduler
- if(!LV.fight&&!LV.dlg){E.t-=dt;if(E.t<=0){const opts=(EVSET[WORLD.id]||[]).filter(k=>!E.used.has(k));if(opts.length){const k=opts[(R()*opts.length)|0];E.used.add(k);if(!evStart(k)){E.t=5;E.fail=(E.fail||0)+1;if(E.fail<8)E.used.delete(k);}else E.t=50+R()*35;}else E.t=1e9;}}
+ if(!LV.fight&&!LV.dlg){E.t-=dt;if(E.t<=0){const opts=(EVSET[WORLD.id]||[]).filter(k=>!E.used.has(k));if(opts.length&&E.left>0){const k=evPick(opts,E);E.used.add(k);if(!evStart(k)){E.t=5;E.fail=(E.fail||0)+1;if(E.fail<8)E.used.delete(k);}else{E.left--;E.t=40+R()*70;}}else E.t=1e9;}}
  // traffic stop
  const S1=LV.stop;if(S1){S1.t+=dt;
   for(const c of[S1.car,S1.cop]){if(c.lane===0&&Math.abs(c.x-c.tgt)<14){c.z=lerp(c.z,c.pz,Math.min(1,dt*1.6));}if(S1.ph==='drive'&&c.lane===0){const d=(c.tgt-c.x)*c.dir;if(d<22)c.v0=clamp(d*.85,.6,9);}if(S1.ph==='drive'&&Math.abs(c.x-c.tgt)<.4){c.v=0;c.hold=1;c.lane=-1;c.z=c.pz;}}
