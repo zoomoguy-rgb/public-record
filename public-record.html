@@ -2874,7 +2874,7 @@ function resumeLevel(){const m=SAVE.mid;if(!m||!LOCMAP[m.id]){SAVE.mid=null;stor
 // save code: the channel only (not the unfinished level), packed small enough to paste anywhere
 const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
 function saveCode(){const s=SAVE,b=s.backlash,cm=CODEX_ORDER.reduce((m,id,i)=>m|(s.codex[id]?1<<i:0),0),vis=LOCS.reduce((m,l,i)=>m|(s.visited[l.id]?1<<i:0),0);
- return'PR1-'+b64e(JSON.stringify([1,Math.round(s.subs),Math.round(s.views),Math.round(s.cred),Math.round(s.money),s.videos,cm,LOCS.map(l=>s.best[l.id]||'-').join(''),vis,b?[b.subs,b.cred,b.reason]:0,packGear(),packHQ(),packTown()]));}
+ return'PR1-'+b64e(JSON.stringify([1,Math.round(s.subs),Math.round(s.views),Math.round(s.cred),Math.round(s.money),s.videos,cm,LOCS.map(l=>s.best[l.id]||'-').join(''),vis,b?[b.subs,b.cred,b.reason]:0,packGear(),packHQ(),packTown(),packRV()]));}
 function readCode(str){const m=String(str||'').replace(/\s+/g,'').match(/^PR1[-:](.+)$/i);
  if(!m)throw new Error('That isn\'t a PUBLIC RECORD save code. Codes start with PR1-');
  let a;try{a=JSON.parse(b64d(m[1]));}catch(e){a=null;}
@@ -2885,7 +2885,7 @@ function readCode(str){const m=String(str||'').replace(/\s+/g,'').match(/^PR1[-:
  LOCS.forEach((l,i)=>{const g=String(a[7]||'')[i];if(g&&'ABCDF'.includes(g))o.best[l.id]=g;if(a[8]&(1<<i))o.visited[l.id]=true;});
  if(Array.isArray(a[9]))o.backlash={subs:num(a[9][0],0,1e9),cred:num(a[9][1],0,100),reason:String(a[9][2]||'').slice(0,300)};
  try{unpackGear(a[10],o);}catch(e){}
- try{unpackHQ(a[11],o);}catch(e){}try{unpackTown(a[12],o);}catch(e){}
+ try{unpackHQ(a[11],o);}catch(e){}try{unpackTown(a[12],o);}catch(e){}try{unpackRV(a[13],o);}catch(e){}
  return o;}
 function agoText(ts){if(!ts)return'not yet';const s=(Date.now()-ts)/1000;return s<10?'just now':s<60?Math.floor(s)+' seconds ago':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':Math.floor(s/86400)+' days ago';}
 function grade(t){const s=t.correct*2+t.calm*.5-t.wrong*3-t.over*2-t.hostile*1.5;return s>=7?'A':s>=4?'B':s>=1.5?'C':s>=-1?'D':'F';}
@@ -3221,7 +3221,7 @@ function drawPause(){S.btns=[];H.fillStyle='rgba(6,7,9,.86)';H.fillRect(0,0,960,
  items.forEach((b,i)=>{const y=96+i*60,h=52,hot=btn(60,y,380,h,b[2]);H.fillStyle=hot?'#2a2f3a':b[3]===1?'#1c212b':'#15181e';H.strokeStyle=b[3]===2?'#7a3a3a':b[3]===1?GOLD:'#3a404c';H.lineWidth=1.5;rr(60,y,380,h,8);H.fill();H.stroke();
   txt(b[0],80,y+(b[1]?23:32),'bold 15px '+SANS,b[3]===2?'#ff9a9a':'#fff');if(b[1])txt(b[1],80,y+41,'12px '+SANS,'#aab1bd');});
  savePanel(470,96,430,352);
- if(!S.touch)txt('Esc to resume',250,478,'12px '+MONO,'#8a909a','center');}
+ if(!S.touch)txt('Esc to resume',250,516,'12px '+MONO,'#8a909a','center');}
 function savePanel(x,y,w,h){H.fillStyle='#11151b';H.strokeStyle='#2e3440';H.lineWidth=1.5;rr(x,y,w,h,10);H.fill();H.stroke();const iw=w-40;
  txt('YOUR SAVE',x+20,y+28,'bold 11px '+MONO,'#8a909a');
  H.fillStyle='#53b848';circ(x+30,y+55,10);H.fill();txt('✓',x+30,y+59.5,'bold 12px '+SANS,'#fff','center');txt('Saved automatically',x+48,y+61,'bold 16px '+SANS,'#fff');
@@ -4757,9 +4757,9 @@ const seatNear=(x,z)=>{let b=null,bd=1e9;for(const s of WORLD.seats){const d=Mat
 
 /* ---------- setup per level ---------- */
 // each visit plays out differently: sometimes nothing happens, usually one or two things do
-function evCount(){const r=Math.random();return typeof TOWN!=='undefined'&&TOWN==='calder'?(r<.3?1:r<.65?2:r<.9?3:4):(r<.08?0:r<.38?1:r<.73?2:r<.93?3:4);}
+function evCount(){const r=Math.random();return typeof TOWN!=='undefined'&&TOWN!=='bellmont'?(r<.3?1:r<.65?2:r<.9?3:4):(r<.08?0:r<.38?1:r<.73?2:r<.93?3:4);}
 const LAW_EV=['idstop','cuff','office'];
-function evPick(opts,E){const R=Math.random;if(typeof TOWN!=='undefined'&&TOWN==='calder'&&![...E.used].some(k=>LAW_EV.includes(k))){const law=opts.filter(k=>LAW_EV.includes(k));if(law.length&&R()<.7)return law[(R()*law.length)|0];}
+function evPick(opts,E){const R=Math.random;if(typeof TOWN!=='undefined'&&TOWN!=='bellmont'&&![...E.used].some(k=>LAW_EV.includes(k))){const law=opts.filter(k=>LAW_EV.includes(k));if(law.length&&R()<.7)return law[(R()*law.length)|0];}
  const u=[...new Set(opts)];return u[(R()*u.length)|0];}
 const PROTEST_CAUSES=[['Open records now!','Sunlight! Sunlight!','Honk if you agree!'],['Public means public!','Six months is too long!','Answer our requests!'],
  ['Stream the meetings!','Let us speak!','Open the doors!'],['Transparency now!','What are they hiding?','Honk for sunshine!'],['Records are ours!','Fast and free!','Join us!']];
@@ -6528,6 +6528,1066 @@ const _evTick31=evTick;evTick=function(dt){_evTick31.apply(this,arguments);drone
 const _drawTraffic31=drawTraffic;drawTraffic=function(){_drawTraffic31();const D=LV&&LV.drone;if(D&&D.y>1.5){const t=performance.now()/1000;drawDrone(D.x,D.y+Math.sin(t*2)*.07,D.z,D.yaw,t);}};
 
 /* =====================================================================
+   SOUND: everything is synthesized with Web Audio, so the game stays a
+   single file. UI blips, footsteps, street and room ambience, voices,
+   horns and sirens, fight hits, a busker's guitar, and a soft music bed
+   on the menus. Sound and music toggles live on the map and pause menu.
+   ===================================================================== */
+const SND={ctx:null,on:true,mus:true,t0:0,last:{},ft:0,hb:0,bk:0,mu:{next:0,step:0},bu:{next:0,step:0}};
+try{const v=JSON.parse(localStorage.getItem('pr_snd')||'{}');if(v.on===false)SND.on=false;if(v.mus===false)SND.mus=false;}catch(e){}
+function sndSave(){try{localStorage.setItem('pr_snd',JSON.stringify({on:SND.on,mus:SND.mus}));}catch(e){}}
+function sndToggle(k){SND[k]=!SND[k];sndSave();sndInit();if(SND.ctx)SND.master.gain.setTargetAtTime(SND.on?.8:0,SND.ctx.currentTime,.05);if(k==='on'&&SND.on)sfx('click');}
+function sndInit(){
+ if(SND.ctx){if(SND.ctx.state==='suspended')SND.ctx.resume();return;}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ try{const c=new AC();SND.ctx=c;
+  const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(c.destination);
+  const G=(v,to)=>{const g=c.createGain();g.gain.value=v;g.connect(to);return g;};
+  SND.master=G(SND.on?.8:0,comp);SND.fx=G(1,SND.master);SND.amb=G(0,SND.master);SND.mub=G(0,SND.master);
+  const buf=(len,fn)=>{const b=c.createBuffer(1,c.sampleRate*len,c.sampleRate),d=b.getChannelData(0);let s=0;for(let i=0;i<d.length;i++)d[i]=s=fn(s);return b;};
+  SND.wn=buf(2,()=>Math.random()*2-1);SND.bn=buf(4,s=>{const v=(s+.02*(Math.random()*2-1))/1.02;return v;});
+  const bd=SND.bn.getChannelData(0);let mx=0;for(const v of bd)mx=Math.max(mx,Math.abs(v));for(let i=0;i<bd.length;i++)bd[i]/=mx||1;
+  const loop=(b,ft,f,q,to)=>{const s=c.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=Math.random();const fl=c.createBiquadFilter();fl.type=ft;fl.frequency.value=f;if(q)fl.Q.value=q;s.connect(fl);fl.connect(to);s.start();return fl;};
+  const osc=(type,f,to)=>{const o=c.createOscillator();o.type=type;o.frequency.value=f;o.connect(to);o.start();return o;};
+  const L=SND.L={};
+  L.street=G(0,SND.amb);loop(SND.bn,'lowpass',420,0,L.street);loop(SND.wn,'bandpass',1400,.4,G(.05,L.street));
+  L.room=G(0,SND.amb);loop(SND.wn,'lowpass',700,0,G(.35,L.room));osc('sine',60,G(.08,L.room));osc('sine',120,G(.03,L.room));
+  L.mur=G(0,SND.amb);L.murF=loop(SND.wn,'bandpass',520,1.4,L.mur);loop(SND.wn,'bandpass',1150,2.5,G(.5,L.mur));
+  L.eng=G(0,SND.amb);const ef=c.createBiquadFilter();ef.type='lowpass';ef.frequency.value=240;ef.connect(L.eng);L.engO=osc('sawtooth',46,ef);osc('sawtooth',61,G(.6,ef));loop(SND.bn,'lowpass',300,0,G(.9,L.eng));
+  L.sir=G(0,SND.amb);L.sirO=osc('triangle',700,L.sir);osc('square',350,G(.0,L.sir));
+  L.trn=G(0,SND.amb);loop(SND.bn,'lowpass',180,0,L.trn);osc('sawtooth',38,G(.25,L.trn));
+  L.dr=G(0,SND.amb);const df=c.createBiquadFilter();df.type='bandpass';df.frequency.value=900;df.Q.value=1.5;df.connect(L.dr);L.drO=osc('sawtooth',210,df);osc('sawtooth',214,df);
+  L.wave=G(0,SND.amb);L.waveF=loop(SND.bn,'lowpass',600,0,L.wave);
+  L.bird=0;
+ }catch(e){SND.ctx=null;}}
+addEventListener('pointerdown',sndInit,true);addEventListener('keydown',sndInit,true);addEventListener('touchend',sndInit,true);
+
+/* ---------- one-shot building blocks ---------- */
+function sOut(g,pan){const c=SND.ctx;if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=clamp(pan,-.9,.9);g.connect(p);p.connect(SND.fx);}else g.connect(SND.fx);}
+function sEnv(g,t,a,v,d){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,v),t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);}
+function tone(f,dur,o={}){const c=SND.ctx;if(!c||!SND.on)return;const t=c.currentTime+(o.at||0),os=c.createOscillator();os.type=o.type||'sine';os.frequency.setValueAtTime(f,t);
+ if(o.f2)os.frequency.exponentialRampToValueAtTime(o.f2,t+(o.gl||dur));if(o.vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=o.vib;lg.gain.value=f*.03;l.connect(lg);lg.connect(os.frequency);l.start(t);l.stop(t+dur+.2);}
+ const g=c.createGain();sEnv(g,t,o.a||.005,o.v||.15,dur);let nd=os;if(o.lp||o.bp){const fl=c.createBiquadFilter();fl.type=o.bp?'bandpass':'lowpass';fl.frequency.value=o.bp||o.lp;if(o.q)fl.Q.value=o.q;os.connect(fl);nd=fl;}
+ nd.connect(g);sOut(g,o.pan);os.start(t);os.stop(t+(o.a||.005)+dur+.05);}
+function noise(dur,o={}){const c=SND.ctx;if(!c||!SND.on)return;const t=c.currentTime+(o.at||0),s=c.createBufferSource();s.buffer=o.brown?SND.bn:SND.wn;
+ const fl=c.createBiquadFilter();fl.type=o.ft||'bandpass';fl.frequency.setValueAtTime(o.f||1000,t);if(o.f2)fl.frequency.exponentialRampToValueAtTime(o.f2,t+dur);fl.Q.value=o.q||1;
+ const g=c.createGain();sEnv(g,t,o.a||.005,o.v||.15,dur);s.connect(fl);fl.connect(g);sOut(g,o.pan);s.start(t,Math.random());s.stop(t+(o.a||.005)+dur+.05);}
+/* where a sound sits relative to the camera: volume falloff and left/right pan */
+function spat(x,z,r=12){const d=Math.hypot(x-P.x,z-P.z),v=1/(1+(d/r)*(d/r));let pan=0;const e=S.ce,cc=S.cc;
+ if(e&&cc){let fx=cc[0]-e[0],fz=cc[2]-e[2];const fl=Math.hypot(fx,fz)||1;fx/=fl;fz/=fl;const dx=x-e[0],dz=z-e[2],dl=Math.hypot(dx,dz)||1;pan=(dx*-fz+dz*fx)/dl*.8;}
+ return{v,pan,d};}
+
+/* ---------- the sound library ---------- */
+const SFX={
+ click(){tone(1250,.03,{type:'square',v:.035,lp:3000});},
+ recOn(){tone(880,.07,{type:'square',v:.06,lp:2400});tone(1320,.12,{type:'square',v:.06,lp:2400,at:.09});},
+ recOff(){tone(1320,.07,{type:'square',v:.06,lp:2400});tone(784,.14,{type:'square',v:.06,lp:2400,at:.09});},
+ toast(){tone(660,.1,{type:'triangle',v:.1});tone(990,.16,{type:'triangle',v:.09,at:.08});},
+ good(){[523,659,784].forEach((f,i)=>tone(f,.18,{type:'triangle',v:.08,at:i*.06}));},
+ bad(){tone(196,.22,{type:'sawtooth',v:.07,lp:700});tone(185,.3,{type:'sawtooth',v:.06,lp:600,at:.12});},
+ warn(){tone(440,.1,{type:'square',v:.05,lp:1400});tone(440,.1,{type:'square',v:.05,lp:1400,at:.16});},
+ coin(){tone(1318,.05,{type:'triangle',v:.09});tone(1760,.05,{type:'triangle',v:.09,at:.05});tone(2637,.22,{type:'triangle',v:.07,at:.1});},
+ codex(){[1568,2093,2637].forEach((f,i)=>tone(f,.22,{v:.05,at:i*.07}));},
+ police(){tone(700,.35,{type:'triangle',v:.09,f2:1300,gl:.3});tone(1300,.35,{type:'triangle',v:.09,f2:700,at:.35,gl:.3});},
+ rival(){[110,131,165].forEach(f=>{tone(f,.9,{type:'sawtooth',v:.07,lp:900,a:.03});});tone(82,1.1,{type:'sawtooth',v:.08,lp:500,a:.02});noise(.5,{ft:'lowpass',f:400,v:.12,brown:1});},
+ sting(){tone(98,.5,{type:'sawtooth',v:.09,lp:800,a:.01});tone(92,.5,{type:'sawtooth',v:.08,lp:700,a:.01});noise(.25,{ft:'lowpass',f:900,v:.14});},
+ calm(){[392,494,587,784].forEach((f,i)=>tone(f,.35,{v:.05,at:i*.05,a:.02}));},
+ batt(){tone(330,.12,{type:'square',v:.05,lp:1000});tone(262,.2,{type:'square',v:.05,lp:1000,at:.15});},
+ whoosh(p){noise(.28,{f:400,f2:2200,q:1.2,v:.16,pan:p});},
+ hit(p){tone(140,.16,{f2:45,v:.35,pan:p});noise(.09,{ft:'lowpass',f:1400,v:.25,pan:p});},
+ punch(p){tone(170,.12,{f2:60,v:.3,pan:p});noise(.07,{ft:'lowpass',f:2000,v:.22,pan:p});},
+ spray(){noise(.22,{ft:'highpass',f:3500,v:.12,q:.7});},
+ shove(p){noise(.16,{ft:'lowpass',f:700,v:.2,pan:p});tone(120,.1,{f2:70,v:.15,pan:p});},
+ step(v,p,inside){noise(.05,{ft:'lowpass',f:inside?1700:950,v:.07*v,pan:p});tone(inside?150:95,.04,{v:.05*v,pan:p});},
+ publish(){[523,659,784,1047].forEach((f,i)=>tone(f,.3,{type:'triangle',v:.09,at:i*.09}));tone(1568,.5,{v:.05,at:.36});},
+ fail(){[392,370,349,311].forEach((f,i)=>tone(f,i===3?.7:.22,{type:'sawtooth',v:.06,lp:900,at:i*.24,vib:i===3?6:0}));},
+ cash(){noise(.08,{ft:'highpass',f:4000,v:.08});tone(2093,.25,{v:.07,at:.06});tone(2637,.35,{v:.06,at:.12});},
+ cheer(v=1,p=0){[900,1700,2600].forEach((f,i)=>noise(1.3,{f,q:.8,v:.09*v,a:.25,pan:p}));for(let i=0;i<5;i++)tone(700+Math.random()*700,.25,{type:'triangle',v:.025*v,at:.1+Math.random()*.6,f2:900+Math.random()*900,pan:p});},
+ boo(v=1,p=0){noise(1.1,{f:320,q:1.5,v:.14*v,a:.2,pan:p});tone(150,1,{type:'sawtooth',v:.04*v,lp:500,f2:110,vib:5,a:.2,pan:p});tone(170,1,{type:'sawtooth',v:.03*v,lp:500,f2:120,vib:4,a:.25,pan:p});},
+ ooh(v=1,p=0){tone(260,.9,{type:'sawtooth',v:.035*v,lp:700,f2:320,a:.2,pan:p,vib:4});tone(330,.9,{type:'sawtooth',v:.03*v,lp:700,f2:400,a:.25,pan:p});noise(.9,{f:600,q:2,v:.05*v,a:.25,pan:p});},
+};
+function sfx(k,...a){if(!SND.ctx||!SND.on||!SFX[k])return;try{SFX[k](...a);}catch(e){}}
+/* world noises, placed in space */
+function sHorn(x,z,big){const s=spat(x,z,14);if(s.v<.03)return;if(big){tone(110,.9,{type:'sawtooth',v:.12*s.v,lp:900,pan:s.pan,a:.02});tone(139,.9,{type:'sawtooth',v:.1*s.v,lp:900,pan:s.pan,a:.02});}
+ else{tone(392,.32,{type:'square',v:.06*s.v,lp:1600,pan:s.pan});tone(494,.32,{type:'square',v:.05*s.v,lp:1600,pan:s.pan});}}
+function sBell(x,z){const s=spat(x,z,16);for(let i=0;i<3;i++){tone(1568,.5,{v:.06*s.v,at:i*.33,pan:s.pan});tone(2350,.3,{v:.025*s.v,at:i*.33,pan:s.pan});}}
+function sCrash(x,z){const s=spat(x,z,14);noise(.6,{ft:'lowpass',f:1600,f2:300,v:.35*s.v,pan:s.pan});tone(90,.3,{f2:40,v:.3*s.v,pan:s.pan});[1900,2700,3300].forEach((f,i)=>tone(f,.18,{type:'square',v:.02*s.v,lp:4000,at:.03*i,pan:s.pan}));}
+function sWail(x,z){const s=spat(x,z,18);tone(650,.45,{type:'triangle',v:.1*s.v,f2:1250,gl:.4,pan:s.pan});tone(1250,.45,{type:'triangle',v:.1*s.v,f2:650,at:.45,gl:.4,pan:s.pan});}
+function sChime(x,z){const s=spat(x,z,14);tone(784,.3,{v:.07*s.v,pan:s.pan});tone(659,.45,{v:.07*s.v,at:.3,pan:s.pan});}
+function sBark(x,z){const s=spat(x,z,12);if(s.v<.04)return;for(let i=0;i<2;i++){tone(420,.1,{type:'sawtooth',v:.08*s.v,bp:800,q:2,f2:260,at:i*.2,pan:s.pan});noise(.08,{f:900,q:1.5,v:.07*s.v,at:i*.2,pan:s.pan});}}
+function sCoo(x,z){const s=spat(x,z,8);if(s.v<.05)return;tone(400,.32,{v:.04*s.v,f2:350,vib:9,a:.05,pan:s.pan});}
+function sFlap(x,z){const s=spat(x,z,10);for(let i=0;i<7;i++)noise(.035,{ft:'bandpass',f:1300,q:.8,v:.08*s.v,at:i*.055,pan:s.pan});}
+/* voices: gibberish syllables shaped by who is talking and their mood */
+function voice(n,text,o={}){const c=SND.ctx;if(!c||!SND.on||!text)return;const s=o.self?{v:1,pan:0}:spat(n.x,n.z,o.r||9);if(s.v<.05)return;
+ const seed=(n.seed||7)*9301%233280/233280,base=o.self?165:(n.lk&&(n.lk.beard||n.lk.stache)?100:150)+seed*110,mood=n.mood||'neutral',ang=mood==='angry'||/!/.test(text)&&/[A-Z]{4}/.test(text);
+ const k=Math.max(2,Math.min(ang?14:10,Math.round(text.length/(ang?4.5:6)))),gap=ang?.075:.095,vol=(o.v||1)*(ang?.11:.07)*s.v;
+ for(let i=0;i<k;i++){const f=base*(ang?.95:1)*(1+(Math.random()-.5)*.25)*(mood==='happy'?1.12:1),fm=500+Math.random()*1300,t=i*gap+(Math.random()*.02);
+  tone(f,ang?.06:.055,{type:'sawtooth',v:vol,bp:fm,q:ang?3:4,at:t,pan:s.pan,f2:i===k-1&&/\?$/.test(text)?f*1.3:undefined});}}
+
+/* ---------- menu music: a slow four-chord loop, kept quiet ---------- */
+const MUS_CH=[[261.6,329.6,392,493.9],[220,261.6,329.6,392],[174.6,220,261.6,329.6],[196,246.9,293.7,392]];
+function musTick(){const c=SND.ctx,M=SND.mu;if(!c)return;const now=c.currentTime,beat=.75;if(M.next<now)M.next=now+.05;
+ while(M.next<now+.4){const st=M.step,ch=MUS_CH[(st>>3)%4],t=M.next-now;
+  if(st%8===0)ch.forEach(f=>mTone(f/2,beat*7.5,{type:'triangle',v:.018,at:t,a:.6,lp:900}));
+  if(st%2===0)mTone(ch[0]/4,beat*1.6,{v:.07,at:t,a:.01});
+  if(Math.random()<.55)mTone(ch[(Math.random()*4)|0]*(Math.random()<.5?1:2),beat*.9,{type:'triangle',v:.022,at:t+(Math.random()<.3?beat/2:0),a:.01,lp:2600});
+  if(st%2===1)mNoise(.04,{at:t,v:.012});
+  M.step++;M.next+=beat;}}
+function mTone(f,dur,o){const c=SND.ctx,t=c.currentTime+(o.at||0),os=c.createOscillator();os.type=o.type||'sine';os.frequency.value=f;const g=c.createGain();sEnv(g,t,o.a||.01,o.v,dur);
+ let nd=os;if(o.lp){const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=o.lp;os.connect(fl);nd=fl;}nd.connect(g);g.connect(SND.mub);os.start(t);os.stop(t+(o.a||.01)+dur+.05);}
+function mNoise(dur,o){const c=SND.ctx,t=c.currentTime+(o.at||0),s=c.createBufferSource();s.buffer=SND.wn;const fl=c.createBiquadFilter();fl.type='highpass';fl.frequency.value=7000;const g=c.createGain();sEnv(g,t,.002,o.v,dur);s.connect(fl);fl.connect(g);g.connect(SND.mub);s.start(t,Math.random());s.stop(t+dur+.05);}
+/* the street musician's guitar, plucked notes from a pentatonic riff */
+const BUSK_RIFF=[0,2,4,7,9,7,4,2,0,4,7,12,9,7,4,2];
+function buskTick(B){const c=SND.ctx,U=SND.bu;if(!c||!SND.on)return;const s=spat(B.n.x,B.n.z,7);if(s.v<.03){U.next=0;return;}const now=c.currentTime,beat=.32;if(U.next<now)U.next=now+.05;
+ while(U.next<now+.3){const st=U.step,root=[196,174.6,220,196][(st>>4)%4],f=root*Math.pow(2,BUSK_RIFF[st%16]/12),t=U.next-now;
+  tone(f*2,.5,{type:'triangle',v:.07*s.v,at:t,pan:s.pan,a:.003});tone(f*4,.18,{v:.02*s.v,at:t,pan:s.pan,a:.002});if(st%4===0)tone(root/2,.7,{type:'triangle',v:.06*s.v,at:t,pan:s.pan,a:.004});
+  U.step++;U.next+=beat;}}
+
+/* ---------- watchers: compare game state to last time and make noise ---------- */
+function sTarget(g,v,k=.25){if(g)g.gain.setTargetAtTime(v,SND.ctx.currentTime,k);}
+function sndLevel(dt){const c=SND.ctx;if(!c||!LV||!SND.on)return;const L=SND.L,Z=SND.last;
+ /* footsteps */
+ const mv=Z.px!=null?Math.hypot(P.x-Z.px,P.z-Z.pz)/Math.max(dt,1e-3):0;Z.px=P.x;Z.pz=P.z;
+ const ph=Math.floor((P.ph||0)/Math.PI);if(Z.ph!=null&&ph!==Z.ph&&mv>.6&&mv<12&&!LV.dlg&&!LV.fight){SND.fs=!SND.fs;sfx('step',.9+(SND.fs?.1:0),SND.fs?.12:-.12,!outdoors());}Z.ph=ph;
+ /* recording on and off */
+ if(Z.rec!==undefined&&Z.rec!==LV.rec)sfx(LV.rec?'recOn':'recOff');Z.rec=LV.rec;
+ /* dialogue lines and your answers */
+ const d=LV.dlg;if(d&&d.node&&d.node!==Z.node){Z.node=d.node;voice(d.n,d.node.say||'',{v:1.2,r:20});}if(!d)Z.node=null;
+ if(LV.verdict&&LV.verdict!==Z.verd){Z.verd=LV.verdict;const o=LV.verdict.o||{};voice(P,o.text||'',{self:1,v:.9});
+  setTimeout(()=>{if(o.acc==='correct')sfx('good');else if(o.acc==='wrong'||o.acc==='over')sfx('bad');},380);}
+ /* barks from people nearby */
+ SND.bk-=dt;for(const n of WORLD.npcs){if(n.barkT>0&&n.bark&&n.bark!==n._sb){n._sb=n.bark;if(SND.bk<=0&&n.state!=='off'&&(!d||d.n!==n)){const s=spat(n.x,n.z,8);if(s.v>.12){voice(n,n.bark,{v:.8,r:8});SND.bk=.45;}}}else if(n.barkT<=0)n._sb=null;}
+ /* speech bubbles in the world: horns, bells, crashes, sirens */
+ for(const b of(WORLD.bub||[])){if(b._s)continue;b._s=1;const s=b.s||'';
+  if(/BWAAAMP|AIR HORN/.test(s))sHorn(b.x,b.z,1);else if(/HONK|BEEP/.test(s))sHorn(b.x,b.z,0);else if(/DING/.test(s))sBell(b.x,b.z);else if(/CRUNCH/.test(s))sCrash(b.x,b.z);
+  else if(/WOO|WEE-O/.test(s))sWail(b.x,b.z);else if(/Doors/.test(s))sChime(b.x,b.z);else if(/WOOF|ARF|RUFF/i.test(s))sBark(b.x,b.z);}
+ /* fights */
+ const F=LV.fight,FZ=Z.F||(Z.F={});if(F){const pn=F.n?spat(F.n.x,F.n.z,6).pan:0;
+  if(F.phase!==FZ.ph&&F.phase==='swing')sfx('whoosh',pn);if((F.took|0)>(FZ.took|0))sfx('hit',0);if((F.punchT||0)>(FZ.pt||0)+.1)sfx('punch',pn);
+  if((F.shoves|0)>(FZ.sh|0))sfx('shove',pn);if(F.spray>0&&F.spray<(FZ.sp||F.spray+1)&&(FZ.spT=(FZ.spT||0)-dt)<=0){FZ.spT=.2;sfx('spray');}
+  if(F.phase!==FZ.ph&&F.phase==='calmed')sfx('calm');FZ.ph=F.phase;FZ.took=F.took|0;FZ.pt=F.punchT||0;FZ.sh=F.shoves|0;FZ.sp=F.spray;}else Z.F=null;
+ /* tips in chat */
+ const ch=LV.chat||[];if(Z.chat!=null&&ch.length>Z.chat){for(let i=Z.chat;i<ch.length;i++)if(/💵/.test(ch[i][2]||'')){sfx('coin');break;}}Z.chat=ch.length;
+ /* composure heartbeat when you're close to losing it */
+ if(LV.comp<30&&!LV.ended){SND.hb-=dt;if(SND.hb<=0){SND.hb=60/(72+(30-LV.comp)*2.2);const v=.15+(30-LV.comp)/30*.25;tone(62,.1,{f2:42,v});tone(58,.12,{f2:40,v:v*.7,at:.17});}}
+ /* busker */
+ if(LV.busk&&LV.busk.ph==='play'&&LV.busk.n&&LV.busk.n.state!=='off')buskTick(LV.busk);else SND.bu.next=0;
+ /* dog and pigeons */
+ const lo=LV.lost;if(lo&&lo.dog&&(lo.ph==='run'||lo.ph==='come')){lo._bk=(lo._bk||2)-dt;if(lo._bk<=0){lo._bk=2.5+Math.random()*3;sBark(lo.dog.x,lo.dog.z);}}
+ const B=LV.birds;if(B){for(const b of B){if(b.st!==b._st){if(b._st===0&&b.st)sFlap(b.x,b.z);b._st=b.st;}}if(Math.random()<dt*.5){const b=B[(Math.random()*B.length)|0];if(b&&b.st===0)sCoo(b.x,b.z);}}
+ /* ambience */
+ const out=outdoors(),TR=WORLD.traffic;let eng=0;if(TR&&out)for(const car of TR.cars){const dd=Math.hypot(car.x-P.x,car.z-P.z);eng+=Math.min(1,Math.abs(car.v||0)/8)/(1+dd*dd/30);}
+ const crowd=WORLD.npcs.filter(n=>n.crowd&&n.state!=='off'&&Math.hypot(n.x-P.x,n.z-P.z)<13).length;
+ let sir=0,sx=0,sz=0;const fire=LV.fire&&LV.fire.tk;if(fire&&fire.siren&&!fire.done){const s=spat(fire.x,fire.z,20);sir=s.v;}
+ const TN=LV.train;let trn=0;if(TN&&TN.st!=='away'&&WORLD.street2){const s=spat(TN.x,WORLD.street2.z,16);trn=s.v*(TN.st==='stop'?.3:1);}
+ const Dr=LV.drone;const dr=Dr&&Dr.y>2?.04:0;
+ const wave=(WORLD.id==='harbor'||WORLD.id==='ferry')&&out?.3:0;
+ sTarget(L.street,out?.16:0,.6);sTarget(L.room,out?0:.09,.6);sTarget(L.mur,Math.min(.1,crowd*.012),.8);sTarget(L.eng,Math.min(.5,eng*.45),.3);
+ sTarget(L.sir,sir*.12,.2);sTarget(L.trn,trn*.5,.4);sTarget(L.dr,dr,.5);sTarget(L.wave,wave,1);
+ if(sir>0)L.sirO.frequency.setTargetAtTime(Math.sin(performance.now()/1000*2.2)>0?1250:650,c.currentTime,.12);
+ if(wave)L.waveF.frequency.setTargetAtTime(380+Math.sin(performance.now()/1000*.5)*260,c.currentTime,.4);
+ L.murF.frequency.setTargetAtTime(450+Math.random()*250,c.currentTime,.15);
+ /* birds in the park */
+ if(out&&(WORLD.id==='park'||WORLD.id==='campus')&&Math.random()<dt*.35){const f=2600+Math.random()*1200;for(let i=0;i<3;i++)tone(f*(1+i*.08),.07,{v:.02,at:i*.09,f2:f*1.2,pan:Math.random()-.5});}}
+
+/* runs in every scene: bus levels, menus, music, toasts and scene jingles */
+function sndMeta(){const c=SND.ctx;if(!c)return;const sc=S.scene,live=sc==='level'&&LV&&!LV.ended&&!S.paused&&!S.codexOpen;
+ sTarget(SND.amb,live?1:0,.3);const menu=sc!=='level';sTarget(SND.mub,SND.mus&&menu?.9:0,.8);if(SND.mus&&menu&&SND.on)musTick();else SND.mu.next=0;
+ for(const q of S.toasts){if(q._s)continue;q._s=1;const T=q.title||'';
+  if(/RIVAL|AUDITKING|👑/.test(T))sfx('rival');else if(/🚨|POLICE|PATROL|SIREN|🚓|🚒/.test(T))sfx('police');else if(/CODEX/.test(T))sfx('codex');
+  else if(/BATTERY/.test(T))sfx('batt');else if(/DE-ESCALATED|SELF-DEFENSE|DONE|FILLED|💰|💵|FUND/.test(T))sfx('good');else if(/RECORDING/.test(T)){}else if(/⚠|PRIVATE|EMPLOYEES|KNOCKED|STOP/.test(T))sfx('warn');else sfx('toast');}
+ if(sc!==SND.scene){const was=SND.scene;SND.scene=sc;if(sc==='results')sfx('publish');else if(sc==='fail')sfx('fail');else if(sc==='edit'&&was==='level')sfx('whoosh',0);}
+ if(sc!=='level')SND.last={};}
+setInterval(()=>{try{sndMeta();}catch(e){}},100);
+/* clicks on any on-screen button */
+addEventListener('pointerdown',e=>{try{if(!S.btns.length)return;const r=stage.getBoundingClientRect(),p=[(e.clientX-r.left)/r.width*960,(e.clientY-r.top)/r.height*540];if(hitBtn(p,e.pointerType!=='mouse'?10:0))sfx('click');}catch(er){}},true);
+const _evTickS=evTick;evTick=function(dt,t){_evTickS(dt,t);try{sndLevel(dt);}catch(e){}};
+/* the sound switches in the pause menu */
+const _drawPauseS=drawPause;drawPause=function(){_drawPauseS();sndBtns(60,456,186);};
+function sndBtns(x,y,w){smallBtn(x,y,w,30,(SND.on?'🔊 SOUND ON':'🔇 SOUND OFF'),()=>sndToggle('on'),SND.on?'#7be08a':'#8a909a');smallBtn(x+w+8,y,w,30,(SND.mus?'🎵 MUSIC ON':'🎵 MUSIC OFF'),()=>sndToggle('mus'),SND.mus?'#9fd0ff':'#8a909a');}
+function sndMapBtns(){smallBtn(490,62,62,26,SND.on?'🔊 ON':'🔇 OFF',()=>sndToggle('on'),SND.on?'#7be08a':'#8a909a');smallBtn(556,62,62,26,SND.mus?'🎵 ON':'🎵 OFF',()=>sndToggle('mus'),SND.mus?'#9fd0ff':'#8a909a');}
+/* fights skip the normal event tick, so listen in on the fight update too */
+const _updateFightS=updateFight;updateFight=function(dt,t){_updateFightS(dt,t);try{sndLevel(dt);}catch(e){}};
+
+/* =====================================================================
+   THE AUDITKING STORY: the rival auditor gets a four-part arc.
+   1 The run-in (a random encounter), 2 a collab that goes wrong,
+   3 AuditKing's fans swarm your audit, 4 a live debate in front of a
+   crowd. Win it and AuditKing comes around. Between visits, uploads and
+   DMs from AuditKing show up as cards on the town map.
+   ===================================================================== */
+const RV_CARDS=['invite','diss','challenge','lose','win'],RV_HOW=['calm','beef','join','ignore'];
+function rvPick(k){return k===1?(TOWN==='calder'?'ferry':'cityhall'):(TOWN==='calder'?'harbor':TOWN==='halvern'?'tplaza':'park');}
+function RV(){if(!SAVE.rv){const met=(SAVE.rival|0)>0;SAVE.rv={ch:met?1:0,card:met?'invite':null,loc:met?rvPick(1):null,how:met?'calm':null,won:0,tries:0};}return SAVE.rv;}
+function packRV(){const r=RV();return[r.ch,RV_CARDS.indexOf(r.card),r.loc||0,r.how||0,r.won|0,r.tries|0,SAVE.rival|0];}
+function unpackRV(a,o){if(!Array.isArray(a))return;const ch=clamp(a[0]|0,0,4);
+ o.rv={ch,card:RV_CARDS[a[1]]||null,loc:LOCMAP[a[2]]?a[2]:null,how:RV_HOW.includes(a[3])?a[3]:null,won:a[4]?1:0,tries:clamp(a[5]|0,0,99)};o.rival=clamp(a[6]|0,0,999);
+ if(ch===1&&!o.rv.loc)o.rv.loc='cityhall';if(ch===3&&!o.rv.loc)o.rv.loc='park';}
+/* how the first run-in ended decides AuditKing's first upload */
+RIVAL_NODES.b.flag='rv1_calm';RIVAL_NODES.c.flag='rv1_calm';RIVAL_NODES.d.flag='rv1_beef';RIVAL_NODES.f.flag='rv1_join';
+
+Object.assign(ENC,{
+ rv_collab:{loc:'any',arch:'auditor',temper:'calm',name:'AuditKing',clip:'The AuditKing collab',start:'a',look:RIVAL_LOOK,nodes:{
+  a:{say:"You actually showed up! Your fans plus my fans? We're about to break the internet.",mood:'happy',opts:[
+   {tone:'polite',text:"Happy to collab. One rule: we keep it calm and lawful.",fx:{cred:2},next:'b'},
+   {tone:'neutral',text:"Let's do it. Lead the way.",fx:{drama:1},next:'c'},
+   {tone:'sarcastic',text:"Did you finally look up what a public forum is?",fx:{drama:2,cred:-1},next:'d'}]},
+  b:{say:"Calm. Lawful. Sure, sure. Just follow my lead and keep rolling.",flag:'rvc_ok',end:'ok'},
+  c:{say:"That's what I'm talking about! Stay close and keep that camera up.",mood:'happy',flag:'rvc_ok',end:'ok'},
+  d:{say:"Ha. Ha. Just keep up, little channel. Stay close.",mood:'angry',flag:'rvc_ok',end:'ok'}}},
+ rv_split:{loc:'any',arch:'auditor',temper:'nervous',name:'AuditKing',clip:'AuditKing loses it at the counter',start:'a',look:RIVAL_LOOK,nodes:{
+  a:{say:"Get the ANGLE! This is GOLD! Why are you just standing there?!",mood:'angry',opts:[
+   {tone:'cite',text:"Stop. Filming is protected. Screaming at staff isn't, and it can turn into disorderly conduct. I'm not posting this.",acc:'correct',why:'Recording in public areas is protected. Following and yelling at employees can cross into harassment or disorderly conduct, and it sinks the audit.',fx:{cred:4},next:'b',codex:'obstruct'},
+   {tone:'polite',text:"Let's step outside and cool off. This isn't helping either of us.",fx:{cred:2},next:'c'},
+   {tone:'escalate',text:"LOUDER! Tyrants, all of you!",acc:'over',why:'Yelling at employees isn\'t an audit. It wrecks your credibility and can lead to a disorderly conduct charge.',fx:{risk:15,drama:4,cred:-5},next:'e',codex:'obstruct'}]},
+  b:{say:"Wow. WOW. You're picking THEM over me? This collab is OVER.",mood:'angry',flag:'rvs_calm',end:'ok'},
+  c:{say:"Cool off?! You're SOFT. I'm out. Enjoy your twelve views.",mood:'angry',flag:'rvs_calm',end:'ok'},
+  e:{say:"YES! ...Wait, they're calling the cops. I'm out. You're on your own!",mood:'happy',flag:'rvs_join',end:'ok'}}},
+ rv_fan:{loc:'any',arch:'bystander',temper:'nervous',name:'KingCrew fan',clip:'AuditKing\'s fans swarm my audit',start:'a',nodes:{
+  a:{say:"AuditKing says you're a fake. Say it to the camera, snake!",mood:'angry',opts:[
+   {tone:'polite',text:"I've got nothing against anybody. I'm just here to film a public building.",fx:{cred:2},next:'b'},
+   {tone:'cite',text:"You can film me too. That's your right, same as mine. I'm not fighting about it.",acc:'correct',why:'The right to record in public cuts both ways. Anyone can film you in a public place.',fx:{cred:3},next:'c',codex:'record'},
+   {tone:'sarcastic',text:"Tell your king I said hi. Maybe bring a law book next time.",fx:{drama:2,cred:-1},next:'d'},
+   {tone:'escalate',text:"Get out of my shot before I make you.",acc:'over',why:'Threatening someone, even a heckler, can be a crime, and it hands them the clip they came for.',fx:{risk:10,drama:3,cred:-4},next:'e'}]},
+  b:{say:"...Huh. You're way calmer than AuditKing said.",flag:'rvf_calm',end:'ok'},
+  c:{say:"Wait. That's... actually fair. My bad.",flag:'rvf_calm',end:'ok'},
+  d:{say:"OHHH! AuditKing is gonna HEAR about this!",mood:'angry',flag:'rvf_beef',end:'ok'},
+  e:{say:"Threatening me on camera? Clipped. Thanks!",mood:'happy',flag:'rvf_beef',end:'ok'}}},
+ rv_show:{loc:'any',arch:'auditor',temper:'calm',name:'AuditKing',clip:'The AuditKing showdown',start:'a',look:RIVAL_LOOK,nodes:{
+  a:{say:"There's the fake! Round one: real auditors go in EVERY room. Public building means public everywhere!",mood:'angry',opts:[
+   {tone:'cite',text:"Lobbies are usually open. Employee-only rooms and secure areas can be closed off. 'Public building' doesn't mean every door.",acc:'correct',why:'Government buildings mix forum types. Public lobbies are often open to filming, but non-public areas can be closed with reasonable rules.',fx:{cred:2},next:'b',codex:'forum'},
+   {tone:'neutral',text:"Yeah. Taxpayers own it, so every door is open.",acc:'wrong',why:'Taxpayer funding doesn\'t open every room. Non-public areas of government buildings can be off-limits.',fx:{cred:-2},next:'b'},
+   {tone:'escalate',text:"You're a clown and everyone here knows it.",fx:{drama:3,cred:-3},next:'b'}]},
+  b:{say:"Round two! If a cop asks for ID, you NEVER have to give it. Never, ever!",mood:'angry',opts:[
+   {tone:'cite',text:"Depends on the state. About half have stop-and-identify laws. With reasonable suspicion, you may have to give your name.",acc:'correct',why:'Hiibel v. Nevada (2004) upheld stop-and-identify laws. Without reasonable suspicion of a crime, you generally don\'t have to identify yourself.',fx:{cred:2},next:'c',codex:'stopid'},
+   {tone:'neutral',text:"Right. Never, no matter what.",acc:'wrong',why:'In stop-and-identify states, refusing to give your name during a lawful detention can be a crime.',fx:{cred:-2},next:'c'},
+   {tone:'sarcastic',text:"Refuse and make them arrest you. That's content, right?",acc:'over',why:'Getting arrested on purpose isn\'t a legal strategy. Know your state\'s law instead.',fx:{drama:2,cred:-2},next:'c'}]},
+  c:{say:"Round three. Screaming at clerks gets RESULTS. Being polite gets you ignored!",mood:'angry',opts:[
+   {tone:'cite',text:"Filming is protected. Harassing people isn't, and it can become disorderly conduct. Calm gets the footage and keeps the case clean.",acc:'correct',why:'Protected recording doesn\'t cover threats, harassment or disrupting work. A calm audit is also a stronger case.',fx:{cred:2},next:'d',codex:'obstruct'},
+   {tone:'polite',text:"Clerks just work there. They don't write the rules.",fx:{cred:1},next:'d'},
+   {tone:'escalate',text:"Says the one who got the cops called on them last week.",fx:{drama:3,cred:-2},next:'d'}]},
+  d:{say:"Fine. Final round. Then what IS an audit, genius?",mood:'angry',opts:[
+   {tone:'cite',text:"Calmly testing whether officials respect the right to record in public, and documenting what happens. It's for the public, not the views.",acc:'correct',why:'An audit documents how officials respond to lawful recording. The point is accountability, not confrontation.',fx:{cred:3},next:'e',codex:'record'},
+   {tone:'neutral',text:"Getting as many views as possible.",acc:'wrong',why:'Views come and go. Audits are about accountability and the public\'s right to record.',fx:{cred:-2},next:'e'},
+   {tone:'sarcastic',text:"Whatever you do, but legal.",fx:{drama:2},next:'e'}]},
+  e:{say:"...Okay. Everybody heard that. Let's see who the crowd is with.",end:'ok'}}},
+ rv_win:{loc:'any',arch:'auditor',temper:'calm',name:'AuditKing',clip:'AuditKing admits I was right',start:'a',look:RIVAL_LOOK,nodes:{
+  a:{say:"...They're cheering for YOU. I've been chasing views so long I forgot what audits are for. Respect. Real respect.",opts:[
+   {tone:'polite',text:"No hard feelings. Want to do one the right way sometime?",fx:{cred:2},next:'b'},
+   {tone:'sarcastic',text:"Say it louder for the people in the back.",fx:{drama:2,cred:-1},next:'c'}]},
+  b:{say:"Yeah. I'd like that. I'm telling my fans to subscribe. You earned it.",mood:'happy',flag:'rvw_ok',end:'ok'},
+  c:{say:"Ha. Okay, okay, you earned that one. Chat, go subscribe to this channel.",mood:'happy',flag:'rvw_ok',end:'ok'}}},
+ rv_lose:{loc:'any',arch:'auditor',temper:'calm',name:'AuditKing',clip:'I lose the AuditKing debate',start:'a',look:RIVAL_LOOK,nodes:{
+  a:{say:"HA! The crowd has spoken! Better luck next time, little channel!",mood:'happy',opts:[
+   {tone:'polite',text:"Fair enough. I'll be back for a rematch.",fx:{cred:1},next:'b'},
+   {tone:'sarcastic',text:"Enjoy it while it lasts.",fx:{drama:1},next:'b'}]},
+  b:{say:"Any time. You know where to find me.",mood:'happy',end:'ok'}}},
+ rv_friend:{loc:'any',arch:'auditor',temper:'calm',name:'AuditKing',clip:'AuditKing gives me a shoutout',start:'a',look:RIVAL_LOOK,nodes:{
+  a:{say:"Yo! Just passing through. Want a shoutout to my fans?",mood:'happy',opts:[
+   {tone:'polite',text:"Always. Thanks, AuditKing.",fx:{cred:1},next:'b'},
+   {tone:'neutral',text:"Not today, I'm mid-audit. Thanks though.",next:'c'}]},
+  b:{say:"Chat, go subscribe to this channel. Best auditor around. No cap.",mood:'happy',flag:'rv_shout',end:'ok'},
+  c:{say:"Respect. Keep it lawful!",mood:'happy',end:'ok'}}}});
+
+ENC.rv_fan2=Object.assign({},ENC.rv_fan,{name:'KingCrew superfan',clip:'A KingCrew superfan gets in my face'});ENC.rv_fan3=Object.assign({},ENC.rv_fan,{name:'KingCrew member',clip:'A third KingCrew fan shows up'});
+/* ---------- helpers ---------- */
+const RV_POSE=[1.35,.15,.1],RV_CHEER=['YEAH!','Facts!','Ooooh!','That\'s the law!','Woo!','Say it again!','Okay, I see you!'],RV_BOO=['Booo!','Yikes...','Ehh, wrong.','Oof.','Nah.','Come on!'];
+const RV_FANCHAT=['👑👑👑','KingCrew in the chat','AuditKing sent us','snake 🐍','ratio','KING SAYS HI','fake auditor alert','lol the KingCrew is here','mods??','everyone stay calm 😬','KingCrew vs the PR fam'];
+function rvSpot(a,b){let s=reachSpot(a,b);if(s)return s;const N=WORLD.nav;if(!N)return null;
+ for(let i=0;i<200;i++){const k=(Math.random()*N.nx*N.nz)|0;if(!navOpen(N,k))continue;const x=N.x0+(k%N.nx)*N.cs,z=N.z0+((k/N.nx)|0)*N.cs,d=Math.hypot(x-P.x,z-P.z);if(d<a||d>b)continue;const p=navPath(N,x,z,P.x,P.z,false);if(p)return{x,z};}return null;}
+function rvOpen(x,z){const N=WORLD.nav;if(!N)return true;const ix=Math.round((x-N.x0)/N.cs),iz=Math.round((z-N.z0)/N.cs);if(ix<0||iz<0||ix>=N.nx||iz>=N.nz)return false;return navOpen(N,ix+iz*N.nx);}
+function rvWalk(n,S,x,z,sp,dt){return goTo(n,S,x,z,sp,dt);}
+function rvLeave(n,S,dt){if(!S.out){const s=rvSpot(14,30)||{x:n.x+10,z:n.z};S.out=s;S.path=null;}if(rvWalk(n,S,S.out.x,S.out.z,1.9,dt)||(S.lt=(S.lt||0)+dt)>25){n.state='off';n.pose=null;return true;}return false;}
+function rvSpawn(enc,a,b,o){const s=rvSpot(a,b);if(!s)return null;const n=evNPC(enc,o&&o.look,o&&o.name,s.x,s.z,Math.atan2(P.x-s.x,P.z-s.z),o||{});n.pose=RV_POSE;return n;}
+function rvChat(lines,k,d){say(lines,k||3,d||.3);}
+function rvAt(id){return WORLD.id===id||(LV.dt&&WORLD.id===id);}
+
+/* ---------- the story director, runs every frame in a level ---------- */
+function rvTick(dt){if(!LV||LV.ended||!WORLD.nav)return;const r=RV(),R=LV.rvS;
+ if(R)return rvRun(R,dt);
+ if(LV.rvF)return rvFriendTick(LV.rvF,dt);
+ if(LV.dlg||LV.fight||LV.t<(LV.rvNext||0))return;LV.rvNext=LV.t+3;
+ const evOK=LV.ev&&!LV.ev.used.has('rival')&&!LV.rivalE;
+ if(r.ch===0&&SAVE.videos>=2&&LV.t>40&&evOK&&!LV.rvTried&&EVSET[WORLD.id]&&EVSET[WORLD.id].includes('rival')){LV.rvTried=1;if(evStart('rival'))LV.ev.used.add('rival');return;}
+ if(r.ch===1&&WORLD.id===r.loc&&LV.t>5&&!LV.flags.rv_collabdone){const n=rvSpawn('rv_collab',5,11);if(!n)return;LV.ev&&LV.ev.used.add('rival');
+  LV.rvS={kind:'collab',n,ph:'come',t:0,S:{}};toast('👑 THE COLLAB','AuditKing said to meet here. Look for the red cap.','#ff9e9e');rvChat(['THE COLLAB IS REAL','AuditKing x PR??','this is either genius or a disaster','two auditors one building 😬','popcorn ready 🍿'],4,1);return;}
+ if(r.ch===2&&LV.t>18&&!LV.flags.rv_fansdone&&!(LV.loc&&LV.loc.id==='plaza')){const k=SAVE.subs>5000?3:2,L=[];
+  for(let i=0;i<k;i++){const lk=Object.assign(crowdLook(Math.random),{cap:'#d93a2a',hoodie:1,shirt:pickL(['#1f1f22','#2b2d33','#d93a2a'])});const n=rvSpawn(['rv_fan','rv_fan2','rv_fan3'][i],8+i*2,16+i*3,{look:lk,name:['KingCrew fan','KingCrew superfan','KingCrew member'][i],barks:['KingCrew!','Not now.']});if(n)L.push(n);}
+  if(!L.length)return;LV.rvS={kind:'fans',L,i:0,t:0,S:{},calm:0,beef:0};toast('👑 KINGCREW INCOMING','AuditKing\'s fans tracked you down. Stay calm and keep rolling.','#ff9e9e');rvChat(RV_FANCHAT,7,.4);return;}
+ if(r.ch===3&&WORLD.id===r.loc&&LV.t>4&&!LV.flags.rv_showdone)rvShowStart();}
+
+function rvRun(R,dt){R.t+=dt;if(R.kind==='collab')return rvCollab(R,dt);if(R.kind==='fans')return rvFans(R,dt);if(R.kind==='show')return rvShow(R,dt);}
+
+/* part 2: the collab that goes wrong */
+function rvCollab(R,dt){const n=R.n;if(n.state==='talk'||LV.fight)return;
+ if(R.ph==='come'){n.pose=RV_POSE;if(n.done){R.ph='follow';R.t=0;R.S={};R.bt=3;return;}if(dP(n)<1.8&&!LV.dlg){n.amp=0;n.yaw=Math.atan2(P.x-n.x,P.z-n.z);startDlg(n);return;}if(R.t>70){R.ph='leave';return;}rvWalk(n,R.S,P.x,P.z,2.2,dt);return;}
+ if(R.ph==='follow'){n.pose=RV_POSE;const bx=P.x-Math.sin(P.yaw)*1.6+Math.cos(P.yaw)*.9,bz=P.z-Math.cos(P.yaw)*1.6-Math.sin(P.yaw)*.9;
+  if(Math.hypot(bx-n.x,bz-n.z)>.7)rvWalk(n,R.S,bx,bz,dP(n)>4?3.2:2.4,dt);else{still(n,dt);faceP(n,dt,3);}
+  R.bt-=dt;if(R.bt<=0){R.bt=5+Math.random()*3;n.bark=pickL(['Chat, say hi to my new intern.','Watch how a pro does it.','Smash that subscribe button!','Keep the camera on ME.','This place is SUS.']);n.barkT=2.6;}
+  if(!LV.dlg&&R.t>(R.lim||(R.lim=16+Math.random()*6))){const SA=['clerk','librarian','supervisor','worker','manager','ranger','organizer'],sc=q=>(q.behind?0:8)+Math.hypot(q.x-n.x,q.z-n.z),C=WORLD.npcs.filter(q=>!q.crowd&&!q.ev&&q.e&&q.state!=='off'&&visibleNPC(q)),st=(C.filter(q=>SA.includes(q.arch)).length?C.filter(q=>SA.includes(q.arch)):C).sort((a,b)=>sc(a)-sc(b))[0];
+   R.vic=st;R.ph='go';R.t=0;R.S={};n.bark='Watch THIS.';n.barkT=2.4;n.mood='angry';}return;}
+ if(R.ph==='go'){const v=R.vic,tx=v?(v.behind?v.x:v.x+Math.sin(v.yaw)*1.4):n.x,tz=v?(v.behind?v.z+1.5:v.z+Math.cos(v.yaw)*1.4):n.z;
+  if(!v||rvWalk(n,R.S,tx,tz,2,dt)||R.t>14){R.ph='yell';R.t=0;n.e=ENC.rv_split;n.done=false;n.state='idle';n.revealed=true;
+   toast('👑 AUDITKING IS LOSING IT','Talk to AuditKing ('+(S.touch?'TALK':'E')+') before this gets worse.','#ff9e9e');rvChat(['oh no','HE\'S YELLING AT THE CLERK','this collab is cursed','step in!!','not like this 😭','the clerk did nothing wrong'],5,.3);}return;}
+ if(R.ph==='yell'){const v=R.vic;if(n.done){R.ph='leave';R.t=0;R.S={};LV.flags.rv_collabdone=1;return;}
+  if(v)n.yaw=turn(n.yaw,Math.atan2(v.x-n.x,v.z-n.z),dt*5);else faceP(n,dt,4);still(n,dt);n.mood='angry';R.bt=(R.bt||0)-dt;
+  if(R.bt<=0){R.bt=2.6;R.bi=(R.bi||0)+1;if(R.bi%2){n.bark=RIVAL_YELL[(R.bi>>1)%RIVAL_YELL.length];n.barkT=2.4;}else if(v&&v.state!=='talk'){v.bark=['Please lower your voice.','I\'m calling security.','You need to leave.','Please stop yelling at me.'][(R.bi>>1)%4];v.barkT=2.3;}}
+  if(evFilming(n.x,n.z,8))evClip('AuditKing screams at the staff',2,-1,'rvyell');
+  if(R.t>28){LV.flags.rvs_ignore=1;LV.flags.rv_collabdone=1;n.done=true;n.state='done';n.bark='This collab is MID. I\'m out!';n.barkT=3;R.ph='leave';R.t=0;R.S={};}return;}
+ if(R.ph==='leave'){n.pose=null;if(R.t<1.5){still(n,dt);return;}if(rvLeave(n,R.S,dt)){LV.rvS=null;LV.flags.rv_collabdone=1;}}}
+
+/* part 3: the fan swarm */
+function rvFans(R,dt){const n=R.L[R.i];
+ if(!n){LV.flags.rv_fansdone=1;LV.rvCalm=R.calm;LV.rvBeef=R.beef;if(R.L.every(q=>q.state==='off')||R.t>200)LV.rvS=null;else R.L.forEach(q=>{if(q.state!=='off'){q.pose=null;q._S=q._S||{};rvLeave(q,q._S,dt);}});return;}
+ if(n.state==='talk'||LV.fight)return;
+ R.L.forEach((q,j)=>{if(j>R.i&&q.state!=='off'){q.pose=RV_POSE;const tx=P.x+Math.sin(j*2.1)*4,tz=P.z+Math.cos(j*2.1)*4;q._S=q._S||{};if(Math.hypot(tx-q.x,tz-q.z)>1.2)rvWalk(q,q._S,tx,tz,2,dt);else{still(q,dt);faceP(q,dt,3);}
+   q._bt=(q._bt||2+j)-dt;if(q._bt<=0){q._bt=4+Math.random()*3;q.bark=pickL(['KingCrew!','There they are!','Say hi to AuditKing!','Snake! Snake!','We\'re live too!']);q.barkT=2;}}});
+ if(n.done){const pk=LV.picks.filter(p=>p.npc===n.name).pop(),tn=pk&&pk.o.tone;if(tn==='polite'||tn==='cite'||tn==='neutral'){R.calm++;rvChat(['W response','that fan got humbled politely','calm king behavior','KingCrew is confused lol'],2,.4);}else{R.beef++;rvChat(['OHHH','the beef continues 🥩','clip that','AuditKing is gonna react to this'],2,.4);}
+  n._S={};n.pose=null;R.i++;R.t=0;return;}
+ if(R.t>120){R.L.forEach(q=>{q.done=true;});R.i=R.L.length;return;}
+ n.pose=RV_POSE;if(dP(n)<1.8&&!LV.dlg){n.amp=0;n.yaw=Math.atan2(P.x-n.x,P.z-n.z);startDlg(n);return;}
+ n._S=n._S||{};rvWalk(n,n._S,P.x,P.z,2.3,dt);n._bt=(n._bt||1)-dt;if(n._bt<=0){n._bt=3.5;n.bark=pickL(['THERE they are!','Hey! HEY! Camera!','AuditKing says hi!','KingCrew in the building!']);n.barkT=2;}}
+/* when the last fan gives up early, still let them walk off */
+function rvFansLeft(R,dt){for(const q of R.L){if(q.done&&q.state!=='off'&&q.state!=='talk'){q._S=q._S||{};rvLeave(q,q._S,dt);}}}
+
+/* part 4: the live debate */
+function rvRing(c,ang){const out=[];for(const rad of[3.2,3.9,2.7])for(let i=0;i<12;i++){const a=ang+.7+i*(Math.PI*2-1.4)/11,x=c.x+Math.sin(a)*rad,z=c.z+Math.cos(a)*rad;if(rvOpen(x,z)&&!out.some(p=>Math.hypot(p.x-x,p.z-z)<1.1))out.push({x,z});}return out;}
+function rvShowStart(){let s=null,ring=[];for(let k=0;k<8;k++){const c=rvSpot(7,13);if(!c)continue;const rg=rvRing(c,Math.atan2(P.x-c.x,P.z-c.z));if(rg.length>ring.length){s=c;ring=rg;}if(ring.length>=8)break;}if(!s)return;
+ const n=evNPC('rv_show',null,null,s.x,s.z,Math.atan2(P.x-s.x,P.z-s.z),{barks:['After the debate!','Get in the circle!']});n.pose=RV_POSE;
+ const ang=Math.atan2(P.x-s.x,P.z-s.z),W=[];
+ for(const p of ring.slice(0,8)){const x=p.x,z=p.z;
+  const w=evNPC(null,crowdLook(Math.random),'Onlooker',x,z,Math.atan2(s.x-x,s.z-z),{barks:['Shh, I\'m watching.','This is wild.','Who\'s winning?']});w.rvw=1;W.push(w);}
+ LV.ev&&LV.ev.used.add('rival');LV.rvS={kind:'show',n,W,cx:s.x,cz:s.z,ph:'gather',t:0,S:{},m:50,np:0,bt:1};
+ toast('👑 THE SHOWDOWN','AuditKing is live with a crowd. Walk up to start the debate.','#ff9e9e');rvChat(['IT\'S HAPPENING','THE DEBATE','I\'m so nervous','KingCrew vs PR fam, round 1','bring the codex!!','popcorn 🍿🍿'],6,.5);}
+function rvShow(R,dt){const n=R.n,d=LV.dlg;
+ if(R.ph==='gather'){n.pose=RV_POSE;faceP(n,dt,3);still(n,dt);R.bt-=dt;if(R.bt<=0){R.bt=4;n.bark=pickL(['Gather round! The FAKE auditor is here!','Come on, step up!','Scared? Everybody\'s watching!']);n.barkT=2.6;}
+  if(dP(n)<2.2&&!LV.dlg&&!LV.fight){n.amp=0;n.yaw=Math.atan2(P.x-n.x,P.z-n.z);startDlg(n);R.ph='debate';}if(R.t>150){R.ph='gone';R.t=0;}return;}
+ if(R.ph==='debate'){while(d&&d.n===n&&d.picks.length>R.np){const o=d.picks[R.np];R.np++;
+   const dm=o.acc==='correct'?15:o.acc==='wrong'?-15:o.acc==='over'?-12:o.tone==='escalate'?-20:o.tone==='sarcastic'?-10:o.tone==='polite'?5:0;R.m=clamp(R.m+dm,0,100);rvCrowd(R,dm>0?1:dm<0?-1:0);}
+  if(n.done&&!d){R.win=R.m>=80;R.ph='verdict';R.t=0;rvCrowd(R,R.win?1:-1,1);toast(R.win?'👑 THE CROWD IS WITH YOU':'👑 THE CROWD SIDES WITH AUDITKING',R.win?'You kept it calm and got the law right.':'Get the law right and keep it calm for the rematch.',R.win?'#9be39b':'#ff9e9e');
+   rvChat(R.win?['YOU WON','THE CODEX PAID OFF','AuditKing is speechless','W W W W','calm and correct wins again']:['oof','we\'ll get the rematch','that hurt','AuditKing is gloating 😩','study the codex and run it back'],6,.3);if(R.win)evClip('I win the AuditKing debate',4,4,'rvwin');}
+  return;}
+ if(R.ph==='verdict'){if(R.t>2.2&&!LV.dlg&&!LV.fight&&!R.talked){R.talked=1;n.e=ENC[R.win?'rv_win':'rv_lose'];n.done=false;n.state='idle';n.pose=null;startDlg(n);return;}
+  if(R.talked&&n.done&&!LV.dlg){LV.flags.rv_showdone=1;if(R.win)LV.flags.rv_showwin=1;R.ph='end';R.t=0;}return;}
+ if(R.ph==='end'||R.ph==='gone'){if(R.ph==='gone'&&R.t<.1){n.bark='No-show, huh? I\'ll be back.';n.barkT=3;}
+  let all=true;if(n.state!=='off'){n.pose=null;R.S2=R.S2||{};if(R.t>2&&!rvLeave(n,R.S2,dt))all=false;else if(R.t<=2)all=false;}
+  R.W.forEach((w,i)=>{if(w.state==='off')return;all=false;if(R.t<3+i*.4){still(w,dt);return;}w.pose=null;w._S=w._S||{};rvLeave(w,w._S,dt);});if(all)LV.rvS=null;return;}}
+function rvCrowd(R,s,big){const n=R.n;R.W.forEach((w,i)=>{setTimeout(()=>{if(!LV||w.state==='off')return;w.mood=s>0?'happy':s<0?'angry':'neutral';w.bark=pickL(s>0?RV_CHEER:s<0?RV_BOO:['Hmm.','Okay...','Eh.']);w.barkT=1.8;w._cheer=s>0?1.6:0;},i*140+Math.random()*200);});
+ const sp=spat(R.cx,R.cz,10).pan;if(s>0)sfx('cheer',big?1.3:.8,sp);else if(s<0)sfx('boo',big?1.2:.8,sp);else sfx('ooh',.7,sp);}
+/* onlookers raise their arms when they cheer */
+function rvWatchTick(dt,t){const R=LV&&LV.rvS;if(!R||R.kind!=='show')return;for(const w of R.W){if(w.state==='off')continue;if(w._cheer>0){w._cheer-=dt;w.pose=((t*4)|0)%2?[1.9,.3,.2]:[.3,1.9,-.2];if(w._cheer<=0)w.pose=null;}else if(R.ph!=='end'&&R.ph!=='gone')w.yaw=turn(w.yaw,Math.atan2(R.cx-w.x,R.cz-w.z),dt*3);}}
+
+/* after the arc: AuditKing stops by to say hi */
+function rvFriend(){if(!LV||LV.rvF||LV.rvS)return false;const n=rvSpawn('rv_friend',6,12,{barks:['Keep it lawful!','Love the content.']});if(!n)return false;n.rival=1;
+ LV.rvF={n,ph:'come',t:0,S:{}};toast('👑 AUDITKING STOPS BY','Your old rival wants to say hi.','#9be39b');rvChat(['AUDITKING??','the redemption arc 🥹','friends now?? love this','KingCrew x PR fam 🤝'],4,.4);return true;}
+function rvFriendTick(F,dt){const n=F.n;F.t+=dt;if(n.state==='talk'||LV.fight)return;
+ if(F.ph==='come'){n.pose=RV_POSE;if(n.done){F.ph='leave';F.t=0;if(LV.flags.rv_shout)rvChat(['subscribed from the KingCrew 👑','AuditKing sent me','hi from the KingCrew','new sub here!'],5,.5);return;}
+  if(dP(n)<1.8&&!LV.dlg){n.amp=0;n.yaw=Math.atan2(P.x-n.x,P.z-n.z);startDlg(n);return;}if(F.t>60){F.ph='leave';return;}rvWalk(n,F.S,P.x,P.z,2.2,dt);return;}
+ n.pose=null;if(F.t>1.5&&rvLeave(n,F.S,dt))LV.rvF=null;}
+
+/* ---------- saving progress when the audit wraps ---------- */
+function rvCommit(){if(!LV||LV.rvC)return;LV.rvC=1;const r=RV(),F=LV.flags;
+ if(r.ch===0&&WORLD.npcs.some(n=>n.rival&&n.done)){r.ch=1;r.card='invite';r.how=F.rv1_join?'join':F.rv1_beef?'beef':'calm';r.loc=rvPick(1);}
+ else if(r.ch===1&&F.rv_collabdone){r.ch=2;r.card='diss';r.how=F.rvs_join?'join':F.rvs_ignore?'ignore':'calm';}
+ else if(r.ch===2&&F.rv_fansdone){r.ch=3;r.card='challenge';r.how=(LV.rvCalm|0)>=(LV.rvBeef|0)?'calm':'beef';r.loc=rvPick(3);}
+ else if(r.ch===3&&F.rv_showdone){r.tries=(r.tries|0)+1;if(F.rv_showwin){r.ch=4;r.won=1;r.card='win';const sb=Math.max(300,Math.round(SAVE.subs*.08));r.rew=[sb,2500];SAVE.subs+=sb;SAVE.money+=2500;SAVE.cred=clamp(SAVE.cred+5,0,100);}else r.card='lose';}
+ if(r.ch>=4&&F.rv_shout){const sb=Math.max(40,Math.round(SAVE.subs*.02));SAVE.subs+=sb;note('👑 AuditKing\'s shoutout: +'+fmtN(sb)+' subscribers');}
+ store();}
+const _finishLevelRV=finishLevel;finishLevel=function(kind){try{rvCommit();}catch(e){console.error(e);}return _finishLevelRV(kind);};
+const _evStartRV=evStart;evStart=function(kind){if(kind==='rival'&&LV&&SAVE){const r=RV();if(r.ch>=4)return rvFriend();if(LV.rvS)return false;}if(LV&&LV.rvS&&LV.rvS.kind!=='fans')return false;return _evStartRV(kind);};
+const _evTickRV=evTick;evTick=function(dt,t){_evTickRV(dt,t);try{rvTick(dt);const R=LV&&LV.rvS;if(R&&R.kind==='fans')rvFansLeft(R,dt);rvWatchTick(dt,t);}catch(e){console.error(e);}};
+
+/* ---------- the crowd meter during the debate ---------- */
+function rvHud(){const R=LV&&LV.rvS;if(!R||R.kind!=='show'||!(R.ph==='debate'||R.ph==='verdict'))return;
+ const x=S.touch?350:180,y=S.touch?140:404,w=260;H.fillStyle='rgba(12,14,18,.88)';H.strokeStyle='#d93a2a';H.lineWidth=1.5;rr(x,y,w,40,8);H.fill();H.stroke();
+ txt('CROWD',x+w/2,y+14,'bold 10px '+MONO,'#cfd3d8','center');const bx=x+12,bw=w-24,m=R.m/100;
+ H.fillStyle='#e04646';rr(bx,y+19,bw,8,4);H.fill();H.fillStyle='#53b848';rr(bx+bw*(1-m),y+19,bw*m,8,4);H.fill();H.fillStyle='#fff';H.fillRect(bx+bw*.2-1,y+17,2,12);
+ txt('👑 AuditKing',bx,y+37,'bold 9px '+SANS,'#ff9e9e');txt('You',bx+bw,y+37,'bold 9px '+SANS,'#9be39b','right');}
+for(const k of['hudChase','hudChest','hudChaseT','hudChestT']){const f=window[k];if(typeof f==='function')window[k]=function(t,dt){f(t,dt);try{rvHud();}catch(e){}};}
+
+/* ---------- the town map: story strip, pin, and upload cards ---------- */
+function rvKSubs(){const r=RV();return 412000+r.ch*38000+(r.won?95000:0);}
+function rvStrip(t){if(SAVE.backlash)return;const r=RV();if(r.ch===0||r.ch>=4)return;const L=LOCMAP[r.loc],inT=!L||locInTown(L);
+ const part=['','PART 2: THE COLLAB','PART 3: THE FAN SWARM','PART 4: THE SHOWDOWN'][r.ch],where=r.ch===2?'your next audit, anywhere':(L?L.name:'')+(inT?'':' ('+TOWN_NAME[L&&L.town||'bellmont']+')')+(r.ch===3&&r.tries?' · rematch':'');
+ const hot=btn(12,62,420,26,()=>{if(r.ch!==2&&L){if(inT)S.mapSel=r.loc;else S.townBox=true;}});H.fillStyle=hot?'rgba(48,16,14,.95)':'rgba(10,12,16,.9)';H.strokeStyle='#d93a2a';H.lineWidth=1.5;rr(12,62,420,26,7);H.fill();H.stroke();
+ txt('👑',28,80,'12px '+SANS,'#fff');txt('AUDITKING · '+part,46,80,'bold 11px '+MONO,'#ff9e9e');const x=54+tw('AUDITKING · '+part,'bold 11px '+MONO);let s=where;const f='12px '+SANS;while(tw(s,f)>424-x&&s.length>6)s=s.slice(0,-2);txt(s,x,80,f,'#e8e8e8');
+ if(L&&inT&&r.ch!==2){const[px,py]=mp(L),b=Math.sin(t*3)*2;H.fillStyle='#d93a2a';H.strokeStyle='#0b0d10';H.lineWidth=2;circ(px,py-36+b,11);H.fill();H.stroke();txt('👑',px,py-32+b,'11px '+SANS,'#fff','center');}}
+function rvThumb(x,y,w,h,word,col){const g=H.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,col);g.addColorStop(1,'#120a0a');H.fillStyle=g;rr(x,y,w,h,6);H.fill();
+ const hx=x+w-78,hy=y+h-104;H.fillStyle='#1f1f22';H.fillRect(hx-6,hy+82,76,30);H.fillStyle='#e3b98f';H.fillRect(hx+6,hy+26,52,54);H.fillStyle='#3a2a1a';H.fillRect(hx+6,hy+62,52,20);H.fillStyle='#e3b98f';H.fillRect(hx+20,hy+66,24,6);
+ H.fillStyle='#111';H.fillRect(hx+8,hy+40,48,10);H.fillStyle='#d93a2a';H.fillRect(hx+2,hy+12,60,18);H.fillRect(hx+40,hy+24,30,6);H.strokeStyle='#0b0d10';H.lineWidth=3;H.strokeRect(hx+6,hy+26,52,56);H.strokeRect(hx+2,hy+12,60,18);
+ txt('👑',hx+32,hy+8,'18px '+SANS,'#fff','center');
+ H.font='900 26px '+SANS;H.textAlign='left';H.lineWidth=6;H.strokeStyle='#000';const ws=wrapL(word,'900 26px '+SANS,w-100);ws.forEach((s,i)=>{H.strokeText(s,x+12,y+38+i*30);H.fillStyle='#fff';H.fillText(s,x+12,y+38+i*30);});
+ H.fillStyle='rgba(0,0,0,.7)';rr(x+w-46,y+h-20,40,15,3);H.fill();txt('14:07',x+w-26,y+h-9,'bold 10px '+MONO,'#fff','center');}
+function rvCardData(){const r=RV(),L=LOCMAP[r.loc],ln=L?L.name:'the park',h=r.how,u=(n,s)=>[n,s];
+ switch(r.card){
+  case'invite':return{head:'📺 NEW UPLOAD',title:h==='join'?'Me and my new sidekick vs the TYRANTS 🔥':h==='beef'?'I got DISRESPECTED by a tiny channel 😤':'This "polite" auditor is RUINING auditing 🙄',word:h==='join'?'NEW SIDEKICK':h==='beef'?'DISRESPECT':'TOO SOFT?!',col:'#a3261c',views:'640K',
+   com:h==='join'?[u('grandma_lurks','sweetie, why were you yelling'),u('clout_goblin','DUO ARC LETS GO'),u('lawstudent_jen','this is not what an audit is')]:h==='beef'?[u('clout_goblin','THE BEEF 🥩🥩'),u('civics_nerd','to be fair you were kinda rude'),u('sidewalk_sam','both of you go touch grass')]:[u('civics_nerd','honestly the polite one was right'),u('lawstudent_jen','calm audits > yelling'),u('clout_goblin','AuditKing ratio incoming')],
+   dm:'Real talk. Our fans won\'t stop arguing in my comments. Collab at '+ln+'? Two channels, one audit. 👑',btn:'I\'LL BE THERE'};
+  case'diss':return{head:'📺 NEW UPLOAD',title:h==='join'?'My collab partner got me in trouble?? 🚔 (storytime)':'My collab partner is a SNAKE 🐍 (I\'m done)',word:h==='join'?'BETRAYED':h==='ignore'?'GHOSTED':'SNAKE?!',col:'#5a1a7a',views:'1.1M',
+   com:[u('lawstudent_jen','wait, AuditKing was the one yelling though'),u('civics_nerd','watch the full video. the clerk did nothing wrong'),u('clout_goblin','unsubscribing from both of you (jk)')],
+   dm:'AuditKing told the KingCrew where you film. Expect hecklers on your next audit. Stay calm and keep rolling.',from:'📣 HEADS UP',btn:'BRING IT'};
+  case'challenge':return{head:'📺 NEW UPLOAD',title:'DEBATE ME. Live. '+ln+'. Loser admits it on camera 👑',word:'DEBATE ME',col:'#a3261c',views:'2.3M',
+   com:h==='calm'?[u('sidewalk_sam','your clip staying calm with the KingCrew has 2M views lol'),u('lawstudent_jen','bring the codex and you win this'),u('grandma_lurks','I will be there with snacks')]:[u('clout_goblin','you two are the best show online'),u('civics_nerd','please actually cite the law this time'),u('sidewalk_sam','KingCrew is mad mad')],
+   dm:'You think you know the law better than me? Prove it. '+ln+', in front of a crowd. Get the law right AND keep the crowd, or it\'s mine.',btn:'ACCEPT'};
+  case'lose':return{head:'📺 NEW UPLOAD',title:'I DESTROYED the fake auditor in a LIVE debate 👑',word:'DESTROYED',col:'#a3261c',views:'1.4M',
+   com:[u('lawstudent_jen','tbf half of what AuditKing said was wrong'),u('civics_nerd','read the codex and run it back'),u('clout_goblin','rematch when??')],
+   dm:'Rematch? Any time. I\'ll be at '+ln+'. Win the crowd by getting the law right and keeping your cool.',btn:'NEXT TIME'};
+  case'win':return{head:'📺 NEW UPLOAD',title:'I owe someone an apology.',word:'RESPECT',col:'#1d5a3a',views:'3.8M',
+   com:[u('grandma_lurks','the most wholesome thing on the internet'),u('lawstudent_jen','character development'),u('clout_goblin','the redemption arc 🥹')],
+   dm:'Took an L in front of everyone. You actually know the law. My fans are heading your way, and if you ever want a real collab, I\'m in. 👑',btn:'RESPECT',rew:r.rew};}
+ return null;}
+function rvCard(t){const r=RV();if(!r.card||SAVE.backlash||S.townBox||S.codexOpen||S.sbOpen)return;const C=rvCardData();if(!C){r.card=null;return;}
+ S.btns=[];H.fillStyle='rgba(5,6,8,.84)';H.fillRect(0,0,960,540);const x=170,y=66,w=620,h=410;H.fillStyle='#14171c';H.strokeStyle='#d93a2a';H.lineWidth=2;rr(x,y,w,h,12);H.fill();H.stroke();
+ txt(C.head,x+22,y+30,'bold 13px '+MONO,'#ff9e9e');txt('AuditKing · '+fmtN(rvKSubs())+' subscribers',x+w-22,y+30,'12px '+SANS,'#aab1bd','right');
+ rvThumb(x+22,y+46,256,144,C.word,C.col);let ty=y+66;wrapL(C.title,'bold 17px '+SANS,300).slice(0,3).forEach(s=>{txt(s,x+296,ty,'bold 17px '+SANS,'#fff');ty+=22;});
+ txt(C.views+' views · 2 hours ago',x+296,ty+2,'12px '+SANS,'#8a909a');ty+=26;
+ for(const c of C.com){const col=(CHATTERS.find(q=>q[0]===c[0])||[0,'#cfd3d8'])[1];txt(c[0],x+296,ty,'bold 11px '+SANS,col);ty+=15;wrapL(c[1],'12px '+SANS,300).slice(0,2).forEach(s=>{txt(s,x+296,ty,'12px '+SANS,'#d9dce1');ty+=15;});ty+=4;}
+ const by=y+214;H.fillStyle='#1c2028';H.strokeStyle='#3a404c';H.lineWidth=1;rr(x+22,by,256,128,8);H.fill();H.stroke();
+ txt(C.from||'💬 DM FROM AUDITKING',x+34,by+20,'bold 10px '+MONO,C.from?'#ffd23f':'#ff9e9e');let dy=by+40;wrapL(C.dm,'13px '+SANS,232).slice(0,6).forEach(s=>{txt(s,x+34,dy,'13px '+SANS,'#e8e8e8');dy+=17;});
+ if(C.rew){H.fillStyle='#13251a';H.strokeStyle='#53b848';rr(x+296,by+82,302,46,8);H.fill();H.stroke();txt('YOUR REWARD',x+447,by+99,'bold 9px '+MONO,'#53b848','center');txt('+'+fmtN(C.rew[0])+' subs  +5 cred  +$'+C.rew[1].toLocaleString(),x+447,by+118,'bold 12px '+MONO,'#9be39b','center');}
+ bigBtn(x+w/2-110,y+h-62,220,44,C.btn,()=>{const L=LOCMAP[r.loc];r.card=null;store();if(L&&r.ch!==2&&r.ch<4&&locInTown(L))S.mapSel=r.loc;},'#d93a2a');}
+/* while AuditKing is yelling, walking up and pressing talk reaches him, not the clerk */
+const _nearestRV=nearestNPC;nearestNPC=function(){const R=LV&&LV.rvS;if(R&&R.kind==='collab'&&R.ph==='yell'&&!R.n.done&&dP(R.n)<2.6)return R.n;return _nearestRV.apply(this,arguments);};
+
+/* =====================================================================
+   HALVERN CITY: the third town, a big city in another fictional state.
+   It opens once you've lived in Port Calder, at 75K subscribers and 8
+   tip-line assignments, and the move costs $60,000. Travel between all
+   three towns is free once you've moved there.
+   The familiar places get big-city names, towers and a skyline, plus
+   Halvern Avenue, the 14th Street subway and Trust Plaza (part 35).
+   Three city laws change the right answer:
+     film permits    only productions need one (tripods, lights, crews,
+                     holding the sidewalk); one person filming handheld
+                     doesn't, even for a paid channel
+     right to know   officers give name, rank, badge number and the
+                     reason for a stop, and say you can refuse a search
+     public plazas   privately owned plazas have to stay open to the
+                     public, under posted rules; the lobby is private
+   ===================================================================== */
+TOWN_NAME.halvern='Halvern City';
+const HAL_REQ={subs:75000,asg:8,cost:60000};
+const TOWN_ORDER=['bellmont','calder','halvern'];
+const halOpen=()=>!!SAVE.moved&&SAVE.subs>=HAL_REQ.subs&&tipl().done>=HAL_REQ.asg;
+const HAL_LOC={
+ post:{name:'Main Post Office',desc:'Halvern\'s main post office: a long marble lobby and a longer line. Posted rules apply, and staff have a say.',mapC:[70,135]},
+ dmv:{name:'Permits & Licenses',desc:'The city office for film permits, vendor licenses and parking placards. Numbered windows, long waits. Ask who actually needs a film permit.',mapC:[190,135]},
+ cityhall:{desc:'Halvern City Hall: a rotunda, a council chamber and a records office. Open to the public, under posted rules.',mapC:[310,135]},
+ library:{desc:'A branch of the Halvern Public Library. Open for reading, learning and expression, with conduct rules.',mapC:[430,135]},
+ federal:{name:'Federal Plaza',desc:'The sidewalk outside a federal office tower. The plaza and the steps belong to the federal government.',mapC:[550,135]},
+ court:{desc:'The criminal courthouse: security screening, a posted no-recording order and a courtroom down the hall. The sidewalk outside is a different story.',mapC:[70,235]},
+ police:{name:'Midtown Precinct',desc:'The public lobby of the Midtown Precinct. In Halvern, officers have to give their name and badge number when you ask.',mapC:[460,235]},
+ fire:{name:'Engine Co. 9',desc:'The open bay doors of a city firehouse and the busy sidewalk out front. Film crews love this block.',mapC:[560,235]},
+ transit:{name:'Halvern Bus Terminal',desc:'The city bus terminal concourse. Photos are allowed in public areas, under written rules.',mapC:[330,335]},
+ megamart:{name:'MegaMart Midtown',desc:'A three-story discount store off the avenue. Open to the public. But is it public?',mapC:[460,335]},
+ park:{name:'Union Green',desc:'A big city park with a permitted festival, food carts, street performers and pigeons everywhere.',mapC:[90,420]},
+ plaza:{name:'Riverside Galleria',desc:'A shopping center with a giant parking lot by the river. "Open to the public!" says the sign.',mapC:[330,440]},
+ campus:{name:'Halvern City College',desc:'The open quad of a public city college, with a library, a lecture hall and a student tabling fair.',mapC:[560,440]}};
+const HAL_TIPNAME={plaza:'Riverside Galleria',park:'Union Green',campus:'Halvern City College',avenue:'Halvern Avenue',subway:'the 14th Street subway',tplaza:'Trust Plaza'};
+const HAL_EV={post:['permit','rtk'],cityhall:['permit','rtk'],library:['permit'],dmv:['permit','permit'],police:['permit','rtk','rtk'],federal:['permit','rtk','shoot'],
+ plaza:['permit','shoot'],park:['permit','shoot','rtk'],court:['permit','rtk'],transit:['permit','rtk'],campus:['permit','shoot'],megamart:['permit'],fire:['permit','rtk','shoot']};
+LAW_EV.push('permit','rtk','shoot');
+
+/* ---------- the three laws, in the codex ---------- */
+Object.assign(CODEX,{
+ h_permit:{t:'Halvern: film permits are for productions',b:['Halvern requires a film permit only for productions that take over public space: tripods, lights, film vehicles, crews, or holding people on the sidewalk.','One person filming handheld needs no permit, even for a channel that makes money. Big cities like New York work the same way.','A permit lets a production use the space and politely ask people to wait. It doesn\'t let them stop the public from filming what\'s in plain view.']},
+ h_rtk:{t:'Halvern: the Right to Know law',b:['When Halvern officers stop or question you, they must tell you their name, rank and badge number, and why they stopped you.','Before a search based on your consent, they must tell you that you can say no. If the stop ends without an arrest or a ticket, they offer you a business card.','New York City passed a law like this in 2018. Halvern still has no stop-and-identify law, so outside a traffic stop you don\'t have to give your name.']},
+ h_plaza:{t:'Halvern: public plazas',b:['Some towers got permission to build extra floors in exchange for a plaza that stays open to the public. The owner still owns the land.','The owner can post reasonable rules, like no skateboarding or no amplified sound. It can\'t close the plaza during open hours or throw out people using it lawfully, and that includes taking photos and filming.','The tower\'s lobby is different. That\'s private, and the owner can keep you out. In this game Halvern\'s rules work this way. Real cities with these plazas, like New York, have similar but more detailed rules.']}});
+CODEX_ORDER.push('h_permit','h_rtk','h_plaza');
+
+/* ---------- people and conversations for the new laws ---------- */
+const HL_COP={skin:'#b9876a',shirt:'#2b3a66',pants:'#1c2233',copcap:1,badge:1,belt:1,hair:'short',hairC:'#1a1410'};
+const HL_LOOK={pa:{skin:'#e0b08c',shirt:'#1f1f22',pants:'#5a5d4a',cap:'#1f1f22',hair:'short',hairC:'#6b4a2a',lanyard:'#e2702b'},
+ dir:{skin:'#c99a76',shirt:'#3a3d42',pants:'#2b2d33',hair:'side',hairC:'#9a9a9a',beard:1,glasses:1},
+ act1:{skin:'#8d5a3b',shirt:'#b59c7a',pants:'#3a3d42',tie:'#7a1f2b',hair:'short',hairC:'#151010'},
+ act2:{skin:'#f1c9a5',shirt:'#2a2f3a',pants:'#2a2f3a',hair:'bun',hairC:'#9a3a22'},
+ cam:{skin:'#e3b98f',shirt:'#1f1f22',pants:'#2b2d33',beanie:'#1f1f22',hair:'short',hairC:'#3a2418',beard:1}};
+Object.assign(ENC,{
+ hl_permit:{loc:'any',arch:'police',temper:'by-the-book',name:'Officer',charge:'Filming without a permit',clip:'An officer says I need a permit to film',start:'a',look:HL_COP,nodes:{
+  a:{say:"Hey. You got a permit for that? Filming in this city takes a permit from the Film Office.",opts:[
+   {tone:'cite',text:"Not for this. Halvern only requires permits for tripods, lights, crews or blocking the sidewalk. I'm one person, handheld.",acc:'correct',why:'Right. Halvern\'s film permits are for productions that take up public space. Filming handheld from a public sidewalk needs no permit, even for a channel that makes money.',fx:{cred:6},next:'b',codex:'h_permit'},
+   {tone:'polite',text:"What kind of filming needs a permit, officer?",acc:'correct',why:'Asking which rule applies is always fair, and here it makes the officer check.',fx:{cred:3},next:'c',codex:'h_permit'},
+   {tone:'escalate',text:"Permits are unconstitutional. I never need one for anything.",acc:'over',why:'Too far. Cities can require permits for film shoots that block sidewalks or set up equipment. They just can\'t require one for a person filming handheld.',fx:{cred:-2,drama:2,risk:8},next:'d',codex:'h_permit'},
+   {tone:'comply',text:"Oh, sorry. I'll stop filming.",why:'You didn\'t have to. No permit is needed to film handheld from a public sidewalk in Halvern.',fx:{cred:-3},next:'e'}]},
+  b:{say:"(Into the radio.) ...Sarge says handheld's fine. No tripod, no lights, and don't block the sidewalk.",mood:'neutral',opts:[
+   {tone:'polite',text:"Thanks for checking. Can I get your name and badge number?",acc:'correct',why:'Under Halvern\'s Right to Know law, officers have to give their name, rank and badge number when you ask.',fx:{cred:3},next:'f',codex:'h_rtk'},
+   {tone:'sarcastic',text:"Glad we cleared that up.",fx:{drama:1},next:'g'}]},
+  c:{say:"Commercial filming. You make money off this channel, right?",opts:[
+   {tone:'cite',text:"Money isn't the test. The rule is about equipment and taking up space, and I've got neither.",acc:'correct',why:'Halvern\'s permit rule turns on tripods, lights, vehicles and taking over public space, not on whether you make money.',fx:{cred:5},next:'b',codex:'h_permit'},
+   {tone:'comply',text:"Yeah, I monetize. I guess I need one, then.",acc:'wrong',why:'No. A paid channel filming handheld still doesn\'t need a permit in Halvern.',fx:{cred:-3},next:'e',codex:'h_permit'}]},
+  d:{say:"Nobody said never. I said that camera. Do you have a tripod? A crew?",mood:'angry',provoke:3,opts:[
+   {tone:'cite',text:"No. Just me and a phone. That doesn't need a permit here.",acc:'correct',why:'Exactly. Handheld, no crew, not blocking anything: no permit needed in Halvern.',fx:{cred:3,risk:-6},next:'b',codex:'h_permit'},
+   {tone:'escalate',text:"None of your business.",fx:{drama:2,risk:10},next:'g'}]},
+  e:{say:"Good. Get a permit from the Film Office if you want to shoot here.",mood:'neutral',end:'ok'},
+  f:{say:"Officer Ana Reyes, Midtown Precinct, shield 5512. Here's my card.",mood:'neutral',flag:'hl_card',end:'ok'},
+  g:{say:"Whatever. Just keep the sidewalk clear.",mood:'angry',end:'ok'}}},
+ hl_permit_in:{loc:'any',arch:'supervisor',temper:'by-the-book',name:'Building Manager',clip:'A manager says I need a city film permit',start:'a',look:TW_LOOK.mgr,nodes:{
+  a:{say:"Excuse me. Filming in a city building takes a permit from the Film Office. Do you have one?",opts:[
+   {tone:'cite',text:"Halvern's film permits are for productions: tripods, lights, crews. I'm one person, handheld, in the public area.",acc:'correct',why:'Right. Halvern only requires film permits for productions that set up equipment or take over space. Posted building rules can still limit where you film.',fx:{cred:5},next:'b',codex:'h_permit'},
+   {tone:'polite',text:"Is there a posted rule about filming in here?",acc:'correct',why:'Good question. In a government building, posted, viewpoint-neutral rules are what count, not a permit you were never required to get.',fx:{cred:4},next:'c',codex:'h_permit'},
+   {tone:'comply',text:"No. I'll put it away.",why:'You didn\'t have to. No permit is needed for handheld filming in the public parts of a public building.',fx:{cred:-3},next:'d'},
+   {tone:'escalate',text:"I don't need anyone's permission for anything.",acc:'over',why:'Too broad. Buildings can post reasonable rules, like no filming staff screens. You just don\'t need a film permit.',fx:{drama:2,cred:-1},next:'c'}]},
+  b:{say:"...I'll double-check with the Film Office. If you're not blocking anyone, I suppose it's fine.",mood:'neutral',end:'ok'},
+  c:{say:"The posted rule is no filming staff screens or behind the counter. That's it.",mood:'neutral',opts:[
+   {tone:'polite',text:"Fair. I'll keep the screens out of the shot.",acc:'correct',why:'Following a posted, reasonable rule keeps your footage clean.',fx:{cred:4},next:'b'},
+   {tone:'sarcastic',text:"So no permit after all. Shocking.",fx:{drama:1},next:'b'}]},
+  d:{say:"Thank you. The Film Office is on Fourth Avenue.",mood:'neutral',end:'ok'}}},
+ hl_stop:{loc:'any',arch:'police',temper:'nervous',name:'Officer',charge:'Obstruction',clip:'An officer stops me on the street',start:'a',look:HL_COP,nodes:{
+  a:{say:"Hold up a second. What are you filming? Where are you headed today?",mood:'neutral',opts:[
+   {tone:'cite',text:"Before I answer: Halvern's Right to Know law says you tell me your name, rank and badge number, and why you stopped me.",acc:'correct',why:'Halvern\'s Right to Know law: during a stop, officers must identify themselves and explain why they stopped you.',fx:{cred:6},next:'b',codex:'h_rtk'},
+   {tone:'polite',text:"Am I being detained, or am I free to go?",acc:'correct',why:'The key question. If you\'re not detained, you can politely decline to answer and walk away.',fx:{cred:4},next:'c',codex:'stopid'},
+   {tone:'comply',text:"Sure! Here's my ID. I'm filming for my channel, and I'm headed to the deli...",why:'Legal, but you didn\'t have to answer any of it. Halvern has no stop-and-identify law.',fx:{cred:-2,risk:-4},next:'b'},
+   {tone:'escalate',text:"I don't talk to cops. Get out of my face.",acc:'wrong',why:'You can stay silent, but insults and getting in an officer\'s face escalate fast. Ask whether you\'re detained instead.',fx:{drama:3,risk:15,cred:-3},next:'d'}]},
+  b:{say:"Officer Dale Kim, Midtown Precinct, shield 4417. Somebody called about a person filming outside the bank. Mind if I take a look in your bag?",opts:[
+   {tone:'cite',text:"I don't consent to any searches.",acc:'correct',why:'You can always refuse a consent search. Halvern\'s law even makes officers tell you that you can say no.',fx:{cred:5},next:'e',codex:'h_rtk'},
+   {tone:'comply',text:"Sure, go ahead.",why:'Legal, but you gave up a right. Without your consent, officers need a warrant or probable cause to search your bag.',fx:{cred:-2},next:'f'},
+   {tone:'escalate',text:"Touch my bag and I'll sue you and the whole city.",acc:'over',why:'A simple "I don\'t consent" does the job. Threats only raise the temperature.',fx:{drama:2,risk:8},next:'e'}]},
+  c:{say:"You're not detained. I'm just asking some questions.",mood:'neutral',opts:[
+   {tone:'polite',text:"Then I'll decline to answer and be on my way. Have a good one.",acc:'correct',why:'Right. If you\'re not detained, you don\'t have to answer questions. Halvern has no stop-and-identify law.',fx:{cred:5},next:'g',codex:'stopid'},
+   {tone:'cite',text:"Then can I get your name and badge number first?",acc:'correct',why:'Halvern\'s Right to Know law requires officers to give their name, rank and badge number when asked.',fx:{cred:4},next:'b',codex:'h_rtk'}]},
+  d:{say:"Watch your tone. I asked a simple question.",mood:'angry',provoke:4,opts:[
+   {tone:'polite',text:"Fair. Am I being detained?",acc:'correct',why:'Calm and to the point. That question protects you without escalating.',fx:{risk:-10,cred:2},next:'c',codex:'stopid'},
+   {tone:'escalate',text:"I'll say whatever I want.",fx:{drama:3,risk:20},next:'h'}]},
+  e:{say:"That's your right. We're done here. Here's my card. It's the law.",mood:'neutral',flag:'hl_card',end:'ok'},
+  f:{say:"(Looks through your bag.) ...Phone chargers and a granola bar. Okay. Here's my card.",mood:'neutral',flag:'hl_card',end:'ok'},
+  g:{say:"Suit yourself. Have a good day.",mood:'neutral',end:'ok'},
+  h:{say:"You're not detained. Go film something else.",mood:'angry',end:'ok'}}},
+ hl_pa:{loc:'any',arch:'worker',temper:'nervous',name:'Production Assistant',clip:'A film crew says I can\'t film their set',start:'a',look:HL_LOOK.pa,nodes:{
+  a:{say:"Hey, hold up! We're rolling. And no filming the set, okay? It's a closed set.",mood:'angry',opts:[
+   {tone:'polite',text:"Sure, I'll hold till you cut. I'll keep filming from out here.",acc:'correct',why:'Waiting a moment is good manners. But a film permit lets a production use the space, not stop the public from filming what\'s in plain view.',fx:{cred:5},next:'b',codex:'h_permit'},
+   {tone:'cite',text:"Your permit covers the sidewalk, not the public. I can film anything I can see from here.",acc:'correct',why:'Right. A permit doesn\'t give a production the power to ban filming from public space. Only police can give lawful orders, and filming isn\'t a crime.',fx:{cred:4,drama:1},next:'c',codex:'h_permit'},
+   {tone:'comply',text:"Oh, sorry! Camera's off.",why:'You didn\'t have to. Filming a movie set from a public sidewalk is legal.',fx:{cred:-3},next:'d',srcOff:1},
+   {tone:'escalate',text:"(Walk right through the shot.)",why:'Not illegal on a public sidewalk, but wrecking a take just to make a point costs you your viewers\' respect.',fx:{drama:3,cred:-3},next:'e'}]},
+  b:{say:"Oh. Okay, thanks for holding. Honestly, film all you want. Just stay behind the cones while we're rolling.",mood:'happy',opts:[
+   {tone:'polite',text:"Deal. What are you shooting?",fx:{cred:2},next:'f'},
+   {tone:'neutral',text:"Will do.",next:'g'}]},
+  c:{say:"I mean... we have a permit. It says so right on the sign.",opts:[
+   {tone:'cite',text:"It lets you use the space and ask people to wait. It doesn't make filming you illegal.",acc:'correct',why:'Exactly. Productions can ask, and most people are happy to wait a moment. They can\'t order the public around.',fx:{cred:4},next:'b',codex:'h_permit'},
+   {tone:'sarcastic',text:"Cool sign. Did you laminate it yourself?",fx:{drama:1,cred:-1},next:'g'}]},
+  d:{say:"Thanks! You're a lifesaver.",mood:'happy',end:'ok'},
+  e:{say:"CUT! Are you kidding me?! That was the take!",mood:'angry',flag:'hl_ruined',end:'ok'},
+  f:{say:"A cop show. Midtown Blue, season four. The one in the tan suit is the detective. Don't tell anyone I said the coffee is better than the acting.",mood:'happy',flag:'hl_scoop',end:'ok'},
+  g:{say:"Okay. Rolling again in thirty!",mood:'neutral',end:'ok'}}}});
+for(const ek of['hl_permit','hl_permit_in','hl_stop','hl_pa'])for(const nk in ENC[ek].nodes)(ENC[ek].nodes[nk].opts||[]).forEach((o,i)=>{const r=ek+'.'+nk+'.'+i;OREF.set(o,r);OBY[r]=o;});
+
+/* ---------- switching to and from Halvern ---------- */
+const HAL_NOTE='Halvern City is in a fictional state with no stop-and-identify law. City law limits film permits to productions, makes officers identify themselves, and keeps public plazas open.';
+const _applyTownH=applyTown;
+applyTown=function(t){_applyTownH(t==='halvern'?'bellmont':t);TOWN=t;if(t!=='halvern')return;
+ for(const l of LOCS){const c=HAL_LOC[l.id];if(!c)continue;if(c.name)l.name=c.name;l.desc=c.desc;}
+ for(const k in HAL_TIPNAME)TIPNAME[k]=HAL_TIPNAME[k];
+ for(const k in HAL_EV)EVSET[k]=(EVSET[k]||[]).concat(HAL_EV[k]);
+ STATE_NOTE=HAL_NOTE;CODEX.stopid.b[2]='Drivers still have to show a license during a traffic stop. '+STATE_NOTE;};
+function townXY(l){if(TOWN==='calder')return l.mapC||(CAL_LOC[l.id]&&CAL_LOC[l.id].mapC)||null;if(TOWN==='halvern')return l.mapH||(HAL_LOC[l.id]&&HAL_LOC[l.id].mapC)||null;return null;}
+function townHdr(){return TOWN==='calder'?['PORT CALDER','#9fe0ff',300]:TOWN==='halvern'?['HALVERN CITY','#ffd27f',304]:['TOWN OF BELLMONT','#8a909a',326];}
+townBtnLabel=function(){const nx=!SAVE.moved?'calder':!SAVE.movedH?'halvern':null;
+ if(nx&&TOWN!==nx&&(nx==='calder'?calOpen():halOpen()))return'🧭 TRAVEL  NEW!';return'🧭 TRAVEL';};
+
+/* ---------- the travel box: all three towns ---------- */
+townBox=function(t){if(!S.townBox)return;S.btns=[];
+ H.fillStyle='rgba(5,6,8,.86)';H.fillRect(0,0,960,540);const X0=140,Y0=34,W=680,Hh=472;
+ H.fillStyle='#121821';H.strokeStyle='#5fb3d9';H.lineWidth=2;rr(X0,Y0,W,Hh,12);H.fill();H.stroke();btn(X0,Y0,W,Hh,()=>{});
+ txt('🧭 WHERE TO?',480,Y0+38,'bold 22px '+MONO,'#9fe0ff','center');
+ txt('Your channel, money, gear and crew come with you. Each town has its own laws.',480,Y0+62,'13px '+SANS,'#aab0b8','center');
+ const fm=n=>fmtN(n),rows=[
+  {k:'bellmont',ic:'🏘',laws:['The town you started in.','No stop-and-identify law. One-party consent.'],moved:true},
+  {k:'calder',ic:'⚓',laws:['Give your name if detained. All-party consent','for private talks. Stay 25 feet back from police.'],moved:!!SAVE.moved,cost:CAL_REQ.cost,
+   req:[[SAVE.subs>=CAL_REQ.subs,fm(CAL_REQ.subs)+' subs'],[tipl().done>=CAL_REQ.asg,CAL_REQ.asg+' assignments'],[SAVE.money>=CAL_REQ.cost,'$'+CAL_REQ.cost.toLocaleString()]],mv:()=>{SAVE.moved=true;}},
+  {k:'halvern',ic:'🏙',laws:['Film permits are only for productions. Officers','must ID themselves. Public plazas stay open.'],moved:!!SAVE.movedH,cost:HAL_REQ.cost,
+   req:[[!!SAVE.moved,'live in Port Calder'],[SAVE.subs>=HAL_REQ.subs,fm(HAL_REQ.subs)+' subs'],[tipl().done>=HAL_REQ.asg,HAL_REQ.asg+' assignments'],[SAVE.money>=HAL_REQ.cost,'$'+HAL_REQ.cost.toLocaleString()]],mv:()=>{SAVE.movedH=true;}}];
+ rows.forEach((r,i)=>{const y=Y0+80+i*118,here=TOWN===r.k;
+  H.fillStyle=here?'#17212c':'#151b23';H.strokeStyle=here?'#5fb3d9':'#262d38';H.lineWidth=here?2:1;rr(X0+20,y,W-40,106,9);H.fill();H.stroke();
+  txt(r.ic+'  '+TOWN_NAME[r.k].toUpperCase(),X0+40,y+30,'bold 17px '+MONO,here?'#9fe0ff':'#e8e8e8');
+  r.laws.forEach((s,j)=>txt((j?'   ':'⚖  ')+s,X0+40,y+54+j*18,'13px '+SANS,'#ffd27f'));
+  if(here){txt('YOU ARE HERE',X0+W-46,y+58,'bold 13px '+MONO,'#5fb3d9','right');return;}
+  if(r.moved){bigBtn(X0+W-226,y+30,180,44,'GO  ▶',()=>{S.townBox=false;setTown(r.k);note('Welcome back to '+TOWN_NAME[r.k]);},'#5fb3d9');return;}
+  let x=X0+40;H.font='12px '+SANS;for(const q of r.req){const s=(q[0]?'✓ ':'✗ ')+q[1];txt(s,x,y+94,'12px '+SANS,q[0]?'#7be08a':'#ff7a6e');x+=H.measureText(s).width+18;}
+  if(r.req.every(q=>q[0]))bigBtn(X0+W-226,y+24,180,44,'MOVE  $'+r.cost.toLocaleString(),()=>{SAVE.money-=r.cost;r.mv();S.townBox=false;setTown(r.k);note('Welcome to '+TOWN_NAME[r.k]);},'#5fb3d9','bold 13px '+MONO);
+  else{H.fillStyle='#1a1f27';rr(X0+W-226,y+24,180,44,7);H.fill();txt('🔒 LOCKED',X0+W-136,y+52,'bold 14px '+MONO,'#5c626c','center');}});
+ smallBtn(410,Y0+Hh-46,140,34,'CLOSE',()=>{S.townBox=false;});};
+
+/* ---------- the Halvern City town map ---------- */
+function mapBackH(t){bg('#0e1319');
+ H.fillStyle='#0f2738';H.fillRect(596,52,34,488);
+ H.fillStyle='#161d26';for(let x=0;x<590;x+=74)for(let y=56;y<540;y+=62)rr(x+9,y+7,60,48,4),H.fill();
+ H.fillStyle='#1e3a24';rr(24,352,140,160,10);H.fill();H.fillStyle='#24452b';for(let i=0;i<14;i++)circ(40+((i*53)%120),372+((i*37)%120),6),H.fill();
+ H.strokeStyle='#273240';H.lineWidth=7;for(let x=4;x<596;x+=74){H.beginPath();H.moveTo(x,52);H.lineTo(x,540);H.stroke();}for(let y=59;y<540;y+=62){H.beginPath();H.moveTo(0,y);H.lineTo(596,y);H.stroke();}
+ H.strokeStyle='#2f3b4a';H.lineWidth=11;H.beginPath();H.moveTo(0,190);H.lineTo(596,190);H.stroke();
+ H.strokeStyle='#4f6a7a';H.lineWidth=4;H.setLineDash([9,5]);H.beginPath();H.moveTo(0,286);H.lineTo(596,286);H.stroke();H.setLineDash([]);
+ const tx=((t*46)%760)-80;H.fillStyle='#c9ced6';rr(tx,281,46,10,3);H.fill();H.fillStyle='#2f5597';H.fillRect(tx+2,288,42,2);
+ H.fillStyle='#33404f';H.fillRect(590,180,40,20);H.fillStyle='#4a5563';for(let x=594;x<630;x+=8)H.fillRect(x,176,2,28);
+ for(let i=0;i<46;i++){const x=12+((i*131)%570),y=64+((i*71)%460);if(x>20&&x<170&&y>346&&y<516)continue;const on=Math.sin(t*.7+i*1.7)>.2;H.fillStyle=on?'rgba(255,214,140,.22)':'rgba(255,214,140,.07)';H.fillRect(x,y,3,3);}
+ H.strokeStyle='rgba(140,190,220,.18)';H.lineWidth=1.2;for(let i=0;i<8;i++){const y=80+i*60,o=Math.sin(t*1.4+i)*2;H.beginPath();H.moveTo(602,y);H.quadraticCurveTo(608,y-3+o,614,y);H.quadraticCurveTo(620,y+3-o,626,y);H.stroke();}}
+
+/* ---------- the big-city look: sky, signs, towers and a skyline ---------- */
+const _clearH=gl.clearColor.bind(gl);gl.clearColor=(r,g2,b,a)=>TOWN==='halvern'&&r>.5?_clearH(.66,.73,.8,a):_clearH(r,g2,b,a);
+const _t3dH=text3D;text3D=function(g,s,m,sz,col){if(TOWN==='halvern'&&typeof s==='string'){
+  if(s==='CITY OF BELLMONT')s='CITY OF HALVERN';else if(s==='CITY PARK')s='UNION GREEN';else if(s==='MAPLE')s='RIVERSIDE';else if(s==='CROSSING')s='GALLERIA';else s=s.replace('BELLMONT','HALVERN');}
+ return _t3dH(g,s,m,sz,col);};
+const HAL_SHOPS=[['DELI','#2f5a3f'],['BODEGA','#b3261e'],['PIZZA','#a83a2e'],['BAGELS','#c9a04a'],['NAIL SALON','#d06a8a'],['PHARMACY','#3d7bd9'],['DRY CLEAN','#2a6f6f'],['NOODLES','#b3392e'],
+ ['COFFEE','#2f6f4f'],['BANK','#24324f'],['SHOES','#5a3d5c'],['PHONE FIX','#e2702b'],['HALAL','#3f7a45'],['DINER','#b3261e'],['GYM','#1f1f22'],['TACOS','#e2a03b'],['DUMPLINGS','#7a1f2b'],['OPTICIAN','#2f4f8f']];
+const HAL_COLS=['#7d8794','#9aa3ad','#5d7f9e','#b8b2a6','#8f4535','#a65a45','#c9c2b2','#6a7380','#8a7a68'];
+// towers across the street, in place of Bellmont's two-story shops
+function halFar(X,xa,xb,zf,seed){const R=rngF(seed+5),RY=M4.RY(Math.PI);let x=xa;
+ while(x<xb-4){const w=Math.min(xb-x,8+R()*7),cx=x+w/2,s=HAL_SHOPS[(R()*HAL_SHOPS.length)|0],h=10+R()*28,col=HAL_COLS[(R()*HAL_COLS.length)|0],glass=R()<.3,gc=glass?[.6,.73,.84]:[.27,.35,.43];
+  const W=new Geo();X.walls.push({nx:0,nz:-1,cx,cz:zf,g:W});
+  W.box(T(cx,h/2,zf+5.25),w,h,10,col,.03);W.box(T(cx,h+.15,zf+5.25),w+.2,.3,10.2,shade(col,.8),.02);
+  const n=Math.max(2,Math.round((w-1.2)/1.7)),cw=(w-1.2)/n;
+  for(let y=4.8;y<h-1;y+=2.8){if(glass)W.box(T(cx,y,zf-.02),w-.7,1.5,.04,gc,0,0);else for(let i=0;i<n;i++)W.box(T(cx-w/2+.6+(i+.5)*cw,y,zf-.02),cw*.6,1.4,.04,gc,0,0);}
+  W.box(T(cx,1.9,zf-.03),w-.2,3.8,.06,shade(col,.68),.01);W.box(T(cx-w*.16,1.35,zf-.07),w*.5,1.9,.04,[.55,.68,.76],.015,0);W.box(T(cx+w*.3,1.15,zf-.07),1.1,2.3,.04,'#2a2d31',.015);
+  W.box(mm(T(cx,2.75,zf-.45),M4.RX(-.35)),w*.72,.06,.9,s[1],.02);W.box(T(cx,3.35,zf-.09),s[0].length*.3+.6,.42,.05,'#1f1f22',.012);text3D(W,s[0],mm(T(cx,3.3,zf-.12),RY),.06,[.95,.9,.75]);
+  if(R()<.35){const tx=cx+(R()-.5)*(w-4);for(const[a,b]of[[-.6,-.6],[.6,-.6],[-.6,.6],[.6,.6]])W.cyl(T(tx+a,h+.9,zf+6+b),.06,.06,1.6,'#5a3d28',5,.01);W.cyl(T(tx,h+2.6,zf+6),1,1,1.9,'#7a5236',10,.02);W.cyl(T(tx,h+3.9,zf+6),1.05,0,.8,'#5a3d28',10,.015);}
+  X.solids.push([x,x+w,zf-.05,zf+10.5]);x+=w+.15;}}
+// a skyline on both sides, well behind everything you can walk to
+function halSkyline(X){if(X.noSky)return;const R=rngF(91+(EXPID||'').length*17),g=X.g,B=X.bounds||[-30,30,-20,20];
+ const zN=Math.min(B[2],X.room?X.room[2]:B[2])-26,zF=(X.street?X.street.zf+12:B[3]+20);
+ for(const[z0,dir]of[[zN,-1],[zF,1]])for(let x=B[0]-70;x<B[1]+70;){const w=7+R()*9,h=20+R()*55,d=8+R()*8,z=z0+dir*(R()*28+d/2),c=HAL_COLS[(R()*HAL_COLS.length)|0],cx=x+w/2,fz=z-dir*(d/2+.03);
+  g.box(T(cx,h/2,z),w,h,d,c,.03);for(let y=3.2;y<h-1;y+=2.7)g.box(T(cx,y,fz),w-.9,1.15,.05,shade(c,.6),0,0);
+  if(R()<.3){g.box(T(cx,h+1.5,z),w*.55,3,d*.55,c,.02);g.cyl(T(cx,h+5.5,z),.09,.06,5,'#9aa0a8',5,.01);}x+=w+.8+R()*3;}}
+const _farSideH=farSide;farSide=function(X,xa,xb,zf,seed){if(TOWN==='halvern'&&!X.noFar)return halFar(X,xa,xb,zf,seed);return _farSideH(X,xa,xb,zf,seed);};
+const _expandH=expandWorld;expandWorld=function(X,id){const r=_expandH(X,id);if(TOWN==='halvern')halSkyline(X);return r;};
+// bigger crowds, city names
+const _spawnCrowdH=spawnCrowd;spawnCrowd=function(){const id=WORLD.id,c=CROWD_N[id];if(TOWN!=='halvern'||!c)return _spawnCrowdH();
+ const keep=c,kn=NAMES_ST[id];CROWD_N[id]=[Math.round(c[0]*1.3),c[1]];if(!kn)NAMES_ST[id]=['Pedestrian','Commuter','Tourist','Office Worker','Food Courier','Passerby'];
+ const D0=CROWD_DENS.slice();CROWD_DENS[0]=Math.round(D0[0]*.68);CROWD_DENS[1]=Math.round(D0[1]*.8);
+ try{_spawnCrowdH();}finally{CROWD_N[id]=keep;CROWD_DENS[0]=D0[0];CROWD_DENS[1]=D0[1];if(!kn)delete NAMES_ST[id];}};
+const halTxt=s=>typeof s==='string'?s.replace(/Bellmont/g,'Halvern').replace(/bellmont/g,'halvern').replace(/BELLMONT/g,'HALVERN'):s;
+const _pickHT=pickComments;pickComments=function(V){const r=_pickHT(V);return TOWN==='halvern'?r.map(c=>c.map(halTxt)):r;};
+const _titlesH=titlesFor;titlesFor=function(E){const r=_titlesH(E);if(TOWN==='halvern')for(const t of r)if(t&&t.text)t.text=halTxt(t.text);return r;};
+
+/* ---------- Halvern events: permit checks, Right to Know stops, a TV shoot ---------- */
+const _evStartH=evStart;evStart=function(kind){
+ if(kind==='permit'||kind==='rtk'||kind==='shoot'){if(TOWN!=='halvern'||!LV||(LV.rvS&&LV.rvS.kind!=='fans'))return false;
+  if(kind==='shoot')return hlShoot();
+  if(kind==='permit'&&WORLD.room&&!outdoors())return hlManager();
+  return kind==='permit'?hlOfficer('hl_permit',['You got a permit for that?','Hold on a second.'],'🚓 OFFICER','An officer has spotted your camera.',['cop spotted the camera','"you got a permit for that?" incoming','handheld needs no permit here','Halvern permit rules, careful']):
+   hlOfficer('hl_stop',['Hold up a second.','Can I talk to you?'],'🚓 STREET STOP','An officer is walking over to ask you questions.',['street stop incoming','ask for the badge number!','Right to Know law 👀','am I being detained?']);}
+ return _evStartH(kind);};
+function hlOfficer(enc,barks,title,msg,chat){if(LV.hlE)return false;const p=calFar(12,28);if(!p)return false;
+ const n=evNPC(enc,Object.assign({},HL_COP,{skin:SKINS[(Math.random()*6)|0]}),null,p.x,p.z,0,{barks});
+ LV.hlE={n,ph:'wait',t:0,title,msg,chat};return true;}
+function hlManager(){if(LV.hlE)return false;const s=staffNPC();if(!s)return false;const p=twSpot(s.x+(Math.random()-.5)*2,s.z-1.2,true);if(!p)return false;
+ const n=evNPC('hl_permit_in',null,MGRNAME[WORLD.id]||'Building Manager',p.x,p.z,0,{barks:['Excuse me!','One moment, please.']});
+ LV.hlE={n,ph:'wait',t:0,staff:1,title:n.name.toUpperCase(),msg:'wants to talk about your camera',chat:['manager incoming','"do you have a permit?" 👀','no permit needed for handheld']};return true;}
+function hlCome(E,n,dt,sp){const N=WORLD.nav;E.rp=(E.rp||0)-dt;
+ if(E.rp<=0||!E.path){E.rp=1;const st=!!E.staff;E.path=N?(navLine(N,n,P,st)?[{x:P.x,z:P.z}]:navPath(N,n.x,n.z,P.x,P.z,st)||[{x:P.x,z:P.z}]):[{x:P.x,z:P.z}];}
+ const g=E.path[0]||{x:P.x,z:P.z};if(evWalk(n,g.x,g.z,sp,dt)&&E.path.length>1)E.path.shift();}
+function hlTick(dt){const E=LV.hlE;if(!E)return;const n=E.n;E.t+=dt;if(n.state==='talk'||LV.fight)return;
+ if(E.ph==='wait'){if(LV.rec&&E.t>3&&!LV.dlg&&!LV.shot){E.ph='come';E.t=0;toast(E.title,E.msg,'#9fc2ff');say(E.chat,3,.3);}else if(E.t>60&&!E.staff){n.state='off';LV.hlE=null;}return;}
+ if(E.ph==='come'){if(n.done){E.ph='go';E.t=0;E.path=null;return;}if(LV.dlg||LV.shot)return;
+  if(Math.hypot(P.x-n.x,P.z-n.z)<1.7){n.amp=0;n.yaw=Math.atan2(P.x-n.x,P.z-n.z);startDlg(n);return;}
+  hlCome(E,n,dt,1.8);if(E.t>70){E.ph='go';E.t=0;E.path=null;}return;}
+ if(E.ph==='go'){if(E.staff){LV.hlE=null;return;}
+  if(!E.dest){const p=calFar(14,40)||{x:n.x,z:n.z};E.dest=p;E.path=(WORLD.nav&&navPath(WORLD.nav,n.x,n.z,p.x,p.z,false))||[p];}
+  const g=E.path[0];if(g&&evWalk(n,g.x,g.z,1.6,dt))E.path.shift();if(!E.path.length||E.t>25){n.state='off';LV.hlE=null;}}}
+
+/* the TV shoot: a crew sets up on the sidewalk, rolls takes, and a PA guards the set */
+let SHOOT_M=null;
+function shootMesh(){if(SHOOT_M)return SHOOT_M;const tr=Geo.track;Geo.track=null;const g=new Geo();
+ const legs=(x,z,h)=>{for(const a of[0,2.1,4.2])g.box(mm(T(x+Math.sin(a)*.2,h/2,z+Math.cos(a)*.2),M4.RY(a),M4.RX(-.42)),.045,h*1.05,.045,'#2a2d31',0,0);};
+ legs(-2.6,0,1.05);g.box(T(-2.6,1.2,0),.7,.45,.42,'#1f1f22',.02);g.cyl(mm(T(-2.12,1.22,0),M4.RZ(Math.PI/2)),.13,.17,.36,'#2a2d31',10,.01);g.box(T(-2.85,1.52,0),.34,.2,.26,'#3a3d42',.01);g.box(T(-2.6,1.46,.22),.22,.06,.04,'#d93a2a',0,0);
+ for(const[lx,lz,ry]of[[.2,-1.4,.88],[3.8,-1.3,-.97]]){legs(lx,lz,.8);g.cyl(T(lx,1.5,lz),.025,.025,1.5,'#3a3d42',6,0);const B=mm(T(lx,2.35,lz),M4.RY(ry));g.box(B,.9,.7,.5,'#1f1f22',.02);g.box(mm(B,T(0,0,.26)),.84,.64,.02,[1,.98,.9],0,0);}
+ g.box(T(-4.6,.45,-1.2),.06,.9,.5,'#3a3d42',0,0);g.box(T(-4.1,.45,-1.2),.06,.9,.5,'#3a3d42',0,0);g.box(T(-4.35,.62,-1.2),.56,.06,.5,'#1f1f22',.01);g.box(T(-4.35,1.02,-1.44),.56,.36,.04,'#1f1f22',.01);text3D(g,'DIRECTOR',T(-4.35,1.02,-1.41),.011,[1,1,1]);
+ g.box(T(-5.2,.5,-.3),.6,1,.5,'#3a3d42',.02);g.box(T(-5.2,1.25,-.32),.7,.5,.08,'#1f1f22',.01);g.box(T(-5.2,1.25,-.27),.6,.4,.02,[.45,.62,.75],0,0);
+ for(const cx of[-6.4,5.6])for(const cz of[-.9,.5]){g.cyl(T(cx,.3,cz),.035,.17,.6,'#e2702b',8,.01);g.box(T(cx,.25,cz),.2,.08,.2,'#f2f0ea',0,0);g.box(T(cx,.02,cz),.4,.04,.4,'#e2702b',0);}
+ g.cyl(T(-7,.9,-1.7),.03,.03,1.8,'#7d8187',6,.01);g.box(T(-7,1.75,-1.7),1,.66,.03,'#f2f0ea',.01);text3D(g,'FILMING NOTICE',T(-7,1.94,-1.68),.016,[.1,.1,.12]);text3D(g,'MIDTOWN BLUE',T(-7,1.76,-1.68),.017,[.65,.12,.1]);text3D(g,'CITY PERMIT 2291',T(-7,1.58,-1.68),.013,[.25,.25,.28]);
+ g.box(T(-1.2,.012,-.9),3.6,.02,.05,'#141414',0,0);g.box(T(1.9,.012,-1.35),3.5,.02,.05,'#141414',0,0);
+ Geo.track=tr;return SHOOT_M=g.build();}
+function hlShoot(){if(LV.shoot)return false;const st=WORLD.street,B=WORLD.bounds;if(!st||!B)return false;const sz=st.zc-2.1;let best=null;
+ for(let i=0;i<40;i++){const x=B[0]+9+Math.random()*(B[1]-B[0]-16),d=Math.abs(x-P.x);if(d<14||d>34)continue;
+  if(WORLD.exit&&Math.abs(WORLD.exit.x-x)<10)continue;if(WORLD.solids.some(s=>s[1]>x-7.6&&s[0]<x+6.4&&s[3]>sz-2&&s[2]<sz+.9))continue;
+  if(!best||Math.abs(d-20)<Math.abs(best.d-20))best={x,d};}
+ if(!best)return false;const sx=best.x,R=Math.random;
+ const pa=evNPC('hl_pa',null,null,sx-7.6,sz+.3,Math.PI/2,{barks:['Hold the walk, please!','We\'re rolling!','Quiet on set!']});
+ const dir=evNPC(null,HL_LOOK.dir,'Director',sx-4.35,sz-1.15,Math.PI/2,{sit:1,barks:['From the top.','Again. With feeling.','Where\'s my coffee?']});
+ const cam=evNPC(null,HL_LOOK.cam,'Camera Operator',sx-3.1,sz-.5,Math.PI/2,{barks:['Speed.','Rolling.','Lens change, two minutes.']});
+ const a1=evNPC(null,HL_LOOK.act1,'Actor',sx+1.3,sz,Math.PI/2,{barks:['You were at the pier that night.','Don\'t lie to me, Vincent.']});
+ const a2=evNPC(null,HL_LOOK.act2,'Actor',sx+2.6,sz,-Math.PI/2,{barks:['I want my lawyer.','You\'ve got nothing, detective.']});
+ for(const n of[dir,cam,a1,a2])n.arch='worker';
+ LV.shoot={sx,sz,ph:'reset',t:0,T:0,pa,dir,cam,a1,a2,paE:{},i:0};
+ toast('🎬 FILM SHOOT','A TV crew is setting up on the sidewalk. They have a city permit.','#ffd27f');say(['is that a TV show??','film crew on the block 🎬','closed set? on a public sidewalk?','Midtown Blue is filming here!!','dont walk into the shot lol'],3,.3);return true;}
+const SHOOT_LINES=[[ 'a1','You were at the pier that night.'],['a2','I was home. Ask my sister.'],['a1','Your sister was in Gull Island.'],['a2','...I want my lawyer.']];
+function shootTick(dt){const Z=LV.shoot;if(!Z||Z.over)return;Z.t+=dt;Z.T+=dt;const{pa,dir,a1,a2,cam}=Z,mx=Z.sx+1.95,mz=Z.sz;
+ const bub=(s,c)=>evBub(mx-1,2.8,mz,s,c||'#ffd23f',1.6);
+ if(Z.ph==='reset'&&Z.t>9){Z.ph='roll';Z.t=0;Z.i=0;bub('ROLLING!','#ff5a4a');pa.bark='Rolling! Hold the walk!';pa.barkT=2.4;}
+ if(Z.ph==='roll'){if(Z.i===0&&Z.t>1.6){Z.i=1;dir.bark='...and ACTION!';dir.barkT=2;}
+  const k=Math.floor((Z.t-2.4)/2.6);if(k>=0&&k<SHOOT_LINES.length&&Z.i<k+2){Z.i=k+2;const[w,s]=SHOOT_LINES[k],n=w==='a1'?a1:a2;n.bark=s;n.barkT=2.4;n.mood=k%2?'angry':'neutral';}
+  if(Z.t>13.5){Z.ph='reset';Z.t=0;Z.takes=(Z.takes||0)+1;dir.bark=Z.takes%3?'CUT! Again, from the top.':'CUT! That\'s a print. Moving on!';dir.barkT=2.6;bub('CUT!');}
+  if(Math.abs(P.x-mx)<3.4&&Math.abs(P.z-mz)<1.7&&!LV.dlg){Z.ph='reset';Z.t=0;Z.ruined=(Z.ruined||0)+1;LV.flags.hl_walkon=1;dir.bark='CUT! CUT! Who is THAT?!';dir.barkT=3;dir.mood='angry';bub('CUT!','#ff5a4a');
+   say(['bro walked into a TV show 💀','CUT CUT CUT','you\'re on Midtown Blue now','the director is FUMING','main character energy'],4,.1);addStat('drama',1);}}
+ if(LV.flags.hl_ruined&&!Z.fr){Z.fr=1;Z.ph='reset';Z.t=0;dir.bark='CUT! Are you kidding me?!';dir.barkT=3;dir.mood='angry';bub('CUT!','#ff5a4a');}
+ // the PA comes to talk when you film close to the set, then goes back to the cones
+ if(!pa.done&&pa.state!=='talk'&&!LV.dlg&&!LV.shot&&!LV.fight){const d=Math.hypot(P.x-pa.x,P.z-pa.z),ds=Math.hypot(P.x-mx,P.z-mz);
+  if(Z.paGo||(LV.rec&&ds<11)){Z.paGo=1;if(d<1.6){pa.amp=0;pa.yaw=Math.atan2(P.x-pa.x,P.z-pa.z);startDlg(pa);}else hlCome(Z.paE,pa,dt,2.1);}}
+ if(pa.done&&pa.state!=='talk'&&!Z.paHome){if(evWalk(pa,Z.sx-7.6,Z.sz+.3,1.6,dt)){Z.paHome=1;pa.yaw=Math.PI/2;}}
+ for(const n of[a1,a2,cam])if(n.state!=='talk'){n.amp=0;}
+ if(evFilming(mx,mz,22))evClip('A TV show films on my street',2,1,'shoot');
+ if(Z.T>200&&Math.hypot(P.x-mx,P.z-mz)>18&&!LV.dlg){Z.over=1;for(const n of[pa,dir,cam,a1,a2])n.state='off';toast('🎬 THAT\'S A WRAP','The TV crew packed up and moved on.','#cfd3d8');}}
+const _drawTrafficH=drawTraffic;drawTraffic=function(){_drawTrafficH();if(!LV||!WORLD)return;const Z=LV.shoot;if(Z&&!Z.over)draw(shootMesh(),T(Z.sx,0,Z.sz));};
+const _goalEvH=GOALS.event.ok;GOALS.event.ok=()=>_goalEvH()||!!LV.flags.evc_shoot||!!LV.flags.evc_eltrain;
+// city noise: horns now and then
+function hlAmb(dt){if(typeof sHorn!=='function'||!outdoors()||!WORLD.street)return;if(Math.random()<dt*.1){const st=WORLD.street;sHorn(P.x+(Math.random()<.5?-1:1)*(10+Math.random()*25),st.zc+3+Math.random()*4,Math.random()<.15);}}
+const _evTickH=evTick;evTick=function(dt,t){_evTickH(dt,t);if(!LV||!LV.ev||TOWN!=='halvern')return;hlTick(dt);shootTick(dt);hlAmb(dt);};
+
+/* ---------- save codes carry all three towns ---------- */
+packTown=function(){const o=[TOWN_ORDER.indexOf(TOWN),(SAVE.moved?1:0)|(SAVE.movedH?2:0)];
+ for(const k of TOWN_ORDER){if(k===TOWN)continue;const s=SAVE.towns&&SAVE.towns[k];o.push(s?LOCS.map(l=>(s.best||{})[l.id]||'-').join(''):'',s?LOCS.reduce((m,l,i)=>m|((s.visited||{})[l.id]?1<<i:0),0):0);}
+ return o;};
+unpackTown=function(a,o){if(!Array.isArray(a))return;const t=TOWN_ORDER[a[0]|0]||'bellmont';o.town=t;o.moved=!!(a[1]&1);o.movedH=!!(a[1]&2);o.towns={};
+ TOWN_ORDER.filter(k=>k!==t).forEach((k,j)=>{const bs=a[2+j*2],vb=a[3+j*2];if(bs==null)return;const best={},vis={};
+  LOCS.forEach((l,i)=>{const c=String(bs||'')[i];if(c&&'ABCDF'.includes(c))best[l.id]=c;if(vb&(1<<i))vis[l.id]=true;});o.towns[k]={best,visited:vis};});};
+
+/* =====================================================================
+   HALVERN CITY MAPS: Halvern Avenue (a long street with seven doors you
+   can walk into, like Main Street and Water Street), the 14th Street
+   subway station and Trust Plaza, a privately owned public plaza.
+   Their people and conversations are below each scene.
+   ===================================================================== */
+LOCS.push(
+ {id:'avenue',name:'Halvern Avenue',town:'halvern',forum:'traditional',map:[0,0],mapH:[200,235],diff:3,charge:'Obstructing a sidewalk',
+  desc:'Midtown\'s main drag: the subway, the post office, the permits office, City Hall, the precinct, the library and the arcade to Trust Plaza. Walk into any of them. It all goes into one long video.'},
+ {id:'subway',name:'14th Street Subway',town:'halvern',forum:'nonpublic',map:[0,0],mapH:[200,335],diff:3,charge:'Fare evasion',
+  desc:'An underground station: a booth, turnstiles, a platform and trains every few minutes. Photos are allowed. Fares are not optional.'},
+ {id:'tplaza',name:'Trust Plaza',town:'halvern',forum:'private',map:[0,0],mapH:[330,235],diff:3,charge:'Trespass',
+  desc:'The plaza at the foot of the Halvern Trust tower. It\'s private property that has to stay open to the public. The lobby is another story.'});
+for(const id of['avenue','subway','tplaza'])LOCMAP[id]=LOCS.find(l=>l.id===id);
+const HLP={vendor:{skin:'#c99a76',shirt:'#f2f0ea',pants:'#2b2d33',cap:'#d93a2a',hair:'short',hairC:'#2a1e18',beard:1},
+ door:{skin:'#8d5a3b',shirt:'#1f3d5c',pants:'#1f3d5c',cap:'#1f3d5c',tie:'#c9a04a',hair:'short',hairC:'#151010'},
+ tour:{skin:'#f1c9a5',shirt:'#e2702b',pants:'#c9b48f',cap:'#3d7bd9',hair:'short',hairC:'#c9a04a',glasses:1},
+ cour:{skin:'#b9876a',shirt:'#3f7a45',pants:'#2b2d33',cap:'#3f7a45',hair:'short',hairC:'#151010'},
+ suit:{skin:'#e0b08c',shirt:'#2a2f3a',pants:'#2a2f3a',tie:'#7a1f2b',hair:'side',hairC:'#6b4a2a'},
+ agent:{skin:'#8d5a3b',shirt:'#2f5597',pants:'#2b2d33',hair:'bun',hairC:'#151010',lanyard:'#e2b03b',glasses:1},
+ tcop:{skin:'#5e3b26',shirt:'#2b3a66',pants:'#1c2233',copcap:1,badge:1,belt:1,hair:'bun',hairC:'#151010'},
+ musician:{skin:'#c99a76',shirt:'#6a5acd',pants:'#2b2d33',beanie:'#e2b03b',hair:'short',hairC:'#2a1e18',beard:1},
+ commuter:{skin:'#f1c9a5',shirt:'#8a3a3a',pants:'#3a3d42',hair:'long',hairC:'#3a2418'},
+ rider:{skin:'#e3b98f',shirt:'#3f6f8f',pants:'#2b2d33',hoodie:1,hood:'#3f6f8f',hair:'short',hairC:'#6b4a2a'},
+ teen:{skin:'#b9876a',shirt:'#e2b03b',pants:'#3d4f6e',cap:'#1f1f22',hair:'short',hairC:'#151010'},
+ guard:{skin:'#e3b98f',shirt:'#1f1f22',pants:'#2b2d33',badge:1,hair:'short',hairC:'#6a4a2a'},
+ lobby:{skin:'#5e3b26',shirt:'#2a2f3a',pants:'#2a2f3a',tie:'#7a5e2a',badge:1,hair:'short',hairC:'#151010'},
+ planner:{skin:'#e0b08c',shirt:'#d06a8a',pants:'#2a2f3a',hair:'bun',hairC:'#c9a04a',lanyard:'#2a2f3a'},
+ lunch:{skin:'#a8714f',shirt:'#e9e4da',pants:'#3d4f6e',tie:'#2f4f8f',hair:'side',hairC:'#151010',glasses:1},
+ skate:{skin:'#f1c9a5',shirt:'#3f9a5a',pants:'#3d4f6e',beanie:'#d93a2a',hair:'long',hairC:'#9a3a22'},
+ barista:{skin:'#c99a76',shirt:'#2f5a3f',pants:'#2b2d33',cap:'#2f5a3f',hair:'bun',hairC:'#2a1e18'},
+ cater:{skin:'#8d5a3b',shirt:'#f2f0ea',pants:'#1f1f22',tie:'#1f1f22',hair:'short',hairC:'#151010'}};
+
+/* ---------- city props ---------- */
+function hlFacade(X,o){const g=X.g,z0=o.z0||-5,w=o.w,h=o.h,d=o.d||12,cx=o.x,col=o.col,gl=o.glass||[.27,.35,.43],fl=2.8;
+ g.box(T(cx,h/2,z0-d/2),w,h,d,col,.04);X.solids.push([cx-w/2,cx+w/2,z0-d,z0]);
+ const n=Math.max(2,Math.round((w-1.4)/1.6)),cw=(w-1.4)/n;
+ for(let y=4.9;y<h-1.1;y+=fl){if(o.strip)g.box(T(cx,y,z0+.03),w-.9,fl*.5,.05,gl,0,0);else for(let i=0;i<n;i++)g.box(T(cx-w/2+.7+(i+.5)*cw,y,z0+.03),cw*.62,fl*.52,.05,gl,0,0);}
+ g.box(T(cx,1.95,z0+.04),w-.4,3.9,.07,o.base||shade(col,.72),.012);g.box(T(cx,1.55,z0+.09),w-1.4,2.5,.05,[.34,.46,.55],.01);g.box(T(cx+(o.dx||0),1.25,z0+.12),1.5,2.5,.04,'#2a2d31',.01);
+ if(o.name){const ts=Math.min(.075,(w-1.4)/(o.name.length*4));g.box(T(cx,3.35,z0+.14),Math.min(w-.4,o.name.length*4*ts+.9),ts*9+.25,.1,o.signC||'#2a2d31',.012);text3D(g,o.name,T(cx,3.35,z0+.21),ts,o.textC||[1,1,1]);}
+ if(o.awn)for(let i=0;i<Math.floor((w-.8)/.8);i++){const x=cx-w/2+.8+i*.8;g.box(mm(T(x,3.05,z0+.6),M4.RX(-.4)),.8,.06,1.2,i%2?o.awn[0]:o.awn[1],.01);}
+ g.box(T(cx,h+.16,z0-d/2),w+.24,.32,d+.24,shade(col,.8),.02);
+ if(o.tank){const tx=cx+w/2-2,tz=z0-d+2.5;for(const[a,b]of[[-.6,-.6],[.6,-.6],[-.6,.6],[.6,.6]])g.cyl(T(tx+a,h+.9,tz+b),.06,.06,1.6,'#5a3d28',5,.01);g.cyl(T(tx,h+2.6,tz),1,1,1.9,'#7a5236',10,.02);g.cyl(T(tx,h+3.9,tz),1.05,0,.8,'#5a3d28',10,.015);}
+ if(o.esc!=null)for(let y=5;y<h-2;y+=fl){g.box(T(cx+o.esc,y-.95,z0+.55),2.4,.06,1.1,'#2a2d31',0,0);g.box(T(cx+o.esc,y-.45,z0+1.08),2.4,.06,.04,'#2a2d31',0,0);g.box(mm(T(cx+o.esc,y-2.35,z0+.55),M4.RZ(.82)),3.4,.06,.5,'#2a2d31',0,0);}}
+// a tower rising behind a walk-in building (the building is the podium)
+function hlTower(X,b){const g=X.g,cx=b.x,h=b.h||8,zf=DT_Z-12;
+ if(b.dome){g.cyl(T(cx,h+1.4,zf+5),3.4,3.4,2.8,'#e8e2d4',14,.03);g.sph(T(cx,h+2.8,zf+5),3.4,3,3.4,'#7fa39a',14,.03,0,.5);g.cyl(T(cx,h+6.3,zf+5),.5,.3,1.3,'#e8e2d4',8,.02);g.sph(T(cx,h+7.1,zf+5),.25,.25,.25,'#d4b04a',8,.01);return;}
+ const t=b.tw;if(!t)return;const TH=t.h,w=14.4;g.box(T(cx,TH/2,zf-7),w,TH,14,t.col,.04);g.box(T(cx,TH+.15,zf-7),w+.2,.3,14.2,shade(t.col,.8),.02);
+ for(let y=h+1.8;y<TH-1;y+=2.9){if(t.glass)g.box(T(cx,y,zf+.03),w-.8,1.6,.05,[.6,.73,.84],0,0);else for(let i=0;i<6;i++)g.box(T(cx-w/2+1.4+i*2.32,y,zf+.03),1.3,1.5,.05,[.27,.35,.43],0,0);}
+ if(t.glass)for(let i=0;i<=8;i++)g.box(T(cx-w/2+.4+i*(w-.8)/8,(h+TH)/2,zf+.07),.1,TH-h-.6,.06,shade(t.col,.75),0,0);
+ if(TH>40){g.box(T(cx,TH+2,zf-7),w*.6,4,8,t.col,.03);g.cyl(T(cx,TH+7,zf-7),.1,.06,6,'#9aa0a8',6,.01);}}
+const hlHydrant=(X,x,z)=>{const g=X.g;g.cyl(T(x,.3,z),.16,.18,.6,'#d93a2a',10,.015);g.sph(T(x,.62,z),.17,.13,.17,'#d93a2a',8,.012);g.box(T(x,.38,z),.5,.12,.12,'#d93a2a',.01);X.circles.push([x,z,.22]);};
+const hlCart=(X,x,z,name,c1,c2)=>{const g=X.g;g.box(T(x,.75,z),1.6,.9,.9,'#c9ced6',.03);for(const s of[-1,1])g.cyl(mm(T(x+s*.55,.22,z+.48),M4.RX(Math.PI/2)),.22,.22,.08,'#2a2d31',10,.01);
+ g.cyl(T(x,1.9,z),.03,.03,1.6,'#9aa0a8',6,.01);for(let i=0;i<8;i++){const a=i/8*TAU;g.box(mm(T(x+Math.sin(a)*.5,2.62,z+Math.cos(a)*.5),M4.RY(a),M4.RX(-.3)),.62,.04,1.05,i%2?c1:c2,.008);}
+ g.box(T(x,1.4,z+.46),1.1,.3,.03,'#ffd23f',.005);text3D(g,name,T(x,1.4,z+.49),.026,[.5,.1,.1]);X.solids.push([x-.85,x+.85,z-.5,z+.5]);};
+const hlNews=(X,x,z,c)=>{const g=X.g;g.box(T(x,.55,z),.55,1.1,.5,c,.02);g.box(T(x,.85,z+.26),.42,.3,.03,[.85,.88,.9],0);X.circles.push([x,z,.3]);};
+const hlPit=(X,x,z)=>{const g=X.g;g.box(T(x,.03,z),1.3,.06,1.3,'#5a4632',0);g.cyl(T(x,1.1,z),.09,.08,2.2,'#5a3d28',6,.015);g.sph(T(x,2.7,z),.95,.85,.95,'#4a8a4f',8,.025);X.circles.push([x,z,.25]);};
+const hlTall=(X,x,w,h,col,z0)=>{const g=X.g;z0=z0||-5;g.box(T(x,h/2,z0-7),w,h,14,col,.04);for(let y=4.6;y<h-1;y+=2.8)g.box(T(x,y,z0+.03),w-.9,1.3,.05,[.27,.35,.43],0,0);g.box(T(x,1.9,z0+.04),w-.3,3.8,.06,shade(col,.7),.01);};
+
+/* ---------- HALVERN AVENUE ---------- */
+const HL_B=[
+ {id:'subway',x:-45,name:'14 ST SUBWAY',style:'modern',col:'#b9b4a8',trim:'#2f6f4f',tw:{h:22,col:'#8a7a68'}},
+ {id:'post',x:-30,name:'U.S. POST OFFICE',style:'civic',col:'#d9cfbf',trim:'#2f4f8f',tw:{h:30,col:'#b8b2a6'}},
+ {id:'dmv',x:-15,name:'PERMITS & LICENSES',style:'modern',col:'#a9b0b8',trim:'#24324f',tw:{h:42,col:'#5d7f9e',glass:1}},
+ {id:'cityhall',x:0,name:'CITY HALL',style:'civic',col:'#e8e2d4',trim:'#7a1f2b',h:10,dome:1},
+ {id:'police',x:15,name:'MIDTOWN PRECINCT',style:'modern',col:'#8f9aa3',trim:'#24324f',tw:{h:26,col:'#7d8794'}},
+ {id:'library',x:30,name:'PUBLIC LIBRARY',style:'civic',col:'#c9b48f',trim:'#5a3a26',tw:{h:18,col:'#a65a45'}},
+ {id:'tplaza',x:45,name:'TRUST PLAZA',style:'modern',col:'#c9c2b2',trim:'#7a5e2a',tw:{h:54,col:'#c9c2b2',glass:1}}];
+HUBS.avenue={b:HL_B,z:DT_Z,back:'HALVERN AVENUE',backMsg:'You\'re back on the avenue. The bus stop at the west end ends the video.',enter:'Halvern Avenue'};
+const EL_X=66;
+SCENES.avenue={build(X){X.outdoor=true;X.camYaw=0;const f=X.floor,g=X.g;X.bounds=[-59.5,59.5,-6.3,10];
+ ground(f,-160,160,-60,-5,'#3a3d42',-.004);tiles(f,-110,110,-5,0,1.2,1.2,()=>vary('#c4c0b6',.04));g.box(T(0,.07,0),220,.14,.22,'#b9b5ad',0);ground(f,-160,160,.05,12.6,'#34373b',-.002);
+ for(const b of HL_B){dtBuilding(X,b);hlTower(X,b);}
+  // the subway entrance: green globes; the arcade to the plaza
+ for(const s of[-1,1]){g.cyl(T(-45+s*1.7,1.5,-4.7),.05,.05,3,'#2f6f4f',6,.01);g.sph(T(-45+s*1.7,3.1,-4.7),.24,.24,.24,[.55,.95,.6],10,.01);}
+ g.box(T(45,3.9,-4.2),4,.14,1.8,'#7a5e2a',.015);text3D(g,'TO THE PLAZA',T(45,3.9,-3.28),.03,[1,.92,.7]);
+ // the two ends of the block and the towers beyond
+ hlFacade(X,{x:-56,w:7,h:15,col:'#8f4535',base:'#5a2a22',name:'DELI 24H',signC:'#2f5a3f',awn:['#f2f0ea','#2f5a3f'],esc:0,tank:1});
+ hlFacade(X,{x:56,w:7,h:34,col:'#b8b2a6',name:'THE MERIDIAN',signC:'#1f3d5c',strip:1});
+ g.box(T(56,3,-3.1),2.6,.12,3.8,'#1f3d5c',.015);for(const s of[-1,1]){g.cyl(T(56+s*1.15,1.5,-1.4),.04,.04,3,'#c9a04a',6,.01);X.circles.push([56+s*1.15,-1.4,.1]);}f.box(T(56,.008,-3),2.2,.01,3.8,'#7a1f2b',0);
+ for(const[x,w,h,c]of[[-64,8,30,'#7d8794'],[-74,11,44,'#5d7f9e'],[-86,12,26,'#a65a45'],[-99,13,38,'#9aa3ad'],[74,10,36,'#8f4535'],[86,13,48,'#6a7380'],[99,12,30,'#c9c2b2']])hlTall(X,x,w,h,c);
+ X.solids.push([-110,-59.5,-60,-5],[59.5,110,-60,-5]);
+ // the elevated line across the east end of the avenue (trains come and go, see elTick)
+ for(let z=-70;z<=100;z+=9){if(z>-1&&z<12)continue;g.box(T(EL_X,3.1,z),.55,6.2,.55,'#4f6a7a',.02);g.box(T(EL_X,6,z),3.3,.5,.7,'#4f6a7a',.02);}
+ for(const z of[-1.6,10.4]){g.box(T(EL_X,3.1,z),.55,6.2,.55,'#4f6a7a',.02);g.box(T(EL_X,6,z),3.3,.5,.7,'#4f6a7a',.02);}
+ g.box(T(EL_X,6.45,15),3.3,.55,180,'#4f6a7a',.03);for(const s of[-1,1]){g.box(T(EL_X+s*1.55,6.95,15),.12,.45,180,'#3f5866',0,0);for(let z=-74;z<=104;z+=1.5)g.box(mm(T(EL_X+s*1.66,5.9,z),M4.RX(.75)),.06,.9,.08,'#3f5866',0,0);}
+ text3D(g,'HALVERN TRANSIT  ·  EL',mm(T(EL_X-1.68,6.45,4),M4.RY(-Math.PI/2)),.05,[1,1,1]);
+ // sidewalk things
+ hlCart(X,-37.5,-3.1,'HOT DOGS','#e2a03b','#d93a2a');for(const[x,c]of[[-21.6,'#2f5597'],[-20.9,'#d93a2a'],[-20.2,'#e2b03b']])hlNews(X,x,-4.4,c);
+ hlHydrant(X,7.5,-.6);hlHydrant(X,-52,-.6);hlHydrant(X,37,-.6);for(const x of[-52.5,-22.5,22.5,52.5])hlPit(X,x,-1.2);
+ for(let x=-55;x<=55;x+=12)lamp(X,x,-.5,4.8);bench(X,-7.6,-4.3,2.2,0,'#3a4a5a');bench(X,22.4,-4.3,2.2,0,'#3a4a5a');bin(X,-34,-.9,'#2f5a3f');bin(X,11,-.9,'#2f5a3f');bin(X,48.6,-.9,'#2f5a3f');
+ for(const x of[-41.5,-26,4])f.box(T(x,.008,-2.4),2.2,.012,1.1,'#2a2d31',0);
+ g.box(T(-12,1.3,-.7),.06,2.6,.06,'#7d8187',.01);g.box(T(-12,2.35,-.64),.75,.5,.03,'#e8e8e8',.005);text3D(g,'NO STANDING',T(-12,2.35,-.61),.018,[.8,.1,.1]);X.circles.push([-12,-.7,.1]);
+ bigStreet(X,0,-59,59,{cw:-33,bus:36});X.bounds[2]=-6.3;
+ postSign(X,-58.4,-4.4,0,'#24324f',['HALVERN AVE','MIDTOWN']);
+ X.spawn={x:-57.5,z:-2.5,yaw:Math.PI};X.exit={x:-57.5,z:-2.5,r:1.45};f.cyl(T(-57.5,.012,-2.5),1.3,1.3,.01,'#e2b03b',24,0);f.cyl(T(-57.5,.016,-2.5),1.12,1.12,.01,'#a9a59c',24,0);
+},npcs:[
+ {enc:'hl_vendor',x:-37.5,z:-1.95,yaw:0},
+ {enc:'hl_doorman',x:57.9,z:-3.6,yaw:-.5},
+ {name:'Tourist',look:HLP.tour,x:-4.5,z:-1.8,yaw:2.6,barks:['Is this the way to Trust Plaza?','Everything here is SO tall.','Can you take our picture? No? Okay.']},
+ {name:'Food Courier',look:HLP.cour,x:26,z:-1,yaw:-1.4,barks:['On your left!','Order for... Kevin? Anyone? Kevin?']},
+ {name:'Office Worker',look:HLP.suit,x:9,z:-3.4,yaw:.4,barks:['Twelve meetings today. Twelve.','I\'m on a call. I\'m always on a call.']}]};
+Object.assign(ENC,{
+ hl_vendor:{loc:'avenue',arch:'worker',temper:'calm',name:'Hot Dog Vendor',clip:'A hot dog vendor tells me about the block',start:'a',look:HLP.vendor,nodes:{
+  a:{say:"Hot dogs! Pretzels! Cold soda! You filming? Get the cart's good side.",mood:'happy',opts:[
+   {tone:'polite',text:"What's the deal with the TV crews around here?",fx:{cred:2},next:'b'},
+   {tone:'cite',text:"Is that your vendor license on the cart?",acc:'correct',why:'Big cities usually require street vendors to get a license and display it. Filming the street doesn\'t need one.',fx:{cred:3},next:'c',codex:'h_permit'},
+   {tone:'sarcastic',text:"Are these hot dogs legally food?",fx:{drama:1},next:'d'}]},
+  b:{say:"Midtown Blue. They take over half the block every week. They got a permit, so they can tell you to wait. They can't tell you to stop filming. I know that much.",mood:'neutral',flag:'hl_vtip',end:'ok'},
+  c:{say:"Gotta hang it where the inspectors can see it. You? You just need a phone and some nerve.",mood:'happy',end:'ok'},
+  d:{say:"Three bucks of legally food, my friend.",mood:'neutral',end:'ok'}}},
+ hl_doorman:{loc:'avenue',arch:'privsec',temper:'nervous',name:'Doorman',clip:'A doorman says I can\'t film the building',start:'a',look:HLP.door,nodes:{
+  a:{say:"Hey! No filming the building. Our residents value their privacy.",mood:'angry',opts:[
+   {tone:'cite',text:"I'm on the public sidewalk. Anything in plain view from here is fair game, including the building.",acc:'correct',why:'From a public place you can film whatever is in plain view, including the outside of private buildings.',fx:{cred:5},next:'b',codex:'private'},
+   {tone:'polite',text:"I'll keep the camera off the windows. I'm just filming the street.",fx:{cred:3},next:'c'},
+   {tone:'escalate',text:"Who lives here? Celebrities? Point them out.",fx:{drama:2,cred:-2},next:'d'},
+   {tone:'comply',text:"Sorry. I'll go somewhere else.",why:'You didn\'t have to. Filming a building from the public sidewalk is legal.',fx:{cred:-2},next:'c'}]},
+  b:{say:"...Fine. But the second you step under this canopy, you're on our property.",opts:[
+   {tone:'polite',text:"Fair. The canopy's yours. The sidewalk's everyone's.",acc:'correct',why:'Right. The sidewalk is public. The entrance and the lobby are private property.',fx:{cred:3},next:'c',codex:'private'},
+   {tone:'sarcastic',text:"Does the canopy have privacy too?",fx:{drama:1},next:'d'}]},
+  c:{say:"Thank you. Have a nice day.",mood:'neutral',end:'ok'},
+  d:{say:"I'm calling the building manager.",mood:'angry',end:'ok'}}}});
+const _evTickHL=evTick;evTick=function(dt,t){_evTickHL(dt,t);if(!LV||!LV.ev||!WORLD)return;const id=WORLD.id;if(id==='avenue')elTick(dt);if(id==='subway')swTick(dt);if(id==='tplaza')tpTick(dt);};
+function elTick(dt){const E=LV.el||(LV.el={z:-130,ph:'away',t:9});E.t-=dt;
+ if(E.ph==='away'&&E.t<=0){E.ph='go';E.dir=Math.random()<.5?1:-1;E.z=E.dir>0?-120:150;E.bub=0;}
+ if(E.ph==='go'){E.z+=E.dir*13*dt;if(E.dir>0?E.z>150:E.z<-120){E.ph='away';E.t=28+Math.random()*20;}
+  if(!E.bub&&Math.abs(E.z-5)<26){E.bub=1;evBub(EL_X-2,9.6,5,'RUMBLE RUMBLE','#cfd3d8',2);say(['the train shakes the whole block','EL TRAIN 🚇','big city vibes','you can feel that in your chest'],1,.4);}
+  if(Math.abs(E.z-5)<30&&evFilming(EL_X,E.z,75))evClip('The elevated train rumbles over the avenue',1,0,'eltrain');}
+ if(typeof SND!=='undefined'&&SND.ctx&&SND.L&&SND.L.trn&&SND.on){const v=E.ph==='go'?spat(EL_X,E.z,18).v:0;if(v>.01)sTarget(SND.L.trn,v*.55,.3);}}
+
+/* ---------- THE 14TH STREET SUBWAY ---------- */
+let SW_GATE=null;
+SCENES.subway={build(X){
+ room(X,30,20,{h:4.4,sign:'14 ST SUBWAY',signC:'#2f6f4f',floorFn:FLOORS.terrazzo,wall:'#e8e4d8',back:'#e3dfd2',facade:'#8a7a68',wains:'#2f6f4f',ceil:[.2,.21,.22],
+  lights:[[-10,6.5],[0,6.5],[10,6.5],[-10,-.6],[0,-.6],[10,-.6],[-10,-7],[0,-7],[10,-7]]});
+ const g=X.g,f=X.floor,B=X.W.back;
+ // platform, edge strip and tracks
+ ground(f,-15,15,-3.75,2.2,'#a29d93',.003);f.box(T(0,.007,-3.55),30,.012,.36,'#e2c13b',0);for(let x=-14.7;x<15;x+=.3)f.box(T(x,.009,-3.55),.08,.01,.3,'#c9a81e',0);
+ ground(f,-15,15,-10,-3.75,'#3a3530',.004);g.box(T(0,.1,-3.79),30,.2,.06,'#cfc9bd',0,0);
+ for(let x=-14.7;x<15;x+=.7)g.box(T(x,.03,-6.8),.26,.06,2.6,'#4a3d30',0,0);for(const z of[-7.55,-6.05])g.box(T(0,.08,z),30,.1,.1,'#8a8f98',.005,0);g.box(T(0,.15,-8.7),30,.12,.22,'#b9b5ad',0,0);
+ X.solids.push([-15.5,15.5,-10.5,-3.72]);X.street2={kind:'train',z:-6.8,xa:-15,xb:15};X.noSky=true;
+ for(const s of[-1,1])g.box(T(s*14.97,1.9,-6.8),.04,3.8,5.8,'#0b0c0e',0,0);
+ // the back wall: tile band and station name plaques
+ B.box(T(0,.9,-9.97),30,.25,.03,'#2f6f4f',0,0);B.box(T(0,3.4,-9.97),30,.25,.03,'#2f6f4f',0,0);
+ for(const x of[-10,0,10]){B.box(T(x,2.2,-9.96),2.8,.9,.03,'#2f6f4f',0,0);B.box(T(x,2.2,-9.94),2.5,.65,.03,'#1f3d2f',0,0);text3D(B,'14 ST',T(x,2.2,-9.92),.075,[1,1,1]);}
+ // columns along the platform
+ for(const x of[-12,-6,6,12]){g.box(T(x,2.2,-2.9),.32,4.4,.32,'#2f6f4f',.01);g.box(T(x,3.1,-2.73),.4,.32,.03,'#f2f0ea',0,0);text3D(g,'14',T(x,3.1,-2.71),.03,[.1,.1,.12]);X.circles.push([x,-2.9,.3]);}
+ // hanging direction signs
+ for(const[x,t1,bc]of[[-7,'DOWNTOWN','#d93a2a'],[7,'UPTOWN','#3d7bd9']]){g.box(T(x,3.75,-.9),3.6,.55,.06,'#1f1f22',.01);text3D(g,t1+' TRAINS',T(x+.35,3.75,-.86),.045,[1,1,1]);
+  g.cyl(mm(T(x-1.38,3.75,-.85),M4.RX(Math.PI/2)),.19,.19,.03,bc,14,0);text3D(g,x<0?'1':'2',T(x-1.38,3.75,-.82),.04,[1,1,1]);for(const s of[-1,1])g.box(T(x+s*1.5,4.12,-.9),.03,.6,.03,'#3a3d42',0,0);}
+ // the turnstile line
+ for(const s of[-1,1]){g.box(T(s*9.1,.5,2.2),11.8,1,.12,'#8a8f98',.015);g.box(T(s*9.1,1.03,2.2),11.8,.06,.16,'#b9bdc2',.01);X.solids.push(s<0?[-15,-3.2,2.08,2.32]:[3.2,15,2.08,2.32]);}
+ for(const x of[-2.4,-.8,.8,2.4]){g.box(T(x,.5,2.2),.3,1,.8,'#7d8187',.02);g.box(T(x,1.02,2.2),.32,.05,.82,'#b9bdc2',.01);g.box(T(x,1.05,2.52),.18,.03,.14,'#2f5597',0,0);
+  for(const a of[0,2.1,4.2])g.box(mm(T(x+.36,.86,2.2),M4.RX(a),T(0,0,.2)),.04,.04,.4,'#c9ccd1',0,0);}
+ SW_GATE=[-3.2,3.2,2.04,2.36];X.solids.push(SW_GATE);
+ // the station booth: open window, agent inside
+ g.box(T(-10,1.25,4.5),3.8,2.5,.12,'#6f7d6a',.02);for(const s of[-1,1])g.box(T(-10+s*1.85,1.25,5.65),.12,2.5,2.4,'#6f7d6a',.02);g.box(T(-10,2.58,5.65),4,.16,2.6,'#4f5d4a',.02);
+ g.box(T(-10,.5,6.8),3.8,1,.12,'#6f7d6a',.02);g.box(T(-10,1.03,6.9),3.8,.06,.36,'#b9b5ad',.01);for(const s of[-1,1])g.box(T(-10+s*1.55,1.8,6.8),.08,1.5,.08,'#4f5d4a',0);
+ g.box(T(-10,2.25,6.86),2.6,.28,.04,'#1f1f22',0,0);text3D(g,'STATION AGENT',T(-10,2.25,6.89),.028,[1,.85,.3]);X.solids.push([-11.95,-8.05,4.4,6.95]);
+ // fare machines, a performer spot, benches, posters
+ for(const z of[4.4,5.8,7.2])kiosk(X,13.9,z,-Math.PI/2,'#2f6f4f');
+ f.cyl(T(-3.5,.008,7.6),1.2,1.2,.01,'#2f6f4f',24,0);f.cyl(T(-3.5,.011,7.6),1.05,1.05,.01,'#d9d4c7',24,0);postSign(X,-5.3,8.6,.35,'#2f6f4f',['MUSIC UNDER','HALVERN']);
+ bench(X,-9,-1,2.6,Math.PI,'#7a5236');bench(X,9,-1,2.6,Math.PI,'#7a5236');bin(X,-13.6,1.2,'#2f6f4f');bin(X,13.6,1.2,'#2f6f4f');bin(X,-6,8.8,'#2f6f4f');
+ g.box(T(-14.95,1.9,-.8),.04,1.5,2.4,'#f2f0ea',.01);const RYp=M4.RY(Math.PI/2);text3D(g,'SUBWAY MAP',mm(T(-14.9,2.5,-.8),RYp),.025,[.1,.1,.12]);
+ for(const[c,y,z0,z1]of[['#d93a2a',2.15,-1.9,.3],['#3d7bd9',1.95,-1.6,.1],['#e2b03b',1.75,-1.9,-.2],['#3f9a5a',1.55,-1.2,.3]])g.box(T(-14.91,y,(z0+z1)/2),.02,.07,z1-z0,c,0,0);
+ postSign(X,3.9,2.8,0,'#2f6f4f',['PHOTOS OK','NO TRIPODS']);
+},npcs:[
+ {enc:'sw_agent',x:-10,z:5.7,yaw:0,behind:1},
+ {enc:'sw_cop',x:5.2,z:3.3,yaw:2.6},
+ {enc:'sw_busker',x:-3.5,z:7.5,yaw:0},
+ {enc:'sw_commuter',x:9.6,z:-1,yaw:Math.PI,sit:1},
+ {name:'Rider',look:HLP.rider,x:-9.6,z:-1,yaw:Math.PI,sit:1,barks:['Delayed again.','Signal problems. It\'s always signal problems.']},
+ {name:'Rider',look:HLP.suit,x:-3.4,z:-2.7,yaw:Math.PI,barks:['Is the next one the express?','Stand clear of the closing doors, folks.']},
+ {name:'Teen',look:HLP.teen,x:2.6,z:-.4,yaw:-.6,barks:['My phone has zero bars down here.','Showtime? No? Okay.']}]};
+Object.assign(ENC,{
+ sw_agent:{loc:'subway',arch:'clerk',name:'Station Agent',clip:'At the subway station booth',start:'a',look:HLP.agent,nodes:{
+  a:{say:"Next. Fare's two-ninety.",opts:[
+   {tone:'polite',text:"One ride, please.",fx:{cred:1},next:'b'},
+   {tone:'cite',text:"Just filming the station. Photos are allowed in public areas, right?",acc:'correct',why:'Halvern Transit\'s written rules allow photos and video in public areas of stations. No tripods, no lights, no blocking.',fx:{cred:4},next:'c',codex:'transit'},
+   {tone:'sarcastic',text:"Two-ninety? For a train that smells like that?",fx:{drama:1,cred:-1},next:'d'}]},
+  b:{say:"Here you go. Tap it at the turnstile. Trains every few minutes. Allegedly.",mood:'neutral',flag:'sw_fare',end:'ok'},
+  c:{say:"Sure. No tripods, no lights, don't block the stairs. And you need a fare to go past the turnstiles. Anything else?",opts:[
+   {tone:'polite',text:"One ride, then.",next:'b'},
+   {tone:'neutral',text:"That's all. Thanks.",next:'e'}]},
+  d:{say:"It smells like that for free. The ride is two-ninety.",opts:[
+   {tone:'polite',text:"Fair. One ride.",next:'b'},
+   {tone:'neutral',text:"I'll pass.",next:'e'}]},
+  e:{say:"Next!",mood:'neutral',end:'ok'}}},
+ sw_cop:{loc:'subway',arch:'police',temper:'nervous',name:'Transit Officer',charge:'Fare evasion',clip:'A transit officer says no photos in the subway',start:'a',look:HLP.tcop,nodes:{
+  a:{say:"Hey. No photography in the subway. Put that away.",mood:'angry',opts:[
+   {tone:'cite',text:"Halvern Transit's rules allow photos and video in public areas. No tripods, no lights. I've got neither.",acc:'correct',why:'Right. The agency\'s written rules allow filming in public areas. Agencies can ban tripods and lights, and keep you out of staff areas and the tracks.',fx:{cred:6},next:'b',codex:'transit'},
+   {tone:'polite',text:"Is that a written rule? Where is it posted?",acc:'correct',why:'Asking for the written rule is fair. In a nonpublic forum like a station, the posted rules are what count.',fx:{cred:4},next:'c',codex:'transit'},
+   {tone:'escalate',text:"It's a public subway. I can film anywhere I want.",acc:'over',why:'Not anywhere. Staff areas, the tracks, and the far side of the turnstiles without a fare are off-limits, and tripods are banned.',fx:{cred:-2,drama:2,risk:8},next:'c',codex:'transit'},
+   {tone:'comply',text:"Sorry, officer. Putting it away.",why:'You didn\'t have to. Filming in the public areas of the station is allowed.',fx:{cred:-3},next:'e'}]},
+  b:{say:"...You know the rules better than my sergeant. Fine. Stay off the tracks and don't block the stairs.",mood:'neutral',opts:[
+   {tone:'polite',text:"Will do. Can I get your name and badge number?",acc:'correct',why:'Halvern\'s Right to Know law: officers give their name, rank and badge number when you ask.',fx:{cred:3},next:'f',codex:'h_rtk'},
+   {tone:'neutral',text:"Will do.",next:'e'}]},
+  c:{say:"(Checks the sign.) 'Photography is permitted, except with tripods or lights.' Huh. Okay. But you need a fare to go past the gates.",mood:'neutral',opts:[
+   {tone:'comply',text:"Understood. Public side only, unless I pay.",acc:'correct',why:'Exactly. The paid side of the turnstiles is for riders with a fare.',fx:{cred:3},next:'e'},
+   {tone:'sarcastic',text:"Reading! Love to see it.",fx:{drama:1,cred:-1},next:'e'}]},
+  e:{say:"Have a good one. Mind the gap.",mood:'neutral',end:'ok'},
+  f:{say:"Officer Tasha Grant, Transit Bureau, shield 1180. Here's my card.",mood:'neutral',flag:'hl_card',end:'ok'}}},
+ sw_busker:{loc:'subway',arch:'bystander',temper:'calm',name:'Subway Musician',clip:'A musician plays in the subway',start:'a',look:HLP.musician,nodes:{
+  a:{say:"Thank you, thank you! Music Under Halvern, folks. Tips go in the case!",mood:'happy',opts:[
+   {tone:'polite',text:"Mind if I film your set?",fx:{cred:2},next:'b'},
+   {tone:'cite',text:"Do you need a permit to play down here?",fx:{cred:3},next:'c'},
+   {tone:'neutral',text:"(Drop $5 in the case.)",fx:{cred:2},next:'d'}]},
+  b:{say:"Film away! Tag me. I'm the one with the guitar.",mood:'happy',end:'ok'},
+  c:{say:"Not for an acoustic set, as long as I don't block anybody. The banner means I passed the audition for the good spot.",mood:'neutral',end:'ok'},
+  d:{say:"You're a real one. This next tune's for your viewers.",mood:'happy',flag:'sw_tip',end:'ok'}}},
+ sw_commuter:{loc:'subway',arch:'bystander',temper:'nervous',name:'Commuter',clip:'A commuter doesn\'t want to be filmed',start:'a',look:HLP.commuter,nodes:{
+  a:{say:"Are you filming me? Don't put me on the internet. I'm late enough as it is.",mood:'angry',opts:[
+   {tone:'cite',text:"It's a public platform, so there's no expectation of privacy. But I can keep you out of it.",acc:'correct',why:'Right on both counts. Filming in public is legal, and offering to leave someone out costs you nothing.',fx:{cred:4},next:'b',codex:'privacy'},
+   {tone:'polite',text:"I'll point the camera at the tracks.",fx:{cred:3},next:'b'},
+   {tone:'sarcastic',text:"Too late. You're going viral.",fx:{drama:2,cred:-2},next:'c'}]},
+  b:{say:"Appreciate it. ...Ugh. Delayed again.",mood:'neutral',end:'ok'},
+  c:{say:"Great. Perfect. Love that for me.",mood:'angry',end:'ok'}}}});
+function swTick(dt){const L=LV;
+ if(L.flags.sw_fare&&!L.swPaid){L.swPaid=1;SAVE.money=Math.max(0,SAVE.money-2.9);toast('🎫 FARE PAID','Tap through the turnstiles to the platform. ($2.90)','#9be39b');}
+ if(L.flags.sw_fare&&SW_GATE){const i=WORLD.solids.indexOf(SW_GATE);if(i>=0)WORLD.solids.splice(i,1);}
+ if(L.flags.sw_tip&&!L.swTip){L.swTip=1;SAVE.money=Math.max(0,SAVE.money-5);say(['W tip','support local musicians 🎸','that riff deserved it','generous king'],2,.3);}
+ if(L.dlg||L.fight)return;const cop=WORLD.npcs.find(n=>n.e===ENC.sw_cop);
+ if(cop&&!cop.done&&cop.state!=='talk'){if(L.rec&&Math.hypot(P.x-cop.x,P.z-cop.z)<3.4){L.swCop=(L.swCop||0)+dt;if(L.swCop>1.4){cop.yaw=Math.atan2(P.x-cop.x,P.z-cop.z);startDlg(cop);}}else L.swCop=0;}
+ if(!L.flags.sw_fare&&P.z<2.6&&P.z>1.9&&Math.abs(P.x)<3.3&&!L.swHint){L.swHint=1;toast('🎫 TURNSTILES','You need a fare to get to the platform. The station agent sells them.','#cfd3d8');}}
+const _spawnEvSW=spawnEvents;spawnEvents=function(){_spawnEvSW();if(!WORLD)return;
+ if(WORLD.id==='subway'){if(WORLD.street2)LV.train={x:WORLD.street2.xa-30,v:0,st:'away',t:8};
+  const b=WORLD.npcs.find(n=>n.e===ENC.sw_busker);if(b&&!LV.busk){b.guitar=1;LV.busk={n:b,jar:{x:b.x+Math.sin(b.yaw)*.75,z:b.z+Math.cos(b.yaw)*.75,yaw:b.yaw},t:-1e9,ph:'play',bt:1};}}};
+
+/* ---------- TRUST PLAZA ---------- */
+let TP_ROPE=[],TP_ROPEM=null;
+SCENES.tplaza={build(X){X.outdoor=true;X.camYaw=0;const f=X.floor,g=X.g;X.bounds=[-26.5,26.5,-20.3,10];
+ ground(f,-160,160,-90,-5,'#3a3d42',-.004);tiles(f,-27,27,-21,-5,1.5,1.5,(i,j)=>vary((i+j)%2?'#bdb6aa':'#aba497',.03));
+ tiles(f,-110,110,-5,0,1.2,1.2,()=>vary('#c4c0b6',.04));g.box(T(0,.07,0),220,.14,.22,'#b9b5ad',0);ground(f,-160,160,.05,12.6,'#34373b',-.002);
+ // the Halvern Trust tower and its lobby
+ const tz=-21,TH=58;g.box(T(0,TH/2,tz-14),34,TH,28,'#c9c2b2',.04);X.solids.push([-17,17,tz-28,tz]);
+ g.box(T(0,(6.9+TH)/2,tz+.03),33,TH-7,.05,[.58,.71,.82],0,0);for(let x=-16.5;x<=16.6;x+=1.5)g.box(T(x,(6.9+TH)/2,tz+.08),.1,TH-7,.08,'#8a8f98',0,0);for(let y=9.6;y<TH;y+=3.2)g.box(T(0,y,tz+.09),33,.1,.08,'#8a8f98',0,0);
+ g.box(T(0,TH+3,tz-14),20,6,18,'#c9c2b2',.03);g.cyl(T(0,TH+9,tz-14),.12,.06,7,'#9aa0a8',6,.01);
+ g.box(T(0,3.2,tz+.03),33,6.4,.05,[.4,.52,.62],0,0);for(let x=-16.5;x<=16.6;x+=3)g.box(T(x,3.2,tz+.08),.14,6.4,.1,'#5a5e64',0,0);g.box(T(0,6.65,tz+.2),34,.5,.4,'#b8b2a6',.02);
+ g.cyl(T(0,1.3,tz+.95),1.3,1.3,2.6,[.5,.64,.75],16,.01);g.cyl(T(0,2.66,tz+.95),1.36,1.36,.12,'#7a5e2a',16,.01);g.box(T(0,3.05,tz+1.1),3.4,.15,2.4,'#7a5e2a',.015);X.circles.push([0,tz+.95,1.38]);
+ g.box(T(0,5.4,tz+.16),9.4,.8,.1,'#7a5e2a',.015);text3D(g,'HALVERN TRUST',T(0,5.4,tz+.23),.09,[1,.92,.7]);
+ for(const x of[-9,-5,5,9]){g.box(T(x,.55,tz-1.2),1.6,1.1,.5,'#3a3d42',.01);}g.box(T(-12.5,.6,tz-1.6),3,1.2,1,'#5a4632',.02);
+ // the buildings on either side
+ for(const s of[-1,1]){const c=s<0?'#8f4535':'#7d8794',x0=s<0?-45:27,x1=s<0?-27:45,cx=(x0+x1)/2;g.box(T(cx,20,-30),18,40,50,c,.04);X.solids.push([x0,x1,-60,-5]);
+  for(let y=4.6;y<39;y+=2.8)g.box(T(s*26.97,y,-30),.04,1.3,48,[.27,.35,.43],0,0);g.box(T(s*26.97,1.9,-13),.05,3.8,15.6,shade(c,.7),0,0);g.box(T(s*26.93,1.4,-13),.05,2,12,[.5,.62,.72],0,0);
+  for(let y=4.6;y<39;y+=2.8)g.box(T(cx,y,-4.97),17,1.3,.04,[.27,.35,.43],0,0);g.box(T(cx,1.9,-4.96),17.6,3.8,.05,shade(c,.7),0,0);}
+ for(const[x,w,h,c]of[[-52,10,32,'#9aa3ad'],[-64,13,44,'#5d7f9e'],[-78,12,28,'#a65a45'],[52,12,36,'#b8b2a6'],[65,12,24,'#8f4535'],[78,13,46,'#6a7380']])hlTall(X,x,w,h,c);
+ // fountain and sculpture
+ const fx=-9,fz=-13;g.cyl(T(fx,.25,fz),3,3.1,.5,'#9a958c',24,.02);g.cyl(T(fx,.48,fz),2.7,2.7,.04,'#5b8fb0',24,0,0);g.cyl(T(fx,1,fz),.25,.3,1.6,'#9a958c',10,.01);g.cyl(T(fx,1.95,fz),.9,.6,.18,'#9a958c',14,.01);g.sph(T(fx,2.35,fz),.35,.55,.35,[.75,.88,.95],10,0);X.circles.push([fx,fz,3.15]);
+ const sx=8,sz=-9;g.box(T(sx,.2,sz),2.4,.4,2.4,'#6f6c66',.02);g.box(mm(T(sx-.4,2.2,sz),M4.RZ(.35)),.55,4.2,.55,'#c0392b',.02);g.box(mm(T(sx+.5,2.6,sz+.2),M4.RZ(-.45),M4.RY(.6)),.55,4.6,.55,'#c0392b',.02);g.box(T(sx+.1,4.5,sz+.1),2.4,.5,.5,'#c0392b',.02);X.solids.push([sx-1.25,sx+1.25,sz-1.25,sz+1.25]);
+ // trees in planters along the sides, granite benches
+ for(const s of[-1,1])for(const z of[-17.5,-11.5,-6.8]){g.box(T(s*24.4,.35,z),2.3,.7,2.3,'#8a8580',.02);tree(X,s*24.4,z,.9);X.solids.push([s*24.4-1.2,s*24.4+1.2,z-1.2,z+1.2]);}
+ for(const[x,z,r]of[[-20.6,-14.5,Math.PI/2],[-14.5,-18.6,0],[-3.5,-9.2,Math.PI]])bench(X,x,z,2.2,r,'#6f6c66');
+ // cafe tables
+ const table=(x,z)=>{g.cyl(T(x,.37,z),.05,.05,.74,'#3a3d42',6,.01);g.cyl(T(x,.75,z),.45,.45,.04,'#3a3d42',14,.01);X.circles.push([x,z,.55]);
+  for(const a of[0,2.1,4.2]){const cx=x+Math.sin(a)*.8,cz=z+Math.cos(a)*.8;g.box(T(cx,.45,cz),.42,.05,.42,'#3a3d42',.01);g.box(mm(T(cx,.72,cz),M4.RY(a),T(0,0,.2)),.42,.5,.04,'#3a3d42',.01);for(const[u,v]of[[-.17,-.17],[.17,-.17],[-.17,.17],[.17,.17]])g.box(T(cx+u,.22,cz+v),.03,.44,.03,'#3a3d42',0,0);}};
+ for(const[x,z]of[[-2,-17],[2.5,-15.5],[6.4,-17.6],[-17,-10]])table(x,z);
+ // the roped-off "private event" (a separate mesh: the ropes can come down)
+ {const rg=new Geo(),tr=Geo.track;Geo.track=null;const post=(x,z)=>{rg.cyl(T(x,.03,z),.2,.2,.06,'#c9a04a',10,.01);rg.cyl(T(x,.5,z),.04,.04,1,'#c9a04a',6,.01);rg.sph(T(x,1.03,z),.07,.07,.07,'#c9a04a',6,.01);};
+  for(let x=13;x<=22.6;x+=1.6){post(x,-12.6);if(x+1.6<=22.7)rg.box(T(x+.8,.86,-12.6),1.56,.05,.05,'#a51f1f',0,0);}for(let z=-12.6;z>=-19.8;z-=1.8){post(13,z);if(z-1.8>=-19.9)rg.box(T(13,.86,z-.9),.05,.05,1.76,'#a51f1f',0,0);}
+  rg.cyl(T(12.4,.75,-12),.03,.03,1.5,'#3a3d42',6,.01);rg.box(T(12.4,1.4,-12),.8,.5,.04,'#1f1f22',.01);text3D(rg,'CLOSED',T(12.4,1.48,-11.97),.02,[1,.85,.4]);text3D(rg,'PRIVATE EVENT',T(12.4,1.33,-11.97),.012,[1,1,1]);
+  Geo.track=tr;TP_ROPEM=rg.build();}
+ TP_ROPE=[[12.8,22.8,-12.78,-12.42],[12.82,13.18,-20,-12.42]];X.solids.push(...TP_ROPE);
+ for(const[x,z]of[[16,-15.6],[19.6,-14.8],[17.6,-18.4]]){g.cyl(T(x,.55,z),.05,.05,1.1,'#2a2d31',6,.01);g.cyl(T(x,1.1,z),.35,.35,.04,'#f2f0ea',12,.01);X.circles.push([x,z,.4]);}
+ g.box(T(20.5,.45,-19.6),3,.9,.8,'#f2f0ea',.02);for(let i=0;i<5;i++)g.box(T(19.3+i*.6,.93,-19.6),.4,.06,.4,['#e2b03b','#d06a8a','#f2f0ea','#c9a04a','#3f7a45'][i],.01);X.solids.push([19,22,-20,-19.2]);
+ // coffee cart and the required public plaza sign
+ hlCart(X,-18,-8,'TRUST CAFE','#2f5a3f','#e9e4da');
+ for(const s of[-1,1])g.box(T(-6+s*.78,.95,-5.7),.07,1.9,.07,'#3a3d42',.01);g.box(T(-6,1.78,-5.7),1.7,1.4,.05,'#1f3d5c',.01);X.solids.push([-6.9,-5.1,-5.8,-5.6]);
+ [['PUBLIC PLAZA',2.3,.032,[1,1,1]],['OPEN TO THE PUBLIC',2.08,.017,[1,1,1]],['7 AM - 10 PM DAILY',1.91,.017,[1,1,1]],['SEATING  TREES  FOUNTAIN',1.72,.013,[.8,.9,1]],['NO SKATEBOARDING',1.5,.014,[1,.85,.5]],['NO AMPLIFIED SOUND',1.33,.014,[1,.85,.5]]].forEach(r=>text3D(g,r[0],T(-6,r[1],-5.66),r[2],r[3]));
+ for(let x=-24;x<=24;x+=12)lamp(X,x,-.5,4.8);hlHydrant(X,20,-.6);bin(X,-12,-.9,'#2f5a3f');bin(X,15,-5.8,'#2f5a3f');
+ bigStreet(X,0,-27,27,{cw:-14,bus:16});X.bounds[2]=-20.3;
+ postSign(X,-25.8,-4.4,0,'#24324f',['TRUST PLAZA','MIDTOWN']);
+ X.spawn={x:-24,z:-2.5,yaw:Math.PI};X.exit={x:-24,z:-2.5,r:1.45};f.cyl(T(-24,.012,-2.5),1.3,1.3,.01,'#e2b03b',24,0);f.cyl(T(-24,.016,-2.5),1.12,1.12,.01,'#a9a59c',24,0);
+},npcs:[
+ {enc:'tp_guard',x:-3.2,z:-12.4,yaw:.6},
+ {enc:'tp_lobby',x:2.6,z:-19.6,yaw:0},
+ {enc:'tp_event',x:14.6,z:-11.7,yaw:-.3},
+ {enc:'tp_lunch',x:2.5,z:-14.7,yaw:Math.PI,sit:1},
+ {name:'Coffee Vendor',look:HLP.barista,x:-18,z:-6.95,yaw:0,barks:['Coffee! Bagels! Muffins the size of your head!','Cash or card. No IOUs.']},
+ {name:'Skateboarder',look:HLP.skate,x:-12.5,z:-6.4,yaw:.8,barks:['Security keeps kicking us out.','The sign says no skateboarding. I read it. I just disagree with it.']},
+ {name:'Caterer',look:HLP.cater,x:19.4,z:-18.3,yaw:2.8,barks:['These shrimp won\'t arrange themselves.','Party starts at six. Invite only. Supposedly.']}]};
+Object.assign(ENC,{
+ tp_guard:{loc:'tplaza',arch:'privsec',temper:'nervous',name:'Plaza Security',clip:'Plaza security says I can\'t film the plaza',start:'a',look:HLP.guard,nodes:{
+  a:{say:"Hey! This is private property. No filming in the plaza.",mood:'angry',opts:[
+   {tone:'cite',text:"It's a public plaza. Halvern's zoning law says it stays open to the public, and the posted rules don't ban filming.",acc:'correct',why:'Right. The owner can post reasonable rules, but the plaza has to stay open to the public, and filming isn\'t against the posted rules.',fx:{cred:6},next:'b',codex:'h_plaza'},
+   {tone:'polite',text:"Can you show me the rule that says no filming?",acc:'correct',why:'Good move. In a public plaza, the posted rules are what count. Ask to see them.',fx:{cred:4},next:'c',codex:'h_plaza'},
+   {tone:'escalate',text:"Private? It's a sidewalk with a fountain. Make me leave.",acc:'over',why:'It really is private property. It just has to stay open to the public under posted rules. Daring a guard to remove you doesn\'t help.',fx:{cred:-2,drama:2,risk:6},next:'d',codex:'h_plaza'},
+   {tone:'comply',text:"Oh. Sorry, I'll leave.",why:'You didn\'t have to. The plaza has to stay open to the public, and filming isn\'t against its posted rules.',fx:{cred:-3},next:'e'}]},
+  b:{say:"The building owns it, though. I just do what management tells me.",opts:[
+   {tone:'cite',text:"The owner got extra floors for keeping this plaza open. Management can post rules. Filming isn't one of them.",acc:'correct',why:'That\'s the deal: extra building space in exchange for a plaza the public can use.',fx:{cred:4},next:'f',codex:'h_plaza'},
+   {tone:'polite',text:"Then call management. I'll wait right here, filming.",fx:{cred:3},next:'f'}]},
+  c:{say:"(Points at the sign.) No skateboarding. No amplified sound. ...Huh. Nothing about cameras.",opts:[
+   {tone:'polite',text:"So filming's fine?",fx:{cred:2},next:'f'},
+   {tone:'sarcastic',text:"Want to borrow my glasses?",fx:{drama:1,cred:-1},next:'d'}]},
+  d:{say:"Okay, okay. Just don't skateboard.",mood:'angry',end:'ok'},
+  e:{say:"Thank you. Have a nice day.",mood:'neutral',end:'ok'},
+  f:{say:"Fine. Film the plaza. Just stay out of the lobby. That part really is private.",mood:'neutral',flag:'tp_ok',end:'ok'}}},
+ tp_lobby:{loc:'tplaza',arch:'privsec',temper:'by-the-book',name:'Lobby Security',charge:'Trespass',clip:'Lobby security stops me at the tower door',start:'a',look:HLP.lobby,nodes:{
+  a:{say:"Can I help you? The lobby is for tenants and visitors with a pass.",opts:[
+   {tone:'comply',text:"Got it. I'll film the plaza from out here.",acc:'correct',why:'Right. The plaza has to stay open to the public, but the tower\'s lobby is private, and the owner can keep you out.',fx:{cred:5},next:'b',codex:'h_plaza'},
+   {tone:'cite',text:"This whole place is a public plaza. I can go anywhere I want.",acc:'wrong',why:'The plaza is open to the public by law. The lobby isn\'t part of it. Pushing in would be trespassing.',fx:{cred:-3,risk:20},next:'c',codex:'h_plaza'},
+   {tone:'polite',text:"Is anything inside open to the public?",fx:{cred:2},next:'d'}]},
+  b:{say:"Appreciate it. Enjoy the plaza.",mood:'neutral',end:'ok'},
+  c:{say:"Not the lobby. Step inside and I call the police for trespassing.",mood:'angry',provoke:3,opts:[
+   {tone:'comply',text:"Okay, okay. Plaza only.",acc:'correct',why:'Backing off is right. The lobby is private property.',fx:{risk:-15,cred:1},next:'b',codex:'h_plaza'},
+   {tone:'escalate',text:"Go ahead and call them.",acc:'wrong',why:'Daring security to call the police over a private lobby only adds risk. The law is on their side here.',fx:{risk:35,drama:3},next:'e'}]},
+  d:{say:"The restrooms in the side arcade are public. Same rule as the plaza. The lobby isn't.",mood:'neutral',end:'ok'},
+  e:{say:"(Into the radio.) I need police at the Trust lobby. ...Step back from the doors.",mood:'angry',end:'ok'}}},
+ tp_event:{loc:'tplaza',arch:'supervisor',temper:'by-the-book',name:'Event Planner',clip:'An event planner ropes off half the public plaza',start:'a',look:HLP.planner,nodes:{
+  a:{say:"Sorry, this side of the plaza is closed. Private event for Halvern Trust's investors.",opts:[
+   {tone:'cite',text:"This is a public plaza. You can't close it to the public during open hours without the city's OK.",acc:'correct',why:'Right. A public plaza has to stay open during its posted hours. Closing part of it for a private party needs the city\'s permission.',fx:{cred:6},next:'b',codex:'h_plaza'},
+   {tone:'polite',text:"Do you have permission from the city to close it?",acc:'correct',why:'The right question. Without the city\'s OK, the plaza has to stay open.',fx:{cred:4},next:'b',codex:'h_plaza'},
+   {tone:'comply',text:"Oh, sorry. I'll stay on this side.",why:'Polite, but the plaza is supposed to be open to the public during posted hours.',fx:{cred:-2},next:'d'},
+   {tone:'sarcastic',text:"Do the investors know the fountain is free?",fx:{drama:1},next:'d'}]},
+  b:{say:"The building said we could rope it off...",opts:[
+   {tone:'cite',text:"The building doesn't get to decide that alone. The open hours are right on the sign.",acc:'correct',why:'The posted hours are part of the deal the owner made with the city.',fx:{cred:3},next:'c',codex:'h_plaza'},
+   {tone:'polite',text:"Maybe check with the city before the guests arrive.",fx:{cred:3},next:'c'}]},
+  c:{say:"...Okay. I'll take the ropes down and keep the tables. Please don't put my name in the video.",mood:'neutral',flag:'tp_ropes',end:'ok'},
+  d:{say:"Thanks! Cocktails at six. Not for you, sorry.",mood:'happy',end:'ok'}}},
+ tp_lunch:{loc:'tplaza',arch:'bystander',temper:'calm',name:'Office Worker',clip:'An office worker on lunch break',start:'a',look:HLP.lunch,nodes:{
+  a:{say:"Eating lunch in the one sunny spot in Midtown. You filming the plaza? They keep trying to make it feel private.",opts:[
+   {tone:'polite',text:"What do you mean?",fx:{cred:2},next:'b'},
+   {tone:'cite',text:"It has to stay open to the public. That's the deal the building made.",acc:'correct',why:'Right. The tower got extra floors in exchange for a plaza the public can use.',fx:{cred:3},next:'c',codex:'h_plaza'},
+   {tone:'sarcastic',text:"Your sandwich looks private.",fx:{drama:1},next:'d'}]},
+  b:{say:"No chairs some days. Guards shooing people. And today they roped off half of it for a party.",mood:'neutral',flag:'tp_tip',end:'ok'},
+  c:{say:"Tell that to the guard. Acts like the fountain is private property.",mood:'happy',end:'ok'},
+  d:{say:"It's a tuna melt. It has no secrets.",mood:'happy',end:'ok'}}}});
+function tpTick(dt){const L=LV;
+ if(L.flags.tp_ropes){for(const r of TP_ROPE){const i=WORLD.solids.indexOf(r);if(i>=0)WORLD.solids.splice(i,1);}if(!L.tpDown){L.tpDown=1;toast('🪢 ROPES DOWN','The whole plaza is open again.','#9be39b');say(['W','ropes DOWN 🙌','public plaza means PUBLIC','they actually listened'],3,.3);}}
+ if(L.dlg||L.fight)return;const lb=WORLD.npcs.find(n=>n.e===ENC.tp_lobby);
+ if(lb&&!lb.done&&lb.state!=='talk'&&Math.hypot(P.x,P.z+19)<2){lb.yaw=Math.atan2(P.x-lb.x,P.z-lb.z);startDlg(lb);}
+ if(evFilming(17.5,-16,16)&&!L.flags.tp_ropes)evClip('Half a public plaza, roped off for a private party',2,1,'ropes');}
+const _drawTrafficHL=drawTraffic;drawTraffic=function(){_drawTrafficHL();if(!LV||!WORLD)return;
+ if(WORLD.id==='tplaza'&&TP_ROPEM&&!LV.flags.tp_ropes)draw(TP_ROPEM,T(0,0,0));
+ if(WORLD.id==='avenue'&&LV.el&&LV.el.ph==='go')draw(evMeshes().train,T(EL_X,6.72,LV.el.z));};
+// options that need something first
+for(const ek of['hl_vendor','hl_doorman','sw_agent','sw_cop','sw_busker','sw_commuter','tp_guard','tp_lobby','tp_event','tp_lunch'])for(const nk in ENC[ek].nodes)(ENC[ek].nodes[nk].opts||[]).forEach((o,i)=>{const r=ek+'.'+nk+'.'+i;OREF.set(o,r);OBY[r]=o;});
+
+/* ---------- tables every location needs ---------- */
+Object.assign(CROWD_N,{avenue:[34,0],subway:[8,12],tplaza:[22,0]});
+Object.assign(EVSET,{avenue:['shoot','shoot','permit','rtk','stop','fire','protest','rival'],subway:['permit','rtk','rival'],tplaza:['protest','permit','rtk','shoot','rival']});
+Object.assign(RULES,{avenue:'Halvern Avenue\'s sidewalks are a traditional public forum. A film crew with a permit can ask you to wait. It can\'t make you stop filming.',
+ subway:'Halvern Transit allows photos and video in public areas of stations. No tripods or lights. You need a paid fare past the turnstiles.',
+ tplaza:'A privately owned public plaza, open 7 AM to 10 PM. Posted rules: no skateboarding, no amplified sound. The tower lobby is private.'});
+Object.assign(RULE_CODEX,{avenue:'h_permit',subway:'transit',tplaza:'h_plaza'});
+Object.assign(THINGS,{avenue:[[-37.5,-3.1,1.6,'hot dog cart','broll'],[-20.9,-4.4,1.2,'newsstand','broll'],[-12,-.7,2.3,'no standing sign','broll'],[63,5,7,'elevated train line','broll',4],[0,-12,13,'City Hall dome','broll',4]],
+ subway:[[3.9,2.8,1.6,'transit rules','rules'],[0,-9.9,2.2,'station mosaic','broll',3],[-14.9,-.8,1.9,'subway map','broll'],[-5.3,8.6,1.6,'performer banner','broll']],
+ tplaza:[[-6,-5.7,1.8,'public plaza sign','rules'],[-9,-13,1.6,'fountain','broll',2.6],[8,-9,3,'sculpture','broll',2],[0,-21,8,'Halvern Trust tower','broll',4]]});
+Object.assign(MGRNAME,{subway:'Station Manager',tplaza:'Property Manager'});
+TW.sign.locs.push('avenue','tplaza');TW.source.locs.push('subway');TW.delete.locs.push('subway');TW.rival.locs.push('avenue','subway','tplaza');
+
+/* =====================================================================
    SCREENS: title, town map, editor, results, fail. Input + main loop.
    ===================================================================== */
 function bigBtn(x,y,w,h,label,fn,col,font){const hot=btn(x,y,w,h,fn);H.fillStyle=hot?(col||'#e23b3b'):'#15181e';H.strokeStyle=col||'#e23b3b';H.lineWidth=2;rr(x,y,w,h,7);H.fill();H.stroke();txt(label,x+w/2,y+h/2+5,font||'bold 14px '+MONO,'#fff','center');return hot;}
@@ -6557,13 +7617,13 @@ function titleFrame(t){
 }
 
 /* ---------- town map ---------- */
-const mp=l=>{if(TOWN==='calder'){const c=l.mapC||(CAL_LOC[l.id]&&CAL_LOC[l.id].mapC);if(c)return c;}return[62+(l.map[0]-205)*.88,104+(l.map[1]-140)*1.33];};
+const mp=l=>{const c=townXY(l);if(c)return c;return[62+(l.map[0]-205)*.88,104+(l.map[1]-140)*1.33];};
 function mapFrame(t){
- if(TOWN==='calder')mapBackC(t);else{bg('#0e1319');
+ if(TOWN==='calder')mapBackC(t);else if(TOWN==='halvern')mapBackH(t);else{bg('#0e1319');
  H.fillStyle='#141b23';for(let x=0;x<630;x+=105)for(let y=60;y<540;y+=96)rr(x+12,y+10,86,80,6),H.fill();
  H.fillStyle='#1e3a24';rr(432,60+10,86+105,80,8);H.fill();H.fillStyle='#16324a';H.fillRect(0,250,630,14);
  H.strokeStyle='#273240';H.lineWidth=12;for(let x=5;x<630;x+=105){H.beginPath();H.moveTo(x,60);H.lineTo(x,540);H.stroke();}for(let y=63;y<540;y+=96){H.beginPath();H.moveTo(0,y);H.lineTo(630,y);H.stroke();}}
- H.fillStyle='rgba(12,14,18,.94)';H.fillRect(0,0,960,52);recDot(26,26,t);txt('PUBLIC RECORD',44,32,'bold 16px '+MONO,'#fff');txt(TOWN==='calder'?'PORT CALDER':'TOWN OF BELLMONT',200,32,'12px '+MONO,TOWN==='calder'?'#9fe0ff':'#8a909a');smallBtn(TOWN==='calder'?300:326,12,136,28,townBtnLabel(),()=>{S.townBox=true;},'#5fb3d9');
+ H.fillStyle='rgba(12,14,18,.94)';H.fillRect(0,0,960,52);recDot(26,26,t);txt('PUBLIC RECORD',44,32,'bold 16px '+MONO,'#fff');const TH0=townHdr();txt(TH0[0],200,32,'12px '+MONO,TH0[1]);smallBtn(TH0[2],12,136,28,townBtnLabel(),()=>{S.townBox=true;},'#5fb3d9');
  smallBtn(700,12,112,28,'CODEX',openCodex);smallBtn(820,12,124,28,'TITLE',()=>{S.scene='title';});
  if(SAVE.mid&&LOCMAP[SAVE.mid.id])smallBtn(470,12,220,28,'▶ RESUME YOUR AUDIT',resumeLevel,'#f2c14e');
  for(const l of LOCS){if(!locInTown(l))continue;const[x,y]=mp(l),sel=S.mapSel===l.id,hot=btn(x-34,y-24,68,58,()=>{if(S.mapSel===l.id)playLoc(l.id);else S.mapSel=l.id;}),known=!l.hideForum||SAVE.visited[l.id],col=known?FCOL[l.forum]:'#cfd3d8';
@@ -6580,7 +7640,7 @@ function mapFrame(t){
  smallBtn(660,200,128,28,'🛒 GEAR SHOP',openShop,'#7be08a');if(!(SAVE.seenUp&&SAVE.seenUp.gadgets&&SAVE.seenUp.channel)){H.fillStyle='#53b848';rr(744,192,40,14,7);H.fill();txt('NEW',764,202,'bold 9px '+MONO,'#fff','center');}smallBtn(796,200,128,28,'👕 WARDROBE',openCloset,'#9fd0ff');
  smallBtn(660,234,128,28,tipsOpen()?'📞 TIP LINE':'📞 TIP LINE 🔒',openTips,'#ffd23f');smallBtn(796,234,128,28,'🏢 HQ',openHQ,'#c9b6ff');
  const l=LOCMAP[S.mapSel];H.fillStyle='#1d232c';H.fillRect(656,272,272,1);
- if(l&&!locInTown(l)){txt(l.name,660,298,'bold 20px '+SANS,'#fff');wrapL('This is in '+(l.town==='calder'?'Port Calder':'Bellmont')+'. Travel there to play it.','14px '+SANS,264).forEach((s,i)=>txt(s,660,326+i*19,'14px '+SANS,'#d9dce1'));bigBtn(660,452,264,46,townBtnLabel(),()=>{S.townBox=true;},'#5fb3d9');}
+ if(l&&!locInTown(l)){txt(l.name,660,298,'bold 20px '+SANS,'#fff');wrapL('This is in '+(TOWN_NAME[l.town]||'Bellmont')+'. Travel there to play it.','14px '+SANS,264).forEach((s,i)=>txt(s,660,326+i*19,'14px '+SANS,'#d9dce1'));bigBtn(660,452,264,46,townBtnLabel(),()=>{S.townBox=true;},'#5fb3d9');}
  else if(l){const known=!l.hideForum||SAVE.visited[l.id];let y=298;txt(l.name,660,y,'bold 20px '+SANS,'#fff');y+=22;
   txt(known?FORUM[l.forum]:'OPEN TO THE PUBLIC?',660,y,'bold 10px '+MONO,known?FCOL[l.forum]:'#cfd3d8');y+=20;
   txt('Difficulty '+'★'.repeat(l.diff)+'☆'.repeat(3-l.diff),660,y,'12px '+SANS,'#c9a04a');txt('Best: '+(SAVE.best[l.id]||'none'),924,y,'12px '+SANS,'#aab1bd','right');y+=26;
@@ -6590,7 +7650,7 @@ function mapFrame(t){
   if(other)wrapL('Starting this replaces your unfinished '+other.name+' audit.','12px '+SANS,264).forEach((s,i)=>txt(s,660,416+i*16,'12px '+SANS,'#ffb83d'));
   bigBtn(660,452,264,46,cont?'RESUME AUDIT  ▶':'START AUDIT  ▶',()=>playLoc(l.id));}
  else{wrapL('Pick a location on the map. Each one is a different kind of forum, with different rules about filming. '+(S.touch?'Tap a pin to see it, then tap START AUDIT.':'Click a pin twice, or select it and press Enter.')+' Spend what your videos earn on better gear and clothes.','14px '+SANS,264).forEach((s,i)=>txt(s,660,298+i*20,'14px '+SANS,'#aab1bd'));}
- mapAsgStrip();
+ mapAsgStrip();rvStrip(t);sndMapBtns();
  if(S.resetArm)smallBtn(660,506,264,26,S.touch?'TAP AGAIN TO ERASE YOUR SAVE':'CLICK AGAIN TO ERASE YOUR SAVE',()=>{SAVE=freshSave();store();S.resetArm=false;refreshPlayer();note('Save erased');},'#e04646');
  else{smallBtn(660,506,128,26,'SAVE CODE',()=>openSaveBox());smallBtn(796,506,128,26,'Reset save',()=>{S.resetArm=true;});}
  townBox(t);
@@ -6598,6 +7658,7 @@ function mapFrame(t){
   txt('BACKLASH',480,192,'bold 24px '+MONO,'#ff6b5e','center');wrapL(b.reason,'14px '+SANS,400).forEach((s,i)=>txt(s,480,226+i*20,'14px '+SANS,'#e8e8e8','center'));
   txt('-'+fmtN(b.subs)+' subscribers   -'+b.cred+' credibility',480,316,'bold 14px '+MONO,'#ff9a9a','center');
   bigBtn(380,334,200,40,'OUCH. OKAY.',()=>{SAVE.subs=Math.max(0,SAVE.subs-b.subs);SAVE.cred=clamp(SAVE.cred-b.cred,0,100);SAVE.backlash=null;store();});}
+ rvCard(t);
 }
 
 /* ---------- editor ---------- */
@@ -6736,7 +7797,7 @@ function onKey(k){
   if(k==='r')return toggleRec();
   if(k>='1'&&k<='5'&&LV.dlg)return choose(+k-1);
  }else if(S.scene==='title'){if(k==='enter'||k===' '){if(SAVE.mid)resumeLevel();else S.scene='map';}}
- else if(S.scene==='map'){if(SAVE.backlash)return;const i=LOCS.findIndex(l=>l.id===S.mapSel);
+ else if(S.scene==='map'){if(SAVE.backlash)return;if(SAVE.rv&&SAVE.rv.card){if(k==='enter'||k===' '||k==='escape'){SAVE.rv.card=null;store();}return;}const i=LOCS.findIndex(l=>l.id===S.mapSel);
   if(k.startsWith('arrow'))S.mapSel=LOCS[((i<0?0:i+(k==='arrowright'||k==='arrowdown'?1:-1))+LOCS.length)%LOCS.length].id;
   else if((k==='enter'||k===' ')&&S.mapSel)playLoc(S.mapSel);else if(k==='escape')S.scene='title';}
  else if(S.scene==='edit'){if(k==='enter')publish();}

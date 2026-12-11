@@ -31,6 +31,18 @@ It plays on phones too. Hold the phone sideways. On iPhone, Share > Add to Home 
 - **Live events:** traffic stops, fire trucks, protest marches, customer meltdowns, a city council meeting with public comment, a courtroom in session, and trains pulling into the station. Also: an officer sent to check you out after someone calls it in, a passerby who faints, a runaway dog, a street musician, a TV news crew, a fender bender, and skaters cruising through. Every visit plays out differently: most visits have one to three events, and marches vary in size and cause.
 - **Random moments:** honking drivers, pigeons, dropped groceries, someone arguing on the phone, a couple bickering, people asking for directions, someone tripping, delivery riders, and the occasional dog that won't wait for the grass. Some places change between visits too: at Fire Station 3 you might find a medical call, someone being checked out on a bench, or a quiet wash day.
 - **Side quests:** three bonus goals per location, paid requests from your live chat, a records request that comes back a few videos later, and a rival auditor who shows up to steal your views.
+- **Sound:** footsteps, traffic, crowd chatter, voices, car horns, sirens, a busker's guitar, fight hits and a heartbeat when your composure runs low, plus quiet music on the menus. It's all generated in the browser, so there's nothing extra to download. Turn sound and music on or off on the town map or in the pause menu.
+
+## The AuditKing story
+
+After a couple of videos, AuditKing, a rival auditor with a big channel, crashes one of your audits. That starts a four-part story:
+
+1. **The run-in.** AuditKing tries to take over your video. How you handle it shapes the first upload AuditKing posts about you.
+2. **The collab.** AuditKing invites you to film together, then starts screaming at the staff. Step in, join in, or stay out of it.
+3. **The fan swarm.** AuditKing's fans, the KingCrew, track you down on your next audit and try to bait you on camera.
+4. **The showdown.** A live debate in front of a crowd. A crowd meter tracks every answer: get the law right and keep your cool to win the crowd. Lose and you can come back for a rematch.
+
+Between visits, AuditKing's uploads and DMs pop up on the town map, and a strip at the top shows where to go next. Win the debate and AuditKing comes around, stops by your audits now and then, and gives you shoutouts that bring in subscribers.
 
 ## Getting attacked
 
@@ -75,11 +87,11 @@ At 1,000 subscribers, **sponsors** offer deals with conditions, like "no sarcast
 - **Free Press Fund:** donations unlock milestones that help your channel and the town.
 - **Awards** at 100K, 1M and 10M subscribers.
 
-Your crew, upgrades and fund total travel with your save code too.
+Your crew, upgrades, fund total and AuditKing story progress travel with your save code too.
 
 ## Port Calder
 
-Once you have **25,000 subscribers** and **5 tip-line assignments** done, the **PORT CALDER** button on the map lets you move up the coast for $25,000. Your subscribers, money, gear and crew come with you. After the move, travel between the two towns is free, and each town keeps its own grades.
+Once you have **25,000 subscribers** and **5 tip-line assignments** done, the **🧭 TRAVEL** button on the map lets you move up the coast for $25,000. Your subscribers, money, gear and crew come with you. After the move, travel between towns is free, and each town keeps its own grades.
 
 Port Calder is in a different (fictional) state, and its laws change how you play:
 
@@ -92,6 +104,24 @@ The 13 familiar places are reskinned for a harbor town, and there are three new 
 - **Port Calder Waterfront:** Water Street, with the boardwalk, two piers and five buildings you can walk into (the ferry terminal, post office, City Hall, police department and library). It all goes into one video, like Downtown Bellmont.
 - **Ferry Terminal:** buy a $6 ticket to get past the passengers-only gate, then film the ferry coming and going.
 - **State Capitol:** a domed rotunda, a security checkpoint, lawmakers talking in private, and a committee hearing where you can testify.
+
+## Halvern City
+
+After you live in Port Calder, reach **75,000 subscribers** and finish **8 tip-line assignments**, the **🧭 TRAVEL** box lets you move to Halvern City, a big (fictional) city, for $60,000.
+
+Halvern's laws:
+
+- **Permits are for productions.** Crews with trucks, lights and closed sidewalks need a film permit. Someone filming with a phone or a handheld camera doesn't, even for a paid channel. Officers and building staff will tell you otherwise.
+- **Right to Know.** When police stop you, they have to give their name, rank and badge number, tell you why they stopped you, and tell you that you can refuse a search. Halvern has no stop-and-identify law.
+- **Privately owned public plazas.** Some plazas belong to a building but have to stay open to the public in exchange for a bigger tower. The owner can post reasonable rules, but can't close the plaza or throw out people who are following them, filming included. The building's lobby is still private.
+
+The 13 familiar places get city looks and names (Midtown Precinct, Union Green, Federal Plaza and more), the sky is full of towers, and the streets are busier. New events: a TV show filming on your street (walk into a take and the director yells cut), officers telling you that you need a permit, and street stops. Three new maps:
+
+- **Halvern Avenue:** a long avenue with seven doors you can walk into (the subway, post office, permits office, City Hall, Midtown Precinct, library and Trust Plaza), food carts, newsstands and an elevated train that rumbles past.
+- **14th Street Subway:** buy a $2.90 ride to get past the turnstiles, film the trains coming in, tip the musician, and deal with a transit officer who says filming isn't allowed.
+- **Trust Plaza:** a privately owned public plaza under the Halvern Trust tower, with a fountain, a security guard, a private party roped off across half the plaza, and the PUBLIC PLAZA sign that says what the owner can't do.
+
+In Halvern, the AuditKing showdown happens in Trust Plaza.
 
 ## Controls
 
