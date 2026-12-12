@@ -17,3 +17,6 @@ style-drafts-3d.html
 phone-mockups.html
 gear-mockups.html
 arm-mockups.html
+
+# Sound preview clips stay local
+*.wav

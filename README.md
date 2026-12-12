@@ -31,7 +31,22 @@ It plays on phones too. Hold the phone sideways. On iPhone, Share > Add to Home 
 - **Live events:** traffic stops, fire trucks, protest marches, customer meltdowns, a city council meeting with public comment, a courtroom in session, and trains pulling into the station. Also: an officer sent to check you out after someone calls it in, a passerby who faints, a runaway dog, a street musician, a TV news crew, a fender bender, and skaters cruising through. Every visit plays out differently: most visits have one to three events, and marches vary in size and cause.
 - **Random moments:** honking drivers, pigeons, dropped groceries, someone arguing on the phone, a couple bickering, people asking for directions, someone tripping, delivery riders, and the occasional dog that won't wait for the grass. Some places change between visits too: at Fire Station 3 you might find a medical call, someone being checked out on a bench, or a quiet wash day.
 - **Side quests:** three bonus goals per location, paid requests from your live chat, a records request that comes back a few videos later, and a rival auditor who shows up to steal your views.
-- **Sound:** footsteps, traffic, crowd chatter, voices, car horns, sirens, a busker's guitar, fight hits and a heartbeat when your composure runs low, plus quiet music on the menus. It's all generated in the browser, so there's nothing extra to download. Turn sound and music on or off on the town map or in the pause menu.
+- **Sound:** every place has its own soundscape, and people talk in voices you can follow. See [Sound](#sound) below.
+
+## Sound
+
+Every sound is generated in the browser, so there's nothing extra to download. Turn sound and music on or off on the town map or in the pause menu.
+
+- **Places sound different.** Each location is built in three layers: a steady background (air handling and fluorescent hum indoors; traffic, wind and leaves outside), sounds tied to a spot (fridges humming in the store, the fountain at Trust Plaza, the festival stage in the park, a boat radio at the harbor, music from a café or lounge), and one-off sounds at random times so nothing repeats on a loop. A post office has stamps, receipt printers, tape guns and a "now serving" chime. The library has turning pages, a book cart and a ticking clock. The courthouse has a gavel and a metal detector. The harbor has gulls, buoy bells, rigging and the foghorn. Halvern adds sirens, a jackhammer, a helicopter, steam vents and the elevated train.
+- **Loudness follows real measurements.** Places are set relative to each other using published noise levels: a library is quietest, offices and counters are in the middle, and busy streets and the subway platform are loudest. The subway train arrives with a roar, clatter and brake squeal.
+- **Rooms echo.** Each room has its own echo based on typical reverb times: short in an office, longer in the courthouse rotunda and the subway. Walls muffle the street when you're inside, and you hear the door as you go in or out.
+- **Footsteps match the floor:** marble, tile, carpet, vinyl, wood, grass, asphalt or concrete. Other people's footsteps are audible too.
+- **Voices.** Everyone speaks in a made-up babble built from the actual words of their line, so long lines sound long and questions rise at the end. Each person has their own pitch and speed, and kids sound younger. Mood changes the voice: angry lines are louder and sharper, nervous ones waver, happy ones bounce, and library talk drops to a whisper. Your own character has a voice too. PA announcements and police radios sound like they come through a speaker.
+- **People talk to each other.** Crowd chatter grows with the size of the crowd near you. People standing together hold back-and-forth conversations, and customers and clerks talk across the counter while the register and printer go. They stop when you walk up to talk to one of them.
+- **The crowd reacts.** Bystanders gasp when an argument turns heated, go "ooh" at an escalation or an arrest, sometimes clap when you cite the law correctly, shout when a fight starts and murmur after it ends. Start recording near someone and they might say "huh?". In the library, someone shushes a loud argument. Dogs bark when you get close.
+- **Talking takes the focus.** Background sound dips while someone is speaking to you so you can follow the conversation.
+
+The approach borrows from how other games handle sound: layered beds plus placed loops and random one-shots, crowd chatter that scales with how many people are nearby, and character voices built from the text with a pitch for each character and emotion in the delivery rather than real words.
 
 ## The AuditKing story
 
